@@ -1,0 +1,106 @@
+# Plan de la versión mínima
+
+Las decisiones de producto están en `estado.md`. Este documento explica cómo se construye y cómo se prueba.
+
+## Tecnología
+Versiones comprobadas el 2026-12-22.
+
+| Pieza | Uso |
+|---|---|
+| React 19, TypeScript 6.0, Vite 8 | Aplicación |
+| Dexie 4 y dexie-react-hooks | Base de datos local (IndexedDB) |
+| vite-plugin-pwa 2 | Instalación, uso sin conexión y aviso de versión nueva |
+| Vitest 5, Testing Library, fake-indexeddb, fast-check | Pruebas de lógica, datos y pantallas |
+| Playwright y axe | Pruebas funcionales y de accesibilidad |
+| ESLint y typescript-eslint | Análisis del código |
+
+- TypeScript se queda en 6.0: typescript-eslint 8.77 no admite la 7 (exige `<6.1.0`).
+- CSS propio, sin librería de componentes. Navegación con estado de React, sin librería de rutas.
+- La app se sirve en `/organizador-sitios/`; Vite necesita esa ruta como `base`.
+
+## Estructura
+```
+src/domain/       lógica pura: distancia, filtros, búsqueda, fechas, coordenadas, copias
+src/data/         Dexie: esquema, versiones y operaciones
+src/platform/     ubicación, compartir archivos, almacenamiento persistente
+src/ui/           pantallas y componentes
+tests/e2e/        pruebas de Playwright
+tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
+```
+Las pruebas unitarias y de componentes van junto a su archivo (`filters.test.ts`).
+
+## Modelo de datos
+Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
+
+**Place:** `id` (UUID), `name`, `categoryId`, `tags` (lista), `visited`, `createdAt`, `updatedAt`. Opcionales: `location` (`lat`, `lng`), `price` (1 a 4), `rating` (1 a 5), `setting` (interior o exterior), `needsBooking`, `cuisine`, `routeKm`, `routeDifficulty`, `dates` (`start`, `end`, `yearly`), `website`, `notes`.
+
+**Category:** `id`, `name`, `icon`, `order`. "Otros" no se puede borrar.
+
+## Comportamiento
+- **Ubicación:** se pide al abrir la app. La posición no se guarda. Si falla, la lista se ordena por nombre y se muestra un aviso.
+- **Orden:** distancia en línea recta; los sitios sin ubicación, al final.
+- **Filtros:** dentro de un filtro, las opciones suman; entre filtros, se combinan. Si un sitio incumple algún filtro, se oculta. Si no incumple ninguno pero le falta un dato filtrado, va a "Sin dato".
+- **Fechas:** sin fechas, siempre disponible. `yearly` ignora el año y admite periodos que cruzan fin de año.
+- **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos.
+- **"Sorpréndeme":** al azar entre los sitios que cumplen los filtros.
+- **Borrar un sitio:** pide confirmación. **Borrar una categoría:** sus sitios pasan a "Otros".
+- **Mapa e Ideas:** visibles como "Próximamente".
+- **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
+- **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
+  - Reemplazar: borra lo actual y carga la copia, con confirmación.
+  - Mezclar: añade lo que falte. Si un sitio está en ambos lados, queda el modificado más recientemente (propuesta, pendiente de confirmar).
+  - El archivo se valida entero antes de tocar nada y se aplica en una sola transacción: o entra todo o no cambia nada.
+
+## Fases
+Cada fase termina publicada y probada por el usuario en su iPhone.
+
+| Fase | Contenido | Pruebas principales | Comprobación en el iPhone |
+|---|---|---|---|
+| 1. Base | Proyecto, herramientas de pruebas, icono, barra inferior, sin conexión, aviso de versión y publicación. Se retira `location-test/` | Arranque, ruta base, abrir sin conexión, aviso de versión | Abre en modo avión |
+| 2. Sitios | Base de datos, añadir, ficha, editar y borrar, etiquetas de una en una con sugerencias | Crear con solo el nombre, crear con todo, editar, borrar, los datos sobreviven a recargar | Los datos siguen tras cerrar la app |
+| 3. Lista | Ubicación, distancia, orden, buscador, "Sorpréndeme", enlaces a Google Maps | Distancias conocidas, permiso concedido y denegado, sin acentos, enlaces correctos | Distancias correctas y Google Maps se abre |
+| 4. Filtros | Todos los filtros y grupo "Sin dato" | Cada filtro solo y combinado, contador igual a la lista | Salen los sitios esperados |
+| 5. Ajustes | Categorías, exportar, restaurar de ambas formas | Exportar y restaurar sin pérdida, archivo dañado, mezclar | Exportar, borrar la app, reinstalar y restaurar |
+
+El usuario no debe cargar sus sitios reales hasta aprobar la fase 5.
+
+## Pruebas
+Propuesta pendiente de aprobar por el usuario.
+
+### En cada cambio (bloquean la publicación si fallan)
+| Tipo | Qué protege |
+|---|---|
+| Tipos y análisis del código | Errores sin ejecutar nada |
+| Unitarias | Cada función de `domain`, con casos normales, límite y erróneos |
+| Basadas en propiedades (fast-check) | Reglas que deben cumplirse con cientos de datos aleatorios: exportar y restaurar devuelve lo mismo; ningún sitio está a la vez en "coincide" y "sin dato"; añadir un filtro nunca añade coincidencias |
+| Datos (fake-indexeddb) | Guardar, editar, borrar y transacciones que se deshacen enteras si algo falla |
+| Migraciones | Una base de datos o copia creada con una versión anterior se abre en la nueva sin perder nada |
+| Componentes (Testing Library) | Cada pantalla usada como lo haría una persona |
+| Funcionales (Playwright, motor WebKit, tamaño de iPhone) | Recorridos completos con ubicación simulada |
+| Sin conexión (Playwright, Chromium) | La app abre y guarda sin red. Playwright solo controla los service workers en Chromium |
+| Accesibilidad (axe) | Contraste, etiquetas y uso con lector, en claro y oscuro |
+
+### Al terminar cada fase
+- **Mutaciones (Stryker) sobre `src/domain/`:** introduce fallos a propósito y comprueba que alguna prueba los detecta. Mide si las pruebas sirven, no solo si pasan por el código.
+- **Volumen:** buscar y filtrar con 1.000 sitios inventados.
+- **Tras publicar:** la web pública responde y sirve la versión recién subida.
+- **Lista manual en el iPhone:** instalación, GPS real, permisos, teclado, compartir archivos y persistencia. Ninguna herramienta de esta lista sustituye al iPhone real: WebKit de Playwright no es Safari de iOS.
+
+### Al final de la fase 5
+- **Visuales:** capturas de cada pantalla en claro y oscuro, comparadas con las aprobadas. Se generan solo en GitHub, porque las letras cambian entre sistemas.
+
+### Cobertura mínima
+| Carpeta | Líneas | Ramas |
+|---|---|---|
+| `src/domain/` y `src/data/` | 100 % | 95 % |
+| Total | 90 % | 85 % |
+
+La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no si está bien comprobado.
+
+### Ejecución
+- Cada grupo tiene su propio comando y no depende de los demás, para lanzarlos en paralelo. `npm run check` los ejecuta todos.
+- En GitHub Actions, cada grupo es un trabajo en paralelo y la publicación espera a que pasen todos.
+- Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
+
+## Después de la versión mínima
+Mapa con OpenFreeMap, búsqueda por nombre con Photon, sección de Ideas, fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.

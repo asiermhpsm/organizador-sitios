@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-22
-Fase: prueba técnica de ubicación (diseño aprobado, app sin empezar)
+Fase: plan escrito en `docs/plan.md`; falta aprobar la parte de pruebas y empezar la fase 1 (app sin empezar)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -50,11 +50,24 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Si la idea tiene tienda física, también sale en "cerca de mí".
 
 ### Copias de seguridad
-- Exportación manual, sin recordatorios: un archivo para restaurar y otro para Excel.
+- Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar, y otro para Excel.
+- Al restaurar se puede elegir entre reemplazar todo o mezclar.
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
 - Después: mapa, búsqueda por nombre, ideas, fotos (también una foto característica de cada sitio en la lista), listas para viajes, aviso de duplicados, archivo para Excel.
+
+### Comportamiento
+- Mapa e Ideas se muestran como "Próximamente" hasta que existan.
+- La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
+- Versión nueva: aviso con botón "Actualizar".
+- Borrar un sitio pide confirmación. Al borrar una categoría, sus sitios pasan a Otros.
+- Fechas con opción de repetirse cada año. Sin fechas, siempre disponible.
+
+### Forma de trabajo
+- Todo código nuevo va cubierto por pruebas unitarias y funcionales.
+- Commit y publicación al terminar cada fase, si pasan las pruebas.
+- El plan queda escrito en el repositorio para poder seguir en otro chat o con otro modelo (`AGENTS.md`).
 
 ## Diseño
 - Navegación: barra inferior con Sitios, Ideas y Ajustes, más un botón "+".
@@ -71,12 +84,13 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Maquetas: https://claude.ai/artifact/EKSUV8ZyfVuMTsDvgC77LY (privadas).
 
 ## Pendiente de decidir
+- Propuesta de pruebas de `docs/plan.md`.
+- Qué queda al mezclar una copia si un sitio está en ambos lados.
 - Si las fotos se reducen o se guardan originales (segunda versión).
 
 ## Riesgos
-- Hay informes de que en iOS 26 las apps web instaladas no piden permiso de ubicación. Sin confirmar en iOS 27. Probar en el iPhone antes de construir nada más.
+- Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. Activar GitHub Pages (Settings > Pages > Source > GitHub Actions) y publicar.
-2. Hacer la prueba de ubicación en el iPhone, desde Safari y con la app instalada. Código en `location-test/`, provisional.
-3. Con el resultado, plan de la versión mínima.
+1. Aprobar las pruebas del plan.
+2. Fase 1 de `docs/plan.md`. La app sustituirá a `location-test/`, que es provisional, en la misma dirección.
