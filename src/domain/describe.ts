@@ -9,6 +9,11 @@ export const DIFFICULTY_LABELS: Record<RouteDifficulty, string> = {
   hard: 'Difícil',
 }
 
+/** Writes a number of places, for example "1 sitio". */
+export function countPlaces(count: number): string {
+  return `${String(count)} ${count === 1 ? 'sitio' : 'sitios'}`
+}
+
 /** Writes a period, for example "Del 1 de diciembre al 6 de enero, cada año". */
 export function describeDates({ start, end, yearly }: PlaceDates): string {
   const format = new Intl.DateTimeFormat('es', {

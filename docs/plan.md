@@ -24,7 +24,7 @@ Versiones comprobadas el 2026-12-22.
 ```
 src/domain/       lógica pura: distancia, filtros, búsqueda, fechas, coordenadas, copias
 src/data/         Dexie: esquema, versiones y operaciones
-src/platform/     ubicación, compartir archivos, almacenamiento persistente
+src/platform/     ubicación, guardar archivos, almacenamiento persistente
 src/ui/           pantallas y componentes
 tests/e2e/        pruebas de Playwright
 tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
@@ -64,8 +64,12 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
   - Reemplazar: borra lo actual y carga la copia, con confirmación.
-  - Mezclar: añade lo que falte. Si un sitio está en ambos lados, queda el modificado más recientemente.
+  - Mezclar: añade lo que falte. Si un sitio está en ambos lados, queda el modificado más recientemente. Lo borrado después de hacer la copia vuelve a aparecer. Las categorías actuales no cambian, y las que se llaman igual se unen.
   - El archivo se valida entero antes de tocar nada y se aplica en una sola transacción: o entra todo o no cambia nada.
+  - Al restaurar se borran la búsqueda y los filtros.
+  - En el iPhone se guarda desde el menú de compartir; donde no existe, se descarga.
+  - Un cambio en los campos de un sitio o una categoría obliga a subir el número de formato en `src/domain/backup.ts`, convertir las copias antiguas y conservar una muestra en `tests/fixtures/`. Si falta comprobar un campo nuevo, no compila.
+- **Categorías:** se crean y editan en Ajustes, con nombre y uno de los 24 dibujos de `src/ui/Icon.tsx`. No puede haber dos con el mismo nombre. Las nuevas van al final, antes de "Otros". No se pueden reordenar. "Otros" se puede renombrar.
 
 ## Fases
 Cada fase termina publicada y probada por el usuario en su iPhone.
@@ -100,8 +104,13 @@ El usuario no debe cargar sus sitios reales hasta aprobar la fase 5.
 - **Tras publicar:** la web pública responde y sirve la versión recién subida.
 - **Lista manual en el iPhone:** instalación, GPS real, permisos, teclado, compartir archivos y persistencia. Ninguna herramienta de esta lista sustituye al iPhone real: WebKit de Playwright no es Safari de iOS.
 
-### Al final de la fase 5
-- **Visuales:** capturas de cada pantalla en claro y oscuro, comparadas con las aprobadas. Se generan solo en GitHub, porque las letras cambian entre sistemas.
+### Visuales
+Capturas de las pantallas principales en claro y oscuro, comparadas con las de `tests/e2e/visual/screenshots/`. Se generan y comparan solo en GitHub, porque las letras cambian entre sistemas. También bloquean la publicación.
+
+Si cambia el diseño a propósito:
+1. Sube los cambios a una rama llamada `screenshots`. GitHub añade a ella las capturas nuevas.
+2. Descárgala y mira las capturas.
+3. Pásalas a `main` con el resto del cambio y borra la rama.
 
 ### Cobertura mínima
 | Carpeta | Líneas | Ramas |

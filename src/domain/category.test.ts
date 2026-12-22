@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { findCategory, INITIAL_CATEGORIES, OTHER_CATEGORY_ID } from './category'
+import {
+  findCategory, findCategoryByName, INITIAL_CATEGORIES, nextCategoryOrder, OTHER_CATEGORY_ID, sortCategories,
+} from './category'
 
 test('starts with the agreed categories, in order', () => {
   expect(INITIAL_CATEGORIES.map(({ name }) => name)).toEqual([
@@ -32,4 +34,25 @@ test('uses the saved "Otros" when the category does not exist', () => {
 
 test('uses "Otros" even without saved categories', () => {
   expect(findCategory([], 'cafe')).toMatchObject({ id: OTHER_CATEGORY_ID, name: 'Otros' })
+})
+
+test('shows the categories in their order, with "Otros" always the last', () => {
+  const categories = [
+    { id: 'new', name: 'Nueva', icon: 'bed', order: 12 },
+    { id: OTHER_CATEGORY_ID, name: 'Otros', icon: 'other', order: 11 },
+    { id: 'first', name: 'Primera', icon: 'bed', order: 0 },
+  ]
+
+  expect(sortCategories(categories).map(({ id }) => id)).toEqual(['first', 'new', 'other'])
+  expect(categories[0].id).toBe('new')
+})
+
+test('gives a new category the order after the highest', () => {
+  expect(nextCategoryOrder([])).toBe(0)
+  expect(nextCategoryOrder([{ ...INITIAL_CATEGORIES[0], order: 7 }, { ...INITIAL_CATEGORIES[1], order: 3 }])).toBe(8)
+})
+
+test('finds a category by its name, whatever its capitals and accents', () => {
+  expect(findCategoryByName(INITIAL_CATEGORIES, ' CAFE ')?.id).toBe('cafe')
+  expect(findCategoryByName(INITIAL_CATEGORIES, 'Caf')).toBeUndefined()
 })

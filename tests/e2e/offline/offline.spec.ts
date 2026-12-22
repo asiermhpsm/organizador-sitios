@@ -60,3 +60,27 @@ test('knows where the user is, searches and filters without connection', async (
   await page.getByRole('button', { name: 'Visitados' }).click()
   await expect(page.getByRole('button', { name: 'Ver 0 sitios' })).toBeVisible()
 })
+
+test('creates and restores a copy without connection', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Sitios' }).click()
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Crear una copia' }).click(),
+  ])
+
+  await page.getByLabel('Archivo de la copia').setInputFiles(await download.path())
+  page.once('dialog', (dialog) => { void dialog.accept() })
+  await page.getByRole('button', { name: 'Reemplazar todo' }).click()
+  await expect(page.getByText('Copia restaurada.')).toBeVisible()
+  await page.reload()
+
+  await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
+})

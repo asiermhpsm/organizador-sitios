@@ -1,4 +1,5 @@
 import type { Category } from '../domain/category'
+import { countPlaces } from '../domain/describe'
 import { knownCuisines, NO_FILTERS, type FilteredPlaces, type Filters } from '../domain/filters'
 import type { Place } from '../domain/place'
 import { knownTags } from '../domain/tags'
@@ -48,7 +49,7 @@ export function FiltersScreen({ places, categories, filters, onChange, found, on
   const tags = textOptions(knownTags(places), filters.tags)
   const showRoutes = filters.routeDifficulties.length > 0 || filters.maxRouteKm !== undefined
     || places.some(({ routeKm, routeDifficulty }) => routeKm !== undefined || routeDifficulty !== undefined)
-  const matching = `Ver ${String(found.matching.length)} ${found.matching.length === 1 ? 'sitio' : 'sitios'}`
+  const matching = `Ver ${countPlaces(found.matching.length)}`
 
   return (
     <>

@@ -25,6 +25,12 @@ async function fillForm(page: Page, coordinates: string): Promise<void> {
   await button(page, 'Guardar').tap()
 }
 
+async function openCategories(page: Page): Promise<void> {
+  await page.goto('./')
+  await button(page, 'Ajustes').tap()
+  await button(page, 'Categorías').tap()
+}
+
 /** Opens each screen as the user would. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'empty form': async (page) => {
@@ -78,6 +84,35 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Bar').tap()
     await button(page, '3 de 5').tap()
     await expect(button(page, 'Ver 0 sitios')).toBeVisible()
+  },
+  categories: async (page) => {
+    await openCategories(page)
+    await expect(page.getByRole('listitem')).toHaveCount(12)
+  },
+  'category with a repeated name': async (page) => {
+    await openCategories(page)
+    await button(page, 'Café').tap()
+    await page.getByLabel('Nombre').fill('bar')
+    await expect(page.getByText('Ya hay una categoría')).toBeVisible()
+  },
+  '"Otros" category': async (page) => {
+    await openCategories(page)
+    await button(page, 'Otros').tap()
+    await expect(page.getByText('por eso no se puede borrar')).toBeVisible()
+  },
+  'damaged copy': async (page) => {
+    await page.goto('./')
+    await button(page, 'Ajustes').tap()
+    await page.getByLabel('Archivo de la copia').setInputFiles({
+      name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from('{'),
+    })
+    await expect(page.getByRole('alert')).toBeVisible()
+  },
+  'restore a copy': async (page) => {
+    await page.goto('./')
+    await button(page, 'Ajustes').tap()
+    await page.getByLabel('Archivo de la copia').setInputFiles('tests/fixtures/backup-v1.json')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Restaurar una copia')
   },
   map: async (page) => {
     await page.goto('./')

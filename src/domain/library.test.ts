@@ -1,0 +1,84 @@
+import * as fc from 'fast-check'
+import { expect, test } from 'vitest'
+import { samplePlace } from '../../tests/fixtures/places'
+import { INITIAL_CATEGORIES, OTHER_CATEGORY_ID } from './category'
+import { mergeLibraries, type Library } from './library'
+
+const OTHER = { id: OTHER_CATEGORY_ID, name: 'Otros', icon: 'other', order: 11 }
+const library = (places: Library['places'], categories = [OTHER]): Library => ({ places, categories })
+
+test('adds what only the copy has and keeps what only the phone has', () => {
+  const mine = samplePlace({ name: 'Mío' })
+  const copied = samplePlace({ name: 'De la copia' })
+
+  expect(mergeLibraries(library([mine]), library([copied])).places).toEqual([mine, copied])
+})
+
+test.each([
+  ['the copy when it is later', 1, 2, 'Copia'],
+  ['the phone when it is later', 2, 1, 'Móvil'],
+  ['the phone when both are from the same moment', 1, 1, 'Móvil'],
+])('if both have a place, keeps the one of %s', (_case, phone, copy, expected) => {
+  const current = library([samplePlace({ id: 'same', name: 'Móvil', updatedAt: phone })])
+  const other = library([samplePlace({ id: 'same', name: 'Copia', updatedAt: copy })])
+
+  expect(mergeLibraries(current, other).places.map(({ name }) => name)).toEqual([expected])
+})
+
+test('adds the missing categories at the end, in their order, and keeps the current ones', () => {
+  const current = library([], [{ id: 'cafe', name: 'Cafeterías', icon: 'book', order: 4 }, OTHER])
+  const copy = library([], [
+    { id: 'beach', name: 'Playas', icon: 'beach', order: 7 },
+    { id: 'hotel', name: 'Hoteles', icon: 'bed', order: 3 },
+    { id: 'cafe', name: 'Café', icon: 'cafe', order: 1 },
+    { ...OTHER, name: 'Varios' },
+  ])
+
+  expect(mergeLibraries(current, copy).categories).toEqual([
+    ...current.categories,
+    { id: 'hotel', name: 'Hoteles', icon: 'bed', order: 12 },
+    { id: 'beach', name: 'Playas', icon: 'beach', order: 13 },
+  ])
+})
+
+test('joins the categories with the same name and moves their places', () => {
+  const current = library([], [{ id: 'mine', name: 'Cafés', icon: 'cafe', order: 0 }, OTHER])
+  const copy = library(
+    [samplePlace({ id: 'moved', categoryId: 'copied' }), samplePlace({ id: 'kept', categoryId: 'other' })],
+    [{ id: 'copied', name: 'CAFES', icon: 'bed', order: 0 }, OTHER],
+  )
+
+  const merged = mergeLibraries(current, copy)
+
+  expect(merged.categories).toEqual(current.categories)
+  expect(merged.places.map(({ id, categoryId }) => [id, categoryId])).toEqual([['moved', 'mine'], ['kept', 'other']])
+})
+
+const libraryArbitrary: fc.Arbitrary<Library> = fc.uniqueArray(
+  fc.record({ id: fc.integer({ min: 0, max: 9 }).map(String), updatedAt: fc.integer({ min: 0, max: 5 }) }),
+  { selector: ({ id }) => id },
+).map((places) => library(places.map((place) => samplePlace(place)), INITIAL_CATEGORIES))
+
+test('never loses a place, never goes back in time and merging twice changes nothing', () => fc.assert(
+  fc.property(libraryArbitrary, libraryArbitrary, (current, copy) => {
+    const merged = mergeLibraries(current, copy)
+    const all = [...current.places, ...copy.places]
+
+    expect(new Set(merged.places.map(({ id }) => id))).toEqual(new Set(all.map(({ id }) => id)))
+    expect(merged.places).toHaveLength(new Set(all.map(({ id }) => id)).size)
+    for (const place of merged.places) {
+      expect(place.updatedAt).toBe(Math.max(...all.filter(({ id }) => id === place.id).map(({ updatedAt }) => updatedAt)))
+    }
+    expect(mergeLibraries(merged, copy)).toEqual(merged)
+  }),
+))
+
+test('does not change the data it receives', () => {
+  const current = library([samplePlace({ id: 'same' })])
+  const copy = library([samplePlace({ id: 'same', updatedAt: 9 })], INITIAL_CATEGORIES)
+  const before = structuredClone([current, copy])
+
+  mergeLibraries(current, copy)
+
+  expect([current, copy]).toEqual(before)
+})

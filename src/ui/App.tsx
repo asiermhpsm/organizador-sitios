@@ -1,25 +1,27 @@
 import { useState } from 'react'
 import { toDay } from '../domain/dates'
 import { filterPlaces, NO_FILTERS } from '../domain/filters'
+import type { Library } from '../domain/library'
 import { searchPlaces } from '../domain/search'
 import { knownTags } from '../domain/tags'
 import { useUserLocation } from '../platform/location'
+import { CategoriesScreen } from './CategoriesScreen'
+import { CategoryFormScreen } from './CategoryFormScreen'
 import { FiltersScreen } from './FiltersScreen'
 import { Icon, ICONS } from './Icon'
 import { PlaceFormScreen } from './PlaceFormScreen'
 import { PlaceScreen } from './PlaceScreen'
 import { PlacesScreen } from './PlacesScreen'
+import { SettingsScreen } from './SettingsScreen'
 import { TabBar, type TabId } from './TabBar'
 import { UpdateNotice } from './UpdateNotice'
-import { useLibrary, type Library } from './useLibrary'
+import { useLibrary } from './useLibrary'
 
 /** What is open over the tabs. */
-type Overlay = { screen: 'add' | 'map' | 'filters' } | { screen: 'place' | 'edit'; id: string }
-
-const COMING_SOON: Record<Exclude<TabId, 'places'>, { title: string; text: string }> = {
-  ideas: { title: 'Ideas', text: 'Próximamente: regalos y webs que quieras recordar.' },
-  settings: { title: 'Ajustes', text: 'Próximamente: categorías y copias de seguridad.' },
-}
+type Overlay =
+  | { screen: 'add' | 'map' | 'filters' | 'categories' }
+  | { screen: 'place' | 'edit'; id: string }
+  | { screen: 'category'; categoryId?: string }
 
 const EMPTY_LIBRARY: Library = { places: [], categories: [] }
 
@@ -39,6 +41,11 @@ export function App() {
   const found = filterPlaces(searchPlaces(places, categories, query), categories, filters, toDay(new Date()))
 
   const openPlace = (id: string) => { setOverlay({ screen: 'place', id }) }
+  const openCategories = () => { setOverlay({ screen: 'categories' }) }
+  const showAll = () => {
+    setQuery('')
+    setFilters(NO_FILTERS)
+  }
   const openList = () => {
     setOverlay(undefined)
     setTab('places')
@@ -54,10 +61,7 @@ export function App() {
           onCancel={() => { if (place) openPlace(place.id); else setOverlay(undefined) }}
           onSaved={(id) => {
             // Otherwise the search or the filters could hide the new place.
-            if (!place) {
-              setQuery('')
-              setFilters(NO_FILTERS)
-            }
+            if (!place) showAll()
             openPlace(id)
           }}
           onDeleted={openList}
@@ -87,6 +91,29 @@ export function App() {
         />
       )
     }
+    if (overlay?.screen === 'categories') {
+      return (
+        <CategoriesScreen
+          categories={categories}
+          onBack={() => { setOverlay(undefined) }}
+          onAdd={() => { setOverlay({ screen: 'category' }) }}
+          onOpen={(categoryId) => { setOverlay({ screen: 'category', categoryId }) }}
+        />
+      )
+    }
+    if (overlay?.screen === 'category') {
+      return (
+        <CategoryFormScreen
+          category={categories.find(({ id }) => id === overlay.categoryId)}
+          library={{ places, categories }}
+          onClose={openCategories}
+          onDeleted={(deleted) => {
+            setFilters({ ...filters, categories: filters.categories.filter((id) => id !== deleted) })
+            openCategories()
+          }}
+        />
+      )
+    }
     if (overlay) {
       return (
         <>
@@ -103,23 +130,27 @@ export function App() {
         </>
       )
     }
-    if (tab !== 'places') {
+    if (tab === 'ideas') {
       return (
         <main>
-          <h1>{COMING_SOON[tab].title}</h1>
-          <p>{COMING_SOON[tab].text}</p>
+          <h1>Ideas</h1>
+          <p>Próximamente: regalos y webs que quieras recordar.</p>
         </main>
       )
     }
     if (library === 'error') {
       return (
         <main>
-          <h1>Sitios</h1>
+          <h1>{tab === 'settings' ? 'Ajustes' : 'Sitios'}</h1>
           <p role="alert">No se han podido leer tus sitios. Cierra la app y vuelve a abrirla.</p>
         </main>
       )
     }
-    return library && (
+    if (!library) return undefined
+    if (tab === 'settings') {
+      return <SettingsScreen library={library} onOpenCategories={openCategories} onRestored={showAll} />
+    }
+    return (
       <PlacesScreen
         library={library}
         found={found}
@@ -135,7 +166,7 @@ export function App() {
     )
   }
 
-  const writing = overlay?.screen === 'add' || overlay?.screen === 'edit'
+  const writing = overlay?.screen === 'add' || overlay?.screen === 'edit' || overlay?.screen === 'category'
   return (
     <div className="app">
       <div className="screen">{renderScreen()}</div>

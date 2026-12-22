@@ -2,10 +2,10 @@ import { findCategory, type Category } from '../domain/category'
 import { PRICE_LABELS } from '../domain/describe'
 import { formatDistance, sortByDistance, type NearbyPlace } from '../domain/distance'
 import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
+import type { Library } from '../domain/library'
 import { pickRandom } from '../domain/random'
 import type { UserLocation } from '../platform/location'
 import { CategoryIcon, Icon, ICONS } from './Icon'
-import type { Library } from './useLibrary'
 
 const LOCATION_PROBLEMS = {
   denied: 'Sin permiso de ubicación, la lista va por nombre. Revísalo en Ajustes > Privacidad y seguridad > Localización.',

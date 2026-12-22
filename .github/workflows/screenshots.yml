@@ -1,0 +1,34 @@
+# Takes the reference pictures of the visual tests again. Push the changes to a branch called
+# `screenshots`: this adds the new pictures to it. Look at them before moving them to `main`.
+name: Take reference screenshots
+
+on:
+  push:
+    branches: [screenshots]
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    # The same image that compares them in `deploy.yml`.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:visual -- --update-snapshots
+      - name: Add the pictures to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/visual/screenshots
+          git diff --cached --quiet || git commit -m "Take reference screenshots"
+          git push

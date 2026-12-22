@@ -20,6 +20,11 @@ export default defineConfig({
       testDir: 'tests/e2e/offline',
       use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' },
     },
+    // The letters change between systems, so the pictures are only compared in the image used by GitHub.
+    ...(process.env.CI
+      ? [{ name: 'visual', testDir: 'tests/e2e/visual', use: { ...devices['iPhone 16e'] } }]
+      : []),
   ],
+  snapshotPathTemplate: '{testDir}/screenshots/{arg}{ext}',
   webServer: { command: 'npm run preview -- --port 4317 --strictPort', url },
 })

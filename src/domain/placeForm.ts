@@ -84,6 +84,8 @@ function parseWebsite(text: string): string | undefined {
 
 function parseDates({ start, end, yearly }: PlaceForm): { dates?: PlaceDates; error?: string } {
   if (!start && !end) return {}
+  // Computers let the user write longer years, which are not valid dates.
+  if (start.length > 10 || end.length > 10) return { error: 'Escribe el año con cuatro cifras.' }
   if (yearly && !(start && end)) return { error: 'Para repetirlas cada año, pon las dos fechas.' }
   if (!yearly && start && end && start > end) return { error: 'La fecha final es anterior a la inicial.' }
   return { dates: { ...(start && { start }), ...(end && { end }), yearly } }

@@ -98,6 +98,10 @@ test.each([{ start: '2026-12-01' }, { end: '2026-12-01' }])('needs both dates to
   })
 })
 
+test.each([{ start: '12026-12-01' }, { end: '12026-12-01' }])('does not accept a year with five digits: %o', (dates) => {
+  expect(parse(dates)).toEqual({ errors: { dates: 'Escribe el año con cuatro cifras.' } })
+})
+
 test('ignores "every year" without dates', () => {
   expect(parse({ yearly: true })).toStrictEqual(parse({}))
 })

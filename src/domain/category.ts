@@ -1,3 +1,5 @@
+import { normalizeText } from './text'
+
 /** Main classification of a place. */
 export interface Category {
   id: string
@@ -40,4 +42,20 @@ export function findCategory(categories: Category[], id: string): Category {
     categories.find((category) => category.id === OTHER_CATEGORY_ID) ??
     OTHER_CATEGORY
   )
+}
+
+/** Returns the categories in the order they are shown: "Otros" is always the last one. */
+export function sortCategories(categories: Category[]): Category[] {
+  const position = ({ id, order }: Category) => (id === OTHER_CATEGORY_ID ? Infinity : order)
+  return [...categories].sort((a, b) => position(a) - position(b))
+}
+
+/** Returns the order of a category added after these. */
+export function nextCategoryOrder(categories: Category[]): number {
+  return Math.max(-1, ...categories.map(({ order }) => order)) + 1
+}
+
+/** Returns the category with that name, even if it is written with other capitals or accents. */
+export function findCategoryByName(categories: Category[], name: string): Category | undefined {
+  return categories.find((category) => normalizeText(category.name) === normalizeText(name))
 }

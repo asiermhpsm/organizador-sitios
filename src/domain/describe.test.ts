@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
-import { describeDates, describeDetails } from './describe'
+import { countPlaces, describeDates, describeDetails } from './describe'
+
+test('writes a number of places', () => {
+  expect([0, 1, 2].map(countPlaces)).toEqual(['0 sitios', '1 sitio', '2 sitios'])
+})
 
 test.each([
   [{ start: '2026-12-01', end: '2027-01-06', yearly: false }, 'Del 1 de diciembre de 2026 al 6 de enero de 2027'],

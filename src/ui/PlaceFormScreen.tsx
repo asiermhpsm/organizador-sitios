@@ -10,6 +10,7 @@ import { LocationField } from './LocationField'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
+import { useAction } from './useAction'
 
 const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
 
@@ -30,8 +31,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const [tagText, setTagText] = useState('')
   const [expanded, setExpanded] = useState(place !== undefined)
   const [errors, setErrors] = useState<PlaceFormErrors>({})
-  const [failure, setFailure] = useState('')
-  const [working, setWorking] = useState(false)
+  const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
@@ -43,17 +43,6 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   useEffect(() => {
     fields.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
   }, [errors])
-
-  const run = async (action: () => Promise<void>, message: string) => {
-    setWorking(true)
-    setFailure('')
-    try {
-      await action()
-    } catch {
-      setFailure(message)
-      setWorking(false)
-    }
-  }
 
   const save = () => {
     const result = parseForm({ ...form, tags: addTag(form.tags, tagText, knownTags) })

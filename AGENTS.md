@@ -22,6 +22,7 @@ PWA personal para iPhone que guarda, organiza y filtra sitios interesantes. Un s
 ## Comandos
 - `npm run dev`: abre la app en el ordenador.
 - `npm run check`: todas las comprobaciones. Por separado: `typecheck`, `lint`, `test:unit`, `build`, y después `test:functional`, `test:accessibility` y `test:offline`.
+- `test:visual` solo funciona en GitHub; `docs/plan.md` explica cómo renovar las capturas.
 - La primera vez: `npm ci` y `npx playwright install webkit chromium`.
 - En Windows, si Vitest dice "failed to find the current suite", la carpeta está abierta como `c:\` en minúscula. Entra con `cd C:\...` y repite.
 
