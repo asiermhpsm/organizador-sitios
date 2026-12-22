@@ -1,8 +1,8 @@
-import { findCategory } from '../domain/category'
+import { findCategory, type Category } from '../domain/category'
 import { PRICE_LABELS } from '../domain/describe'
-import { formatDistance, sortByDistance } from '../domain/distance'
+import { formatDistance, sortByDistance, type NearbyPlace } from '../domain/distance'
+import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
 import { pickRandom } from '../domain/random'
-import { searchPlaces } from '../domain/search'
 import type { UserLocation } from '../platform/location'
 import { CategoryIcon, Icon, ICONS } from './Icon'
 import type { Library } from './useLibrary'
@@ -12,23 +12,68 @@ const LOCATION_PROBLEMS = {
   unavailable: 'No se encuentra tu ubicación. La lista va por nombre.',
 }
 
+interface PlaceRowsProps {
+  places: NearbyPlace[]
+  categories: Category[]
+  onOpen: (id: string) => void
+}
+
+function PlaceRows({ places, categories, onOpen }: PlaceRowsProps) {
+  return (
+    <ul>
+      {places.map(({ place: { id, name, categoryId, price, rating, visited }, distance }) => {
+        const category = findCategory(categories, categoryId)
+        const summary = [category.name, price && PRICE_LABELS[price], rating && `★ ${String(rating)}`]
+        return (
+          <li key={id}>
+            <button type="button" onClick={() => { onOpen(id) }}>
+              <CategoryIcon name={category.icon} />
+              <span className="row">
+                <span className="row-text">
+                  <strong>{name}</strong>
+                  <span>{summary.filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="row-side">
+                  {distance !== undefined && <span>{formatDistance(distance)}</span>}
+                  <span className={visited ? 'state' : 'state pending'}>
+                    {visited ? 'Visitado' : 'Pendiente'}
+                  </span>
+                </span>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 interface PlacesScreenProps {
   library: Library
+  /** Places that meet the search and the filters. */
+  found: FilteredPlaces
   location: UserLocation
   query: string
   onQueryChange: (query: string) => void
+  filters: Filters
+  onFiltersChange: (filters: Filters) => void
+  onOpenFilters: () => void
   onOpen: (id: string) => void
   onOpenMap: () => void
 }
 
 /** List of saved places, the nearest first. */
 export function PlacesScreen(props: PlacesScreenProps) {
-  const { library: { places, categories }, location, query, onQueryChange, onOpen, onOpenMap } = props
+  const { library: { places, categories }, found, location, onOpen, onOpenMap } = props
+  const { query, onQueryChange, filters, onFiltersChange, onOpenFilters } = props
   const { position, problem, retry } = location
-  const found = sortByDistance(searchPlaces(places, categories, query), position)
+  const matching = sortByDistance(found.matching, position)
+  const unknown = sortByDistance(found.unknown, position)
+  const chosenFilters = countFilters(filters)
+  const onlyPending = filters.visited === false
 
   const surprise = () => {
-    const chosen = pickRandom(found)
+    const chosen = pickRandom(matching)
     if (chosen) onOpen(chosen.place.id)
   }
 
@@ -36,7 +81,7 @@ export function PlacesScreen(props: PlacesScreenProps) {
     <main className="list-screen">
       <div className="list-header">
         <h1>{position ? 'Cerca de ti' : 'Sitios'}</h1>
-        <button type="button" aria-label="Sorpréndeme" disabled={found.length === 0} onClick={surprise}>
+        <button type="button" aria-label="Sorpréndeme" disabled={matching.length === 0} onClick={surprise}>
           <Icon path={ICONS.surprise} />
         </button>
         <button type="button" className="map-button" onClick={onOpenMap}>
@@ -62,40 +107,49 @@ export function PlacesScreen(props: PlacesScreenProps) {
               onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
             />
           </div>
+          <div className="quick-filters chips">
+            <button type="button" aria-pressed={filters.categories.length > 0} onClick={onOpenFilters}>
+              Categoría
+            </button>
+            <button
+              type="button"
+              aria-pressed={onlyPending}
+              onClick={() => { onFiltersChange({ ...filters, visited: onlyPending ? undefined : false }) }}
+            >
+              Pendientes
+            </button>
+            <button type="button" aria-pressed={filters.prices.length > 0} onClick={onOpenFilters}>
+              Precio
+            </button>
+            <button type="button" className="all-filters" onClick={onOpenFilters}>
+              <Icon path={ICONS.filters} />
+              {chosenFilters > 0 ? `Filtros (${String(chosenFilters)})` : 'Filtros'}
+            </button>
+          </div>
           {!position && (
             <div className="location-notice">
               <p>{problem ? LOCATION_PROBLEMS[problem] : 'Buscando tu ubicación...'}</p>
               {problem && <button type="button" onClick={retry}>Reintentar</button>}
             </div>
           )}
-          {found.length === 0 && <p className="empty">Ningún sitio coincide con la búsqueda.</p>}
+          {matching.length + unknown.length === 0 && (
+            <p className="empty">
+              {chosenFilters > 0
+                ? 'Ningún sitio coincide. Prueba a quitar algún filtro.'
+                : 'Ningún sitio coincide con la búsqueda.'}
+            </p>
+          )}
         </>
       )}
-      <ul className="place-list">
-        {found.map(({ place: { id, name, categoryId, price, rating, visited }, distance }) => {
-          const category = findCategory(categories, categoryId)
-          const summary = [category.name, price && PRICE_LABELS[price], rating && `★ ${String(rating)}`]
-          return (
-            <li key={id}>
-              <button type="button" onClick={() => { onOpen(id) }}>
-                <CategoryIcon name={category.icon} />
-                <span className="row">
-                  <span className="row-text">
-                    <strong>{name}</strong>
-                    <span>{summary.filter(Boolean).join(' · ')}</span>
-                  </span>
-                  <span className="row-side">
-                    {distance !== undefined && <span>{formatDistance(distance)}</span>}
-                    <span className={visited ? 'state' : 'state pending'}>
-                      {visited ? 'Visitado' : 'Pendiente'}
-                    </span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="place-list">
+        <PlaceRows places={matching} categories={categories} onOpen={onOpen} />
+        {unknown.length > 0 && (
+          <>
+            <h2>{chosenFilters > 1 ? 'Sin dato para estos filtros' : 'Sin dato para este filtro'}</h2>
+            <PlaceRows places={unknown} categories={categories} onOpen={onOpen} />
+          </>
+        )}
+      </div>
     </main>
   )
 }

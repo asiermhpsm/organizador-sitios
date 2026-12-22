@@ -1,22 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { addPlace, deletePlace, updatePlace } from '../data/places'
-import type { Category } from '../domain/category'
-import { DIFFICULTY_LABELS, PRICE_LABELS, SETTING_LABELS } from '../domain/describe'
+import { CUISINE_CATEGORY_ID, ROUTE_CATEGORY_ID, type Category } from '../domain/category'
 import type { Place } from '../domain/place'
 import { EMPTY_FORM, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
 import { addTag } from '../domain/tags'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationField } from './LocationField'
+import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 
-const PRICE_OPTIONS = ([1, 2, 3, 4] as const).map((value) => ({ value, label: PRICE_LABELS[value] }))
-const SETTING_OPTIONS = (['indoor', 'outdoor'] as const).map((value) => ({ value, label: SETTING_LABELS[value] }))
-const DIFFICULTY_OPTIONS = (['easy', 'moderate', 'hard'] as const).map((value) => ({
-  value,
-  label: DIFFICULTY_LABELS[value],
-}))
 const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
 
 interface PlaceFormScreenProps {
@@ -122,7 +116,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
         </button>
         {expanded && (
           <>
-            {(form.categoryId === 'restaurant' || form.cuisine) && (
+            {(form.categoryId === CUISINE_CATEGORY_ID || form.cuisine) && (
               <TextField
                 label="Tipo de cocina"
                 placeholder="Japonesa, italiana..."
@@ -130,7 +124,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
                 onChange={(cuisine) => { change({ cuisine }) }}
               />
             )}
-            {(form.categoryId === 'route' || form.routeKm) && (
+            {(form.categoryId === ROUTE_CATEGORY_ID || form.routeKm) && (
               <TextField
                 label="Distancia de la ruta (km)"
                 placeholder="9,5"
@@ -140,7 +134,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
                 onChange={(routeKm) => { change({ routeKm }) }}
               />
             )}
-            {(form.categoryId === 'route' || form.routeDifficulty) && (
+            {(form.categoryId === ROUTE_CATEGORY_ID || form.routeDifficulty) && (
               <Choices
                 label="Dificultad"
                 look="segments"

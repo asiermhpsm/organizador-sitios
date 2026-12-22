@@ -2,18 +2,18 @@ import { useId } from 'react'
 import { Icon, ICONS } from './Icon'
 import type { Rating } from '../domain/place'
 
-interface ChoicesProps<T> {
+interface OptionGroupProps<T> {
   label: string
   options: { value: T; label: string }[]
-  value: T | undefined
-  onChange: (value: T | undefined) => void
+  isChosen: (value: T) => boolean
+  onPress: (value: T) => void
   /** Chips wrap in several lines; segments share one. */
   look: 'chips' | 'segments'
 }
 
-/** Group of options where only one can be chosen. Pressing the chosen one clears it. */
-export function Choices<T extends string | number | boolean>(props: ChoicesProps<T>) {
-  const { label, options, value, onChange, look } = props
+/** Title with a button for each option. */
+function OptionGroup<T extends string | number | boolean>(props: OptionGroupProps<T>) {
+  const { label, options, isChosen, onPress, look } = props
   const titleId = useId()
 
   return (
@@ -24,14 +24,49 @@ export function Choices<T extends string | number | boolean>(props: ChoicesProps
           <button
             key={String(option.value)}
             type="button"
-            aria-pressed={option.value === value}
-            onClick={() => { onChange(option.value === value ? undefined : option.value) }}
+            aria-pressed={isChosen(option.value)}
+            onClick={() => { onPress(option.value) }}
           >
             {option.label}
           </button>
         ))}
       </div>
     </section>
+  )
+}
+
+interface ChoicesProps<T> extends Pick<OptionGroupProps<T>, 'label' | 'options' | 'look'> {
+  value: T | undefined
+  onChange: (value: T | undefined) => void
+}
+
+/** Group of options where only one can be chosen. Pressing the chosen one clears it. */
+export function Choices<T extends string | number | boolean>({ value, onChange, ...group }: ChoicesProps<T>) {
+  return (
+    <OptionGroup
+      {...group}
+      isChosen={(option) => option === value}
+      onPress={(option) => { onChange(option === value ? undefined : option) }}
+    />
+  )
+}
+
+interface MultiChoicesProps<T> extends Pick<OptionGroupProps<T>, 'label' | 'options'> {
+  values: T[]
+  onChange: (values: T[]) => void
+}
+
+/** Group of options where several can be chosen. */
+export function MultiChoices<T extends string | number>({ values, onChange, ...group }: MultiChoicesProps<T>) {
+  return (
+    <OptionGroup
+      {...group}
+      look="chips"
+      isChosen={(option) => values.includes(option)}
+      onPress={(option) => {
+        onChange(values.includes(option) ? values.filter((value) => value !== option) : [...values, option])
+      }}
+    />
   )
 }
 

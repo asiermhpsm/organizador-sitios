@@ -40,7 +40,7 @@ test('saves a place without connection', async ({ page, context }) => {
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
 })
 
-test('knows where the user is and searches without connection', async ({ page, context }) => {
+test('knows where the user is, searches and filters without connection', async ({ page, context }) => {
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 40.413, longitude: -3.7 })
   await page.goto('./')
@@ -56,4 +56,7 @@ test('knows where the user is and searches without connection', async ({ page, c
   await page.getByRole('searchbox').fill('cafe')
 
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtros330 mPendiente'])
+  await page.getByRole('button', { name: 'Filtros' }).click()
+  await page.getByRole('button', { name: 'Visitados' }).click()
+  await expect(page.getByRole('button', { name: 'Ver 0 sitios' })).toBeVisible()
 })

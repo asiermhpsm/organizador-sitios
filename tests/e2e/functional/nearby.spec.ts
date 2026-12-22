@@ -1,32 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openWith } from '../openWith'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const rows = (page: Page) => page.getByRole('listitem')
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Buscar en tus sitios' })
-
-/** Saves invented places directly in the database and opens the app with them. */
-async function openWith(page: Page, places: object[]): Promise<void> {
-  await page.goto('./')
-  await expect(page.getByText('Todavía no hay sitios.')).toBeVisible()
-  await page.evaluate((all) => new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open('rincones')
-    request.onerror = () => { reject(new Error('The database did not open')) }
-    request.onsuccess = () => {
-      const transaction = request.result.transaction('places', 'readwrite')
-      all.forEach((place, i) => {
-        transaction.objectStore('places').add({
-          id: String(i), categoryId: 'other', tags: [], visited: false, createdAt: 1, updatedAt: 1, ...place,
-        })
-      })
-      transaction.oncomplete = () => {
-        request.result.close()
-        resolve()
-      }
-    }
-  }), places)
-  await page.reload()
-}
 
 const PLACES = [
   { name: 'Árbol sin ubicación' },

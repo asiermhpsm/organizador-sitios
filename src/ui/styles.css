@@ -201,6 +201,30 @@ main .error {
   outline: none;
 }
 
+.chips.quick-filters {
+  gap: 6px;
+  padding: 0 20px 10px;
+}
+
+.chips.quick-filters button {
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.chips.quick-filters .all-filters {
+  margin-left: auto;
+  padding: 0;
+  gap: 5px;
+  background: none;
+  color: var(--accent);
+}
+
+.chips.quick-filters .icon {
+  width: 20px;
+  height: 20px;
+}
+
 .location-notice {
   display: flex;
   align-items: center;
@@ -231,10 +255,15 @@ main .error {
   padding-left: 20px;
 }
 
-.place-list {
+.place-list ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.place-list h2 {
+  padding: 18px 20px 4px 0;
+  font-size: 15px;
 }
 
 .place-list button {
@@ -332,6 +361,16 @@ main .error {
   margin: 0;
   font-size: 17px;
   letter-spacing: normal;
+}
+
+.bottom-bar {
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bar);
+}
+
+.bottom-bar .primary {
+  width: 100%;
 }
 
 .form-bar button {

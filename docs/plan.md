@@ -47,10 +47,14 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Google Maps:** "Cómo llegar" usa las coordenadas y solo sale si las hay. "Ver en Google Maps" busca por nombre, sin coordenadas: juntando ambas cosas Google no abre la ficha (comprobado el 2026-12-22). En una cadena con varios locales hay que elegir el correcto.
 - **"Usar mi ubicación actual":** rellena las coordenadas e indica el margen de error. No se puede guardar mientras la busca; escribir coordenadas cancela la búsqueda.
 - **Filtros:** dentro de un filtro, las opciones suman; entre filtros, se combinan. Si un sitio incumple algún filtro, se oculta. Si no incumple ninguno pero le falta un dato filtrado, va a "Sin dato".
-- **Fechas:** sin fechas, siempre disponible. `yearly` ignora el año y admite periodos que cruzan fin de año.
-- **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos. Deben aparecer todas las palabras escritas, en cualquier orden. Se mantiene al abrir un sitio y volver, y se borra al añadir uno nuevo, para que no quede oculto.
+  - Se aplican al pulsarlos y se combinan con la búsqueda. No se guardan al cerrar la app. "Limpiar" quita los filtros, no la búsqueda.
+  - Hay filtros de categoría, estado, precio, valoración mínima, ambiente, reserva, disponible ahora, tipo de cocina, distancia de la ruta (hasta 5, 10 o 20 km), dificultad y etiquetas. Los de cocina, ruta y etiquetas solo salen si algún sitio tiene ese dato.
+  - Un sitio de una categoría que no usa cocina o ruta no va a "Sin dato" al filtrar por ellas: se oculta. Así, un museo no aparece al buscar cocina japonesa.
+  - Los botones "Categoría" y "Precio" de la lista abren el panel; "Pendientes" filtra directamente.
+- **Fechas:** sin fechas, siempre disponible. `yearly` ignora el año y admite periodos que cruzan fin de año. El primer y el último día cuentan.
+- **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos. Deben aparecer todas las palabras escritas, en cualquier orden. Se mantiene al abrir un sitio y volver, y se borra, igual que los filtros, al añadir uno nuevo, para que no quede oculto.
 - **"Sorpréndeme":** al azar entre los sitios que cumplen la búsqueda y los filtros.
-- **Borrar un sitio:** pide confirmación. **Borrar una categoría:** sus sitios pasan a "Otros".
+- **Borrar un sitio:** pide confirmación. **Borrar una categoría:** sus sitios pasan a "Otros". Si estaba elegida en los filtros, hay que quitarla de ellos.
 - **Formulario:** el tipo de cocina sale en Restaurante, y la distancia y dificultad, en Ruta. Si ya tienen un dato, siguen visibles aunque cambie la categoría, para no ocultarlo ni perderlo.
 - **Etiquetas:** una ya usada conserva su forma aunque se escriba con otras mayúsculas o acentos. La que quede escrita sin añadir se guarda también.
 - **Coordenadas:** se redondean a 6 decimales (unos 11 cm).

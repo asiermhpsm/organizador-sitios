@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openWith } from '../openWith'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -63,6 +64,20 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Añadir sitio').tap()
     await button(page, 'Usar mi ubicación actual').tap()
     await expect(page.getByText('Rincones no tiene permiso')).toBeVisible()
+  },
+  'list with places without data': async (page) => {
+    await openWith(page, [{ name: 'Bar', price: 1 }, { name: 'Museo' }])
+    await button(page, 'Precio').tap()
+    await button(page, '€').tap()
+    await button(page, 'Cerrar').tap()
+    await expect(page.getByText('Sin dato para este filtro')).toBeVisible()
+  },
+  filters: async (page) => {
+    await openWith(page, [{ name: 'Ruta', cuisine: 'Griega', routeKm: 5, tags: ['otoño'], visited: true }])
+    await button(page, 'Filtros').tap()
+    await button(page, 'Bar').tap()
+    await button(page, '3 de 5').tap()
+    await expect(button(page, 'Ver 0 sitios')).toBeVisible()
   },
   map: async (page) => {
     await page.goto('./')
