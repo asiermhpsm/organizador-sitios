@@ -50,13 +50,14 @@ jobs:
     name: ${{ matrix.script }}
     needs: build
     runs-on: ubuntu-latest
+    # Brings the browsers installed. Its version must be the one of @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { script: test:functional, browser: webkit }
-          - { script: test:accessibility, browser: webkit }
-          - { script: test:offline, browser: chromium }
+        script: [test:functional, test:accessibility, test:offline]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -69,7 +70,6 @@ jobs:
         with:
           name: github-pages
       - run: mkdir dist && tar -xf artifact.tar -C dist
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run ${{ matrix.script }}
 
   deploy:
