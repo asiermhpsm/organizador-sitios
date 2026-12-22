@@ -16,7 +16,7 @@ Versiones comprobadas el 2026-12-22.
 
 - TypeScript se queda en 6.0: typescript-eslint 8.77 no admite la 7 (exige `<6.1.0`).
 - jsdom se queda en 29: las versiones siguientes exigen Node 24.15 y el ordenador tiene 24.14.
-- Cada librería se instala en la fase que la usa por primera vez: Dexie, fake-indexeddb, fast-check y Stryker aún no están.
+- Cada librería se instala en la fase que la usa por primera vez.
 - CSS propio, sin librería de componentes. Navegación con estado de React, sin librería de rutas.
 - La app se sirve en `/organizador-sitios/`; Vite necesita esa ruta como `base`.
 
@@ -32,6 +32,8 @@ tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
 Las pruebas unitarias y de componentes van junto a su archivo (`filters.test.ts`).
 
 ## Modelo de datos
+La versión 1 de la base de datos ya está en el iPhone del usuario: no se edita. Un cambio de formato añade una versión nueva con su migración en `src/data/database.ts`, y una muestra de la anterior en `tests/fixtures/`.
+
 Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 
 **Place:** `id` (UUID), `name`, `categoryId`, `tags` (lista), `visited`, `createdAt`, `updatedAt`. Opcionales: `location` (`lat`, `lng`), `price` (1 a 4), `rating` (1 a 5), `setting` (interior o exterior), `needsBooking`, `cuisine`, `routeKm`, `routeDifficulty`, `dates` (`start`, `end`, `yearly`), `website`, `notes`.
@@ -46,6 +48,11 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos.
 - **"Sorpréndeme":** al azar entre los sitios que cumplen los filtros.
 - **Borrar un sitio:** pide confirmación. **Borrar una categoría:** sus sitios pasan a "Otros".
+- **Formulario:** el tipo de cocina sale en Restaurante, y la distancia y dificultad, en Ruta. Si ya tienen un dato, siguen visibles aunque cambie la categoría, para no ocultarlo ni perderlo.
+- **Etiquetas:** una ya usada conserva su forma aunque se escriba con otras mayúsculas o acentos. La que quede escrita sin añadir se guarda también.
+- **Coordenadas:** se redondean a 6 decimales (unos 11 cm).
+- **Fechas:** se puede poner solo una; para repetirlas cada año hacen falta las dos.
+- **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
 - **Mapa e Ideas:** visibles como "Próximamente".
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
@@ -81,7 +88,7 @@ El usuario no debe cargar sus sitios reales hasta aprobar la fase 5.
 | Accesibilidad (axe) | Contraste, etiquetas y uso con lector, en claro y oscuro |
 
 ### Al terminar cada fase
-- **Mutaciones (Stryker) sobre `src/domain/`:** introduce fallos a propósito y comprueba que alguna prueba los detecta. Mide si las pruebas sirven, no solo si pasan por el código.
+- **Mutaciones (Stryker) sobre `src/domain/`**, con `npm run test:mutation` (varios minutos): introduce fallos a propósito y comprueba que alguna prueba los detecta. Mide si las pruebas sirven, no solo si pasan por el código.
 - **Volumen:** buscar y filtrar con 1.000 sitios inventados.
 - **Tras publicar:** la web pública responde y sirve la versión recién subida.
 - **Lista manual en el iPhone:** instalación, GPS real, permisos, teclado, compartir archivos y persistencia. Ninguna herramienta de esta lista sustituye al iPhone real: WebKit de Playwright no es Safari de iOS.

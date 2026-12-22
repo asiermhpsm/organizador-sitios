@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.mutation.config.ts" },
+  "mutate": ["src/domain/**/*.ts", "!src/domain/**/*.test.ts"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "concurrency": 6
+}

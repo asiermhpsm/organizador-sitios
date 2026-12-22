@@ -1,0 +1,60 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+test.describe.configure({ mode: 'parallel' })
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+/** Opens the form with every kind of field filled. */
+async function fillForm(page: Page, coordinates: string): Promise<void> {
+  await page.goto('./')
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await page.getByLabel('Ubicación').fill(coordinates)
+  await button(page, 'Café').tap()
+  await button(page, 'Más detalles').tap()
+  await button(page, 'Interior').tap()
+  await button(page, '€€').tap()
+  await button(page, '4 de 5').tap()
+  await page.getByLabel('Etiquetas').fill('ajedrez')
+  await button(page, 'Añadir').tap()
+  await page.getByLabel('Web').fill('cafealfil.example')
+  await page.getByLabel('Hasta').fill('2026-12-31')
+  await page.getByLabel('Notas').fill('Prestan los tableros')
+  await button(page, 'Guardar').tap()
+}
+
+/** Opens each screen as the user would. */
+const SCREENS: Record<string, (page: Page) => Promise<void>> = {
+  'empty form': async (page) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await expect(page.getByLabel('Nombre')).toBeVisible()
+  },
+  'form with an error': async (page) => {
+    await fillForm(page, 'Madrid')
+    await expect(page.getByText('No reconozco estas coordenadas')).toBeVisible()
+  },
+  details: async (page) => {
+    await fillForm(page, '40.41, -3.70')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
+  },
+  list: async (page) => {
+    await fillForm(page, '40.41, -3.70')
+    await button(page, 'Sitios').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const [name, open] of Object.entries(SCREENS)) {
+    test(`${name} has no accessibility problems in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await open(page)
+
+      const { violations } = await new AxeBuilder({ page }).analyze()
+
+      expect(violations).toEqual([])
+    })
+  }
+}

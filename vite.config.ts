@@ -29,10 +29,26 @@ export default defineConfig({
     }),
   ],
   test: {
-    environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: 'src/testSetup.ts',
     restoreMocks: true,
+    projects: [
+      {
+        test: {
+          name: 'logic',
+          include: ['src/{domain,data}/**/*.test.ts'],
+          setupFiles: 'fake-indexeddb/auto',
+        },
+      },
+      {
+        test: {
+          name: 'screens',
+          environment: 'jsdom',
+          // Finding elements by role is slow in jsdom, above all with several tests at once.
+          testTimeout: 20_000,
+          include: ['src/{ui,platform}/**/*.test.{ts,tsx}', 'src/*.test.tsx'],
+          setupFiles: ['fake-indexeddb/auto', 'src/testSetup.ts'],
+        },
+      },
+    ],
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/testSetup.ts'],

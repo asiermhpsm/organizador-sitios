@@ -17,7 +17,7 @@ test('starts the app in the page', async () => {
 
   await act(() => import('./main'))
 
-  expect(screen.getByRole('heading', { name: 'Sitios' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Sitios' })).toBeInTheDocument()
 })
 
 test('fails with a clear message when the page has no root element', async () => {

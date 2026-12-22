@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-22
-Fase: 1 (Base) programada; falta que el usuario la compruebe en el iPhone
+Fase: 1 (Base) aprobada en el iPhone; 2 (Sitios) programada, falta que el usuario la compruebe
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -90,5 +90,5 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario comprueba la fase 1 en el iPhone: instalar de nuevo, abrir en modo avión, y ver la barra y la zona superior en claro y oscuro.
-2. Fase 2 de `docs/plan.md`. Incluye el botón "+" de la barra, que no se muestra hasta que haya pantalla de añadir. Al publicarla, el usuario comprobará también el aviso "Actualizar".
+1. El usuario comprueba la fase 2 en el iPhone: aviso "Actualizar", añadir, editar y borrar un sitio inventado, teclado, y que los datos siguen tras cerrar la app.
+2. Fase 3 de `docs/plan.md`. Incluye el botón "Usar mi ubicación actual" del formulario y los de Google Maps de la ficha, que aparecen en la maqueta y aún no están.

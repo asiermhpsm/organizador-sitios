@@ -58,10 +58,14 @@ test.afterEach(async () => { await server.close() })
 test.afterAll(async () => { await rm(folder, { recursive: true, force: true }) })
 
 for (const session of ['first', 'later']) {
-  test(`updates when asked in the ${session} session`, async ({ page }) => {
+  test(`updates when asked in the ${session} session, keeping the places`, async ({ page }) => {
     await page.goto(URL)
     await page.evaluate(() => navigator.serviceWorker.ready)
     if (session === 'later') await page.reload()
+    await page.getByRole('button', { name: 'Añadir sitio' }).click()
+    await page.getByLabel('Nombre').fill('Café Alfil')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
     await expect(updateButton(page)).toBeHidden()
 
     await publish('new')
@@ -73,6 +77,7 @@ for (const session of ['first', 'later']) {
     await updateButton(page).click()
 
     await expect(version(page)).toHaveAttribute('content', 'new')
+    await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
     await expect(updateButton(page)).toBeHidden()
   })
 }

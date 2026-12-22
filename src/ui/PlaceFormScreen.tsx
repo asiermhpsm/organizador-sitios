@@ -1,0 +1,238 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { addPlace, deletePlace, updatePlace } from '../data/places'
+import type { Category } from '../domain/category'
+import { DIFFICULTY_LABELS, PRICE_LABELS, SETTING_LABELS } from '../domain/describe'
+import type { Place } from '../domain/place'
+import { EMPTY_FORM, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
+import { addTag } from '../domain/tags'
+import { Choices, Stars, VisitedChoice } from './Choices'
+import { Icon, ICONS } from './Icon'
+import { TagInput } from './TagInput'
+import { TextField } from './TextField'
+
+const PRICE_OPTIONS = ([1, 2, 3, 4] as const).map((value) => ({ value, label: PRICE_LABELS[value] }))
+const SETTING_OPTIONS = (['indoor', 'outdoor'] as const).map((value) => ({ value, label: SETTING_LABELS[value] }))
+const DIFFICULTY_OPTIONS = (['easy', 'moderate', 'hard'] as const).map((value) => ({
+  value,
+  label: DIFFICULTY_LABELS[value],
+}))
+const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
+
+interface PlaceFormScreenProps {
+  /** Place to edit; without it, a new one is added. */
+  place?: Place
+  categories: Category[]
+  knownTags: string[]
+  onCancel: () => void
+  onSaved: (id: string) => void
+  onDeleted: () => void
+}
+
+/** Screen to add or edit a place. */
+export function PlaceFormScreen(props: PlaceFormScreenProps) {
+  const { place, categories, knownTags, onCancel, onSaved, onDeleted } = props
+  const [form, setForm] = useState<PlaceForm>(() => (place ? toForm(place) : EMPTY_FORM))
+  const [tagText, setTagText] = useState('')
+  const [expanded, setExpanded] = useState(place !== undefined)
+  const [errors, setErrors] = useState<PlaceFormErrors>({})
+  const [failure, setFailure] = useState('')
+  const [working, setWorking] = useState(false)
+  const fields = useRef<HTMLElement>(null)
+  const notesId = useId()
+  const yearlyId = useId()
+
+  const change = (changes: Partial<PlaceForm>) => { setForm((current) => ({ ...current, ...changes })) }
+
+  // Takes the user to the first wrong field.
+  useEffect(() => {
+    fields.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
+  }, [errors])
+
+  const run = async (action: () => Promise<void>, message: string) => {
+    setWorking(true)
+    setFailure('')
+    try {
+      await action()
+    } catch {
+      setFailure(message)
+      setWorking(false)
+    }
+  }
+
+  const save = () => {
+    const result = parseForm({ ...form, tags: addTag(form.tags, tagText, knownTags) })
+    if ('errors' in result) {
+      setErrors(result.errors)
+      setExpanded(true)
+      return
+    }
+    void run(async () => {
+      if (place) await updatePlace(place.id, result.data)
+      onSaved(place ? place.id : await addPlace(result.data))
+    }, 'No se ha podido guardar. Inténtalo de nuevo.')
+  }
+
+  const remove = (id: string, name: string) => {
+    if (!window.confirm(`¿Borrar «${name}»? No se puede deshacer.`)) return
+    void run(async () => {
+      await deletePlace(id)
+      onDeleted()
+    }, 'No se ha podido borrar. Inténtalo de nuevo.')
+  }
+
+  return (
+    <>
+      <header className="top-bar form-bar">
+        <button type="button" onClick={onCancel}>Cancelar</button>
+        <h1>{place ? 'Editar sitio' : 'Nuevo sitio'}</h1>
+        <button type="button" disabled={!form.name.trim() || working} onClick={save}>Guardar</button>
+      </header>
+      <main className="stack" ref={fields}>
+        {failure && <p role="alert" className="error">{failure}</p>}
+        <TextField
+          label="Nombre"
+          placeholder="Lo único obligatorio"
+          value={form.name}
+          onChange={(name) => { change({ name }) }}
+        />
+        <Choices
+          label="Categoría"
+          look="chips"
+          options={categories.map(({ id, name }) => ({ value: id, label: name }))}
+          value={form.categoryId}
+          onChange={(categoryId) => { change({ categoryId }) }}
+        />
+        <TextField
+          label="Ubicación"
+          placeholder="Pega coordenadas: 40.41, -3.70"
+          value={form.coordinates}
+          error={errors.coordinates}
+          onChange={(coordinates) => { change({ coordinates }) }}
+        />
+        <button
+          type="button"
+          className="disclosure"
+          aria-expanded={expanded}
+          onClick={() => { setExpanded(!expanded) }}
+        >
+          {expanded ? 'Menos detalles' : 'Más detalles'}
+          <Icon path={ICONS.expand} />
+        </button>
+        {expanded && (
+          <>
+            {(form.categoryId === 'restaurant' || form.cuisine) && (
+              <TextField
+                label="Tipo de cocina"
+                placeholder="Japonesa, italiana..."
+                value={form.cuisine}
+                onChange={(cuisine) => { change({ cuisine }) }}
+              />
+            )}
+            {(form.categoryId === 'route' || form.routeKm) && (
+              <TextField
+                label="Distancia de la ruta (km)"
+                placeholder="9,5"
+                inputMode="decimal"
+                value={form.routeKm}
+                error={errors.routeKm}
+                onChange={(routeKm) => { change({ routeKm }) }}
+              />
+            )}
+            {(form.categoryId === 'route' || form.routeDifficulty) && (
+              <Choices
+                label="Dificultad"
+                look="segments"
+                options={DIFFICULTY_OPTIONS}
+                value={form.routeDifficulty}
+                onChange={(routeDifficulty) => { change({ routeDifficulty }) }}
+              />
+            )}
+            <section className="field">
+              <h2>Estado</h2>
+              <VisitedChoice visited={form.visited} onChange={(visited) => { change({ visited }) }} />
+            </section>
+            <Choices
+              label="Precio"
+              look="chips"
+              options={PRICE_OPTIONS}
+              value={form.price}
+              onChange={(price) => { change({ price }) }}
+            />
+            <Stars label="Valoración" value={form.rating} onChange={(rating) => { change({ rating }) }} />
+            <Choices
+              label="Ambiente"
+              look="segments"
+              options={SETTING_OPTIONS}
+              value={form.setting}
+              onChange={(setting) => { change({ setting }) }}
+            />
+            <Choices
+              label="¿Hay que reservar?"
+              look="segments"
+              options={BOOKING_OPTIONS}
+              value={form.needsBooking}
+              onChange={(needsBooking) => { change({ needsBooking }) }}
+            />
+            <TagInput
+              tags={form.tags}
+              onChange={(tags) => { change({ tags }) }}
+              text={tagText}
+              onTextChange={setTagText}
+              known={knownTags}
+            />
+            <TextField
+              label="Web"
+              type="url"
+              inputMode="url"
+              autoCapitalize="none"
+              placeholder="https://"
+              value={form.website}
+              error={errors.website}
+              onChange={(website) => { change({ website }) }}
+            />
+            <div className="dates">
+              <TextField
+                label="Desde"
+                type="date"
+                value={form.start}
+                error={errors.dates}
+                onChange={(start) => { change({ start }) }}
+              />
+              <TextField label="Hasta" type="date" value={form.end} onChange={(end) => { change({ end }) }} />
+            </div>
+            {(form.start || form.end) && (
+              <label className="check" htmlFor={yearlyId}>
+                Se repite cada año
+                <input
+                  id={yearlyId}
+                  type="checkbox"
+                  checked={form.yearly}
+                  onChange={(event) => { change({ yearly: event.target.checked }) }}
+                />
+              </label>
+            )}
+            <div className="field">
+              <label htmlFor={notesId}>Notas</label>
+              <textarea
+                id={notesId}
+                rows={3}
+                value={form.notes}
+                onChange={(event) => { change({ notes: event.target.value }) }}
+              />
+            </div>
+          </>
+        )}
+        {place && (
+          <button
+            type="button"
+            className="secondary delete"
+            disabled={working}
+            onClick={() => { remove(place.id, place.name) }}
+          >
+            Borrar sitio
+          </button>
+        )}
+      </main>
+    </>
+  )
+}

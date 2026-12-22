@@ -24,3 +24,18 @@ test('opens from the home screen without connection', async ({ page, context }) 
 
   await expect(reopened.getByRole('heading', { level: 1 })).toHaveText('Sitios')
 })
+
+test('saves a place without connection', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
+  await page.reload()
+
+  await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
+})

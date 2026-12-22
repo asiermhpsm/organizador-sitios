@@ -9,6 +9,8 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: { baseURL: url, trace: 'retain-on-failure', serviceWorkers: 'block' },
+  // More browsers at once saturate the computer and make the tests time out.
+  workers: 4,
   projects: [
     { name: 'functional', testDir: 'tests/e2e/functional', use: { ...devices['iPhone 16e'] } },
     { name: 'accessibility', testDir: 'tests/e2e/accessibility', use: { ...devices['iPhone 16e'] } },

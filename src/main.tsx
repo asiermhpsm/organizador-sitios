@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { requestPersistentStorage } from './platform/storage'
 import { App } from './ui/App'
 import './ui/styles.css'
 
@@ -11,3 +12,5 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+
+void requestPersistentStorage()
