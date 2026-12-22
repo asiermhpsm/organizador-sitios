@@ -1,0 +1,23 @@
+import { defineConfig, devices } from '@playwright/test'
+
+const url = 'http://localhost:4317/organizador-sitios/'
+
+/** Runs against the production build: run `npm run build` first. */
+export default defineConfig({
+  testDir: 'tests/e2e',
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: 'list',
+  use: { baseURL: url, trace: 'retain-on-failure', serviceWorkers: 'block' },
+  projects: [
+    { name: 'functional', testDir: 'tests/e2e/functional', use: { ...devices['iPhone 16e'] } },
+    { name: 'accessibility', testDir: 'tests/e2e/accessibility', use: { ...devices['iPhone 16e'] } },
+    {
+      // Playwright only controls service workers in Chromium.
+      name: 'offline',
+      testDir: 'tests/e2e/offline',
+      use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' },
+    },
+  ],
+  webServer: { command: 'npm run preview -- --port 4317 --strictPort', url },
+})

@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Test and deploy
 
 on:
   push:
@@ -7,23 +7,92 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  VITE_APP_VERSION: ${{ github.sha }}
+
 jobs:
-  deploy:
+  code:
+    name: ${{ matrix.script }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [typecheck, lint, test:unit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  browser:
+    name: ${{ matrix.script }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { script: test:functional, browser: webkit }
+          - { script: test:accessibility, browser: webkit }
+          - { script: test:offline, browser: chromium }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The tests use the same files that will be published.
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - run: mkdir dist && tar -xf artifact.tar -C dist
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run ${{ matrix.script }}
+
+  deploy:
+    needs: [code, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: location-test
       - id: deployment
         uses: actions/deploy-pages@v5
+      - name: Check that the public site serves this version
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$URL?version=$VITE_APP_VERSION" | grep -q "content=\"$VITE_APP_VERSION\"" \
+              && curl -fsS -o /dev/null "${URL}sw.js"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

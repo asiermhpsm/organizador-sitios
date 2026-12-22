@@ -15,6 +15,8 @@ Versiones comprobadas el 2026-12-22.
 | ESLint y typescript-eslint | Análisis del código |
 
 - TypeScript se queda en 6.0: typescript-eslint 8.77 no admite la 7 (exige `<6.1.0`).
+- jsdom se queda en 29: las versiones siguientes exigen Node 24.15 y el ordenador tiene 24.14.
+- Cada librería se instala en la fase que la usa por primera vez: Dexie, fake-indexeddb, fast-check y Stryker aún no están.
 - CSS propio, sin librería de componentes. Navegación con estado de React, sin librería de rutas.
 - La app se sirve en `/organizador-sitios/`; Vite necesita esa ruta como `base`.
 
@@ -48,7 +50,7 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
   - Reemplazar: borra lo actual y carga la copia, con confirmación.
-  - Mezclar: añade lo que falte. Si un sitio está en ambos lados, queda el modificado más recientemente (propuesta, pendiente de confirmar).
+  - Mezclar: añade lo que falte. Si un sitio está en ambos lados, queda el modificado más recientemente.
   - El archivo se valida entero antes de tocar nada y se aplica en una sola transacción: o entra todo o no cambia nada.
 
 ## Fases
@@ -65,8 +67,6 @@ Cada fase termina publicada y probada por el usuario en su iPhone.
 El usuario no debe cargar sus sitios reales hasta aprobar la fase 5.
 
 ## Pruebas
-Propuesta pendiente de aprobar por el usuario.
-
 ### En cada cambio (bloquean la publicación si fallan)
 | Tipo | Qué protege |
 |---|---|
@@ -98,7 +98,7 @@ Propuesta pendiente de aprobar por el usuario.
 La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no si está bien comprobado.
 
 ### Ejecución
-- Cada grupo tiene su propio comando y no depende de los demás, para lanzarlos en paralelo. `npm run check` los ejecuta todos.
+- Cada grupo tiene su propio comando y no depende de los demás, para lanzarlos en paralelo. `npm run check` los ejecuta todos. Las pruebas de navegador usan `dist`, así que antes hay que ejecutar `npm run build`.
 - En GitHub Actions, cada grupo es un trabajo en paralelo y la publicación espera a que pasen todos.
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 

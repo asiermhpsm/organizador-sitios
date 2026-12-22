@@ -19,6 +19,12 @@ PWA personal para iPhone que guarda, organiza y filtra sitios interesantes. Un s
 - Todo código nuevo llega con sus pruebas en el mismo commit. Todo error corregido empieza por una prueba que lo reproduce.
 - No se borra, omite ni rebaja una prueba para que pase. Si debe cambiar porque cambia el comportamiento, se le explica al usuario.
 
+## Comandos
+- `npm run dev`: abre la app en el ordenador.
+- `npm run check`: todas las comprobaciones. Por separado: `typecheck`, `lint`, `test:unit`, `build`, y después `test:functional`, `test:accessibility` y `test:offline`.
+- La primera vez: `npm ci` y `npx playwright install webkit chromium`.
+- En Windows, si Vitest dice "failed to find the current suite", la carpeta está abierta como `c:\` en minúscula. Entra con `cd C:\...` y repite.
+
 ## Al terminar cada fase
 1. Pasan todas las comprobaciones de `docs/plan.md`.
 2. Se actualiza `estado.md`.

@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-22
-Fase: plan escrito en `docs/plan.md`; falta aprobar la parte de pruebas y empezar la fase 1 (app sin empezar)
+Fase: 1 (Base) programada; falta que el usuario la compruebe en el iPhone
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -51,7 +51,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ### Copias de seguridad
 - Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar, y otro para Excel.
-- Al restaurar se puede elegir entre reemplazar todo o mezclar.
+- Al restaurar se puede elegir entre reemplazar todo o mezclar. Al mezclar, si un sitio está en ambos lados queda el modificado más recientemente.
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
@@ -65,7 +65,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Fechas con opción de repetirse cada año. Sin fechas, siempre disponible.
 
 ### Forma de trabajo
-- Todo código nuevo va cubierto por pruebas unitarias y funcionales.
+- Todo código nuevo va cubierto por pruebas unitarias y funcionales. Plan de pruebas y cobertura mínima de `docs/plan.md` aprobados.
 - Commit y publicación al terminar cada fase, si pasan las pruebas.
 - El plan queda escrito en el repositorio para poder seguir en otro chat o con otro modelo (`AGENTS.md`).
 
@@ -84,13 +84,11 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Maquetas: https://claude.ai/artifact/EKSUV8ZyfVuMTsDvgC77LY (privadas).
 
 ## Pendiente de decidir
-- Propuesta de pruebas de `docs/plan.md`.
-- Qué queda al mezclar una copia si un sitio está en ambos lados.
 - Si las fotos se reducen o se guardan originales (segunda versión).
 
 ## Riesgos
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. Aprobar las pruebas del plan.
-2. Fase 1 de `docs/plan.md`. La app sustituirá a `location-test/`, que es provisional, en la misma dirección.
+1. El usuario comprueba la fase 1 en el iPhone: instalar de nuevo, abrir en modo avión, y ver la barra y la zona superior en claro y oscuro.
+2. Fase 2 de `docs/plan.md`. Incluye el botón "+" de la barra, que no se muestra hasta que haya pantalla de añadir. Al publicarla, el usuario comprobará también el aviso "Actualizar".
