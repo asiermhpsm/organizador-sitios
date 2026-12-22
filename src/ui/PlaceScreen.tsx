@@ -2,21 +2,30 @@ import { useState } from 'react'
 import { setRating, setVisited } from '../data/places'
 import { findCategory, type Category } from '../domain/category'
 import { describeDetails } from '../domain/describe'
-import type { Place } from '../domain/place'
+import { distanceBetween, formatDistance } from '../domain/distance'
+import { directionsUrl, placePageUrl } from '../domain/maps'
+import type { Coordinates, Place } from '../domain/place'
 import { Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 
 interface PlaceScreenProps {
   place: Place
   categories: Category[]
+  /** Where the user is, if known. */
+  position?: Coordinates
   onBack: () => void
   onEdit: () => void
 }
 
 /** Details of a place. The state and the rating are changed here directly. */
-export function PlaceScreen({ place, categories, onBack, onEdit }: PlaceScreenProps) {
+export function PlaceScreen({ place, categories, position, onBack, onEdit }: PlaceScreenProps) {
   const [failed, setFailed] = useState(false)
   const details = describeDetails(place)
+  const { location } = place
+  const subtitle = [
+    findCategory(categories, place.categoryId).name,
+    !location ? 'sin ubicación' : position && `a ${formatDistance(distanceBetween(position, location))}`,
+  ].filter(Boolean).join(' · ')
 
   const save = (change: Promise<void>) => {
     change.then(() => { setFailed(false) }, () => { setFailed(true) })
@@ -34,14 +43,19 @@ export function PlaceScreen({ place, categories, onBack, onEdit }: PlaceScreenPr
       <main className="stack">
         <div>
           <h1>{place.name}</h1>
-          <p className="subtitle">
-            {findCategory(categories, place.categoryId).name}
-            {!place.location && ' · sin ubicación'}
-          </p>
+          <p className="subtitle">{subtitle}</p>
         </div>
-        {place.website && (
-          <a className="secondary" href={place.website} target="_blank" rel="noreferrer">Web</a>
-        )}
+        <div className="links">
+          {location && (
+            <a className="primary" href={directionsUrl(location)} target="_blank" rel="noreferrer">Cómo llegar</a>
+          )}
+          <a className="secondary" href={placePageUrl(place.name)} target="_blank" rel="noreferrer">
+            Ver en Google Maps
+          </a>
+          {place.website && (
+            <a className="secondary" href={place.website} target="_blank" rel="noreferrer">Web</a>
+          )}
+        </div>
         <VisitedChoice
           visited={place.visited}
           onChange={(visited) => { save(setVisited(place.id, visited)) }}

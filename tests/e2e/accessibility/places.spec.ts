@@ -43,6 +43,31 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await fillForm(page, '40.41, -3.70')
     await button(page, 'Sitios').tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
+  },
+  'nearby list': async (page) => {
+    await page.context().grantPermissions(['geolocation'])
+    await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
+    await fillForm(page, '40.41, -3.70')
+    await button(page, 'Sitios').tap()
+    await expect(page.getByText('330 m')).toBeVisible()
+  },
+  'search without results': async (page) => {
+    await fillForm(page, '40.41, -3.70')
+    await button(page, 'Sitios').tap()
+    await page.getByRole('searchbox').fill('nada')
+    await expect(page.getByText('Ningún sitio coincide')).toBeVisible()
+  },
+  'form without location permission': async (page) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await button(page, 'Usar mi ubicación actual').tap()
+    await expect(page.getByText('Rincones no tiene permiso')).toBeVisible()
+  },
+  map: async (page) => {
+    await page.goto('./')
+    await button(page, 'Mapa').tap()
+    await expect(page.getByText('Próximamente')).toBeVisible()
   },
 }
 

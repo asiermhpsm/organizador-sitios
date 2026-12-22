@@ -1,0 +1,43 @@
+import { sortByName, type Coordinates, type Place } from './place'
+
+const EARTH_RADIUS_METRES = 6_371_009
+
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180
+
+/** Metres in a straight line between two points (haversine formula). */
+export function distanceBetween(a: Coordinates, b: Coordinates): number {
+  const lat = Math.sin(toRadians(b.lat - a.lat) / 2)
+  const lng = Math.sin(toRadians(b.lng - a.lng) / 2)
+  const h = lat ** 2 + Math.cos(toRadians(a.lat)) * Math.cos(toRadians(b.lat)) * lng ** 2
+  // Rounding can take h slightly over 1 between opposite points.
+  return 2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(Math.min(1, h)))
+}
+
+/** Writes a distance with sensible precision: "350 m", "1,2 km" or "15 km". */
+export function formatDistance(metres: number): string {
+  const tens = Math.round(metres / 10) * 10
+  if (tens < 1000) return `${String(tens)} m`
+  const km = metres / 1000
+  const decimals = km < 9.95 ? 1 : 0
+  return `${km.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} km`
+}
+
+/** Place with its distance in metres, absent when it cannot be known. */
+export interface NearbyPlace {
+  place: Place
+  distance?: number
+}
+
+/**
+ * Returns the places from nearest to farthest. Those without a location go last, by name,
+ * and so do all of them when the position is unknown.
+ */
+export function sortByDistance(places: Place[], position: Coordinates | undefined): NearbyPlace[] {
+  return sortByName(places)
+    .map((place) => ({
+      place,
+      distance: position && place.location && distanceBetween(position, place.location),
+    }))
+    // Two unknown distances give NaN, which keeps their order.
+    .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
+}

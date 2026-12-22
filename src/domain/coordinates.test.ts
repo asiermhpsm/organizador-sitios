@@ -23,6 +23,10 @@ test.each([
   expect(parseCoordinates(text)).toBeUndefined()
 })
 
+test('writes with 6 decimals the exact position of the device', () => {
+  expect(formatCoordinates({ lat: 40.41677541234, lng: -0.00000012 })).toBe('40.416775, 0')
+})
+
 test('reads back any coordinates it writes', () => {
   const degrees = (limit: number) => fc.integer({ min: -limit * 1e6, max: limit * 1e6 }).map((n) => n / 1e6 + 0)
   return fc.assert(fc.property(degrees(90), degrees(180), (lat, lng) => {

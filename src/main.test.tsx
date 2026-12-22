@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { act } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { fakeGeolocation } from '../tests/fixtures/geolocation'
 
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({ needRefresh: [false], updateServiceWorker: vi.fn() }),
@@ -8,6 +9,7 @@ vi.mock('virtual:pwa-register/react', () => ({
 
 beforeEach(() => {
   vi.resetModules()
+  fakeGeolocation()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   document.body.innerHTML = ''
 })

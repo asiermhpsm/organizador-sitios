@@ -1,0 +1,18 @@
+import { formatCoordinates } from './coordinates'
+import type { Coordinates } from './place'
+
+const url = (path: string, parameter: string, value: string) =>
+  `https://www.google.com/maps/${path}/?${new URLSearchParams({ api: '1', [parameter]: value }).toString()}`
+
+/** Google Maps address with the route from where the user is. */
+export function directionsUrl(location: Coordinates): string {
+  return url('dir', 'destination', formatCoordinates(location))
+}
+
+/**
+ * Google Maps address that searches a place by name, which opens its page with opening hours and
+ * reviews. Coordinates are left out: together with the name, Google does not find the place.
+ */
+export function placePageUrl(name: string): string {
+  return url('search', 'query', name)
+}

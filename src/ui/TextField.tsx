@@ -1,19 +1,22 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
 interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   label: string
   value: string
   onChange: (value: string) => void
   error?: string
+  /** Content between the label and the box. */
+  children?: ReactNode
 }
 
 /** Text box with its label and, if it is wrong, the reason. */
-export function TextField({ label, value, onChange, error, ...input }: TextFieldProps) {
+export function TextField({ label, value, onChange, error, children, ...input }: TextFieldProps) {
   const id = useId()
 
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
+      {children}
       <input
         autoComplete="off"
         {...input}

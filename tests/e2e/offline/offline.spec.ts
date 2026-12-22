@@ -39,3 +39,21 @@ test('saves a place without connection', async ({ page, context }) => {
 
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
 })
+
+test('knows where the user is and searches without connection', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await page.getByLabel('Ubicación').fill('40.41, -3.70')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'Sitios' }).click()
+  await page.getByRole('searchbox').fill('cafe')
+
+  await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtros330 mPendiente'])
+})

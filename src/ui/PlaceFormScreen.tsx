@@ -7,6 +7,7 @@ import { EMPTY_FORM, parseForm, toForm, type PlaceForm, type PlaceFormErrors } f
 import { addTag } from '../domain/tags'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
+import { LocationField } from './LocationField'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 
@@ -37,6 +38,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const [errors, setErrors] = useState<PlaceFormErrors>({})
   const [failure, setFailure] = useState('')
   const [working, setWorking] = useState(false)
+  const [locating, setLocating] = useState(false)
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
   const yearlyId = useId()
@@ -85,7 +87,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
       <header className="top-bar form-bar">
         <button type="button" onClick={onCancel}>Cancelar</button>
         <h1>{place ? 'Editar sitio' : 'Nuevo sitio'}</h1>
-        <button type="button" disabled={!form.name.trim() || working} onClick={save}>Guardar</button>
+        <button type="button" disabled={!form.name.trim() || working || locating} onClick={save}>Guardar</button>
       </header>
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
@@ -102,12 +104,12 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           value={form.categoryId}
           onChange={(categoryId) => { change({ categoryId }) }}
         />
-        <TextField
-          label="Ubicación"
-          placeholder="Pega coordenadas: 40.41, -3.70"
+        <LocationField
           value={form.coordinates}
           error={errors.coordinates}
           onChange={(coordinates) => { change({ coordinates }) }}
+          locating={locating}
+          onLocatingChange={setLocating}
         />
         <button
           type="button"

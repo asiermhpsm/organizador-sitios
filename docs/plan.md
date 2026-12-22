@@ -41,19 +41,22 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 **Category:** `id`, `name`, `icon`, `order`. "Otros" no se puede borrar.
 
 ## Comportamiento
-- **Ubicación:** se pide al abrir la app. La posición no se guarda. Si falla, la lista se ordena por nombre y se muestra un aviso.
-- **Orden:** distancia en línea recta; los sitios sin ubicación, al final.
+- **Ubicación:** se pide al abrir la app y cada vez que se vuelve a ella. La posición no se guarda. Mientras llega la nueva se mantiene la anterior. Si falla, la lista se ordena por nombre y se muestra un aviso con "Reintentar".
+- **Orden:** distancia en línea recta; los sitios sin ubicación, al final y por nombre. El título es "Cerca de ti" si hay posición y "Sitios" si no.
+- **Distancias:** metros de diez en diez hasta 1 km, un decimal hasta 10 km y kilómetros enteros a partir de ahí.
+- **Google Maps:** "Cómo llegar" usa las coordenadas y solo sale si las hay. "Ver en Google Maps" busca por nombre, sin coordenadas: juntando ambas cosas Google no abre la ficha (comprobado el 2026-12-22). En una cadena con varios locales hay que elegir el correcto.
+- **"Usar mi ubicación actual":** rellena las coordenadas e indica el margen de error. No se puede guardar mientras la busca; escribir coordenadas cancela la búsqueda.
 - **Filtros:** dentro de un filtro, las opciones suman; entre filtros, se combinan. Si un sitio incumple algún filtro, se oculta. Si no incumple ninguno pero le falta un dato filtrado, va a "Sin dato".
 - **Fechas:** sin fechas, siempre disponible. `yearly` ignora el año y admite periodos que cruzan fin de año.
-- **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos.
-- **"Sorpréndeme":** al azar entre los sitios que cumplen los filtros.
+- **Búsqueda:** por nombre, categoría, cocina y etiquetas, sin distinguir mayúsculas ni acentos. Deben aparecer todas las palabras escritas, en cualquier orden. Se mantiene al abrir un sitio y volver, y se borra al añadir uno nuevo, para que no quede oculto.
+- **"Sorpréndeme":** al azar entre los sitios que cumplen la búsqueda y los filtros.
 - **Borrar un sitio:** pide confirmación. **Borrar una categoría:** sus sitios pasan a "Otros".
 - **Formulario:** el tipo de cocina sale en Restaurante, y la distancia y dificultad, en Ruta. Si ya tienen un dato, siguen visibles aunque cambie la categoría, para no ocultarlo ni perderlo.
 - **Etiquetas:** una ya usada conserva su forma aunque se escriba con otras mayúsculas o acentos. La que quede escrita sin añadir se guarda también.
 - **Coordenadas:** se redondean a 6 decimales (unos 11 cm).
 - **Fechas:** se puede poner solo una; para repetirlas cada año hacen falta las dos.
 - **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
-- **Mapa e Ideas:** visibles como "Próximamente".
+- **Mapa e Ideas:** visibles como "Próximamente". El botón del mapa está en la cabecera de la lista.
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
   - Reemplazar: borra lo actual y carga la copia, con confirmación.
@@ -106,7 +109,7 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 
 ### Ejecución
 - Cada grupo tiene su propio comando y no depende de los demás, para lanzarlos en paralelo. `npm run check` los ejecuta todos. Las pruebas de navegador usan `dist`, así que antes hay que ejecutar `npm run build`.
-- En GitHub Actions, cada grupo es un trabajo en paralelo y la publicación espera a que pasen todos.
+- En GitHub Actions, cada grupo es un trabajo en paralelo y la publicación espera a que pasen todos. Los de navegador usan la imagen oficial de Playwright: al actualizar `@playwright/test`, hay que poner la misma versión en `.github/workflows/deploy.yml`.
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
