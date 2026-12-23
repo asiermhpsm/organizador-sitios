@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
+import { fakeSearch } from '../fakeSearch'
 import { openWith } from '../openWith'
 
 test.describe.configure({ mode: 'parallel' })
@@ -16,6 +18,15 @@ const PLACES = [
   { name: 'Senda del Hayedo', categoryId: 'route', rating: 5, routeKm: 9, location: { lat: 40.9, lng: -3.9 } },
 ]
 
+/** Searches the location of a new place, with this answer. */
+async function searchLocation(page: Page, answer: object): Promise<void> {
+  await fakeSearch(page, answer)
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await button(page, 'Buscar por nombre').tap()
+  await button(page, 'Buscar').tap()
+}
+
 /** Leaves each screen ready for its picture. All of them start in the list, with the places above. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   list: async () => { /* It is the first screen. */ },
@@ -23,6 +34,24 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   form: async (page) => {
     await page.getByText('Café Alfil').tap()
     await button(page, 'Editar').tap()
+  },
+  'found-locations': async (page) => {
+    await searchLocation(page, photonAnswer(
+      ALFIL,
+      { street: 'Calle Inventada', housenumber: '3', city: 'Madrid', country: 'España', lat: 40.411, lng: -3.7 },
+      { ...ALFIL, name: 'Asociación Cultural Amigos del Café Alfil y de los Juegos de Mesa', lat: 40.43 },
+      ALFIL_FAR,
+    ))
+    await expect(page.getByRole('listitem')).toHaveCount(4)
+  },
+  'location-not-found': async (page) => {
+    await searchLocation(page, photonAnswer())
+    await expect(page.getByText('No hay resultados.')).toBeVisible()
+  },
+  'chosen-location': async (page) => {
+    await searchLocation(page, photonAnswer(ALFIL))
+    await page.getByRole('listitem').getByRole('button').tap()
+    await expect(page.getByText(/^Elegido/)).toBeVisible()
   },
   filters: async (page) => {
     await button(page, 'Precio').tap()

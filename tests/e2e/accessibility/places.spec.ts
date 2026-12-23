@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { ALFIL, photonAnswer } from '../../fixtures/photon'
+import { fakeSearch } from '../fakeSearch'
 import { openWith } from '../openWith'
 
 test.describe.configure({ mode: 'parallel' })
@@ -23,6 +25,16 @@ async function fillForm(page: Page, coordinates: string): Promise<void> {
   await page.getByLabel('Hasta').fill('2026-12-31')
   await page.getByLabel('Notas').fill('Prestan los tableros')
   await button(page, 'Guardar').tap()
+}
+
+/** Searches a location by name, with this answer. */
+async function searchLocation(page: Page, answer: object): Promise<void> {
+  await fakeSearch(page, answer)
+  await page.goto('./')
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await button(page, 'Buscar por nombre').tap()
+  await button(page, 'Buscar').tap()
 }
 
 async function openCategories(page: Page): Promise<void> {
@@ -113,6 +125,19 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ajustes').tap()
     await page.getByLabel('Archivo de la copia').setInputFiles('tests/fixtures/backup-v1.json')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Restaurar una copia')
+  },
+  'found locations': async (page) => {
+    await searchLocation(page, photonAnswer(ALFIL))
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'location not found': async (page) => {
+    await searchLocation(page, photonAnswer())
+    await expect(page.getByText('No hay resultados.')).toBeVisible()
+  },
+  'form with a found location': async (page) => {
+    await searchLocation(page, photonAnswer(ALFIL))
+    await page.getByRole('listitem').getByRole('button').tap()
+    await expect(page.getByText(/^Elegido/)).toBeVisible()
   },
   map: async (page) => {
     await page.goto('./')

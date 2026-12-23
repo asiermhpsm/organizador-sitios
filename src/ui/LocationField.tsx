@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { formatCoordinates } from '../domain/coordinates'
 import { formatDistance } from '../domain/distance'
 import { locate } from '../platform/location'
@@ -20,18 +20,26 @@ interface LocationFieldProps {
   onChange: (coordinates: string) => void
   locating: boolean
   onLocatingChange: (locating: boolean) => void
+  /** Where the coordinates come from, or why there are none. */
+  message: string
+  onMessageChange: (message: string) => void
+  onSearch: () => void
 }
 
-/** Location of a place: the current one or pasted coordinates. */
-export function LocationField({ value, error, onChange, locating, onLocatingChange }: LocationFieldProps) {
-  const [message, setMessage] = useState('')
+/** Location of a place: the current one, one found by name or pasted coordinates. */
+export function LocationField(props: LocationFieldProps) {
+  const { value, error, onChange, locating, onLocatingChange, message, onMessageChange, onSearch } = props
   const latest = useRef(0)
 
-  const write = (coordinates: string) => {
-    // What the user writes wins over a position still being looked for.
+  // What the user does next wins over a position still being looked for.
+  const stopLocating = () => {
     latest.current += 1
     onLocatingChange(false)
-    setMessage('')
+  }
+
+  const write = (coordinates: string) => {
+    stopLocating()
+    onMessageChange('')
     onChange(coordinates)
   }
 
@@ -39,16 +47,16 @@ export function LocationField({ value, error, onChange, locating, onLocatingChan
     latest.current += 1
     const request = latest.current
     onLocatingChange(true)
-    setMessage('')
+    onMessageChange('')
     const result = await locate()
     if (request !== latest.current) return
     onLocatingChange(false)
     if ('problem' in result) {
-      setMessage(PROBLEMS[result.problem])
+      onMessageChange(PROBLEMS[result.problem])
       return
     }
     onChange(formatCoordinates(result.position))
-    setMessage(`Ubicación actual, con un margen de unos ${formatDistance(Math.max(result.margin, MIN_MARGIN_METRES))}.`)
+    onMessageChange(`Ubicación actual, con un margen de unos ${formatDistance(Math.max(result.margin, MIN_MARGIN_METRES))}.`)
   }
 
   return (
@@ -62,6 +70,10 @@ export function LocationField({ value, error, onChange, locating, onLocatingChan
       <button type="button" className="secondary locate" disabled={locating} onClick={() => { void fillCurrent() }}>
         <Icon path={ICONS.places} />
         {locating ? 'Buscando tu ubicación...' : 'Usar mi ubicación actual'}
+      </button>
+      <button type="button" className="secondary locate" onClick={() => { stopLocating(); onSearch() }}>
+        <Icon path={ICONS.search} />
+        Buscar por nombre
       </button>
       <p className="hint" aria-live="polite">{message}</p>
     </TextField>

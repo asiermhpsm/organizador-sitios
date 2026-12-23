@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
-Última actualización: 2026-12-22
-Fase: 1 (Base), 2 (Sitios), 3 (Lista) y 4 (Filtros) aprobadas en el iPhone; 5 (Ajustes) programada, falta que el usuario la compruebe
+Última actualización: 2026-12-23
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre publicada (`docs/plan-busqueda.md`), pendiente de probar en el iPhone
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -44,7 +44,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 ### Servicios externos
 - Mapa: OpenFreeMap, cargado solo al abrir el mapa.
 - Enlaces de Google Maps: se pegan las coordenadas, sin servicio intermedio.
-- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba.
+- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito.
 
 ### Ideas (regalos y webs)
 - Sección aparte: para quién, precio, enlace, ocasión, comprado o no.
@@ -56,7 +56,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Después: mapa, búsqueda por nombre, ideas, fotos (también una foto característica de cada sitio en la lista), listas para viajes, aviso de duplicados, archivo para Excel.
+- Añadido después: búsqueda por nombre.
+- Pendiente: mapa, ideas, fotos (también una foto característica de cada sitio en la lista), listas para viajes, aviso de duplicados, archivo para Excel.
 
 ### Comportamiento
 - Mapa e Ideas se muestran como "Próximamente" hasta que existan.
@@ -91,5 +92,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario comprueba la fase 5 en el iPhone: crear una categoría, guardar una copia en Archivos, borrar la app, reinstalarla y restaurar. Hasta que lo apruebe, no debe cargar sus sitios reales.
-2. Elegir qué se hace primero de "Después" (en "Alcance") y escribir su plan.
+1. El usuario prueba la búsqueda en el iPhone: cinco sitios conocidos, y repetir en modo avión.
+2. Elegir la siguiente función pendiente y escribir su plan.
+
+El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

@@ -82,7 +82,7 @@ Cada fase termina publicada y probada por el usuario en su iPhone.
 | 4. Filtros | Todos los filtros y grupo "Sin dato" | Cada filtro solo y combinado, contador igual a la lista | Salen los sitios esperados |
 | 5. Ajustes | Categorías, exportar, restaurar de ambas formas | Exportar y restaurar sin pérdida, archivo dañado, mezclar | Exportar, borrar la app, reinstalar y restaurar |
 
-El usuario no debe cargar sus sitios reales hasta aprobar la fase 5.
+Las cinco fases están aprobadas en el iPhone desde el 2026-12-22.
 
 ## Pruebas
 ### En cada cambio (bloquean la publicación si fallan)
@@ -126,4 +126,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap, búsqueda por nombre con Photon, sección de Ideas, fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.
+Mapa con OpenFreeMap, búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas, fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.

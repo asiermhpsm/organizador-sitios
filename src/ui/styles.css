@@ -307,7 +307,7 @@ main .error {
   color: var(--text);
 }
 
-.row-text strong,
+.row-text,
 .stack h1,
 .stack dd,
 .notes {
@@ -373,7 +373,9 @@ main .error {
   width: 100%;
 }
 
-.form-bar button {
+/* An empty side keeps the title in the middle. */
+.form-bar button,
+.form-bar span {
   flex: 1;
 }
 
@@ -554,6 +556,16 @@ textarea {
 .hint {
   font-size: 15px;
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.hint a {
+  color: var(--accent);
+}
+
+/* The lines between results reach the edge, as in the list of places. */
+.search-results {
+  margin-right: -20px;
 }
 
 /* Keeps the message ready for screen readers without leaving a gap. */

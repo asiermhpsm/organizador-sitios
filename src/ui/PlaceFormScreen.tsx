@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { addPlace, deletePlace, updatePlace } from '../data/places'
 import { CUISINE_CATEGORY_ID, ROUTE_CATEGORY_ID, type Category } from '../domain/category'
-import type { Place } from '../domain/place'
+import { formatCoordinates } from '../domain/coordinates'
+import type { FoundPlace } from '../domain/geocoding'
+import type { Coordinates, Place } from '../domain/place'
 import { EMPTY_FORM, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
 import { addTag } from '../domain/tags'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationField } from './LocationField'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
+import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
@@ -19,6 +22,8 @@ interface PlaceFormScreenProps {
   place?: Place
   categories: Category[]
   knownTags: string[]
+  /** Where the user is, if known. */
+  position?: Coordinates
   onCancel: () => void
   onSaved: (id: string) => void
   onDeleted: () => void
@@ -26,13 +31,15 @@ interface PlaceFormScreenProps {
 
 /** Screen to add or edit a place. */
 export function PlaceFormScreen(props: PlaceFormScreenProps) {
-  const { place, categories, knownTags, onCancel, onSaved, onDeleted } = props
+  const { place, categories, knownTags, position, onCancel, onSaved, onDeleted } = props
   const [form, setForm] = useState<PlaceForm>(() => (place ? toForm(place) : EMPTY_FORM))
   const [tagText, setTagText] = useState('')
   const [expanded, setExpanded] = useState(place !== undefined)
   const [errors, setErrors] = useState<PlaceFormErrors>({})
   const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
+  const [locationMessage, setLocationMessage] = useState('')
+  const [searching, setSearching] = useState(false)
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
   const yearlyId = useId()
@@ -65,6 +72,24 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
 
+  const choose = ({ name, address, location }: FoundPlace) => {
+    change({ coordinates: formatCoordinates(location) })
+    setErrors({ ...errors, coordinates: undefined })
+    setLocationMessage(`Elegido: ${[name, address].filter(Boolean).join(', ')}`)
+    setSearching(false)
+  }
+
+  if (searching) {
+    return (
+      <PlaceSearchScreen
+        initialText={form.name.trim()}
+        position={position}
+        onChoose={choose}
+        onCancel={() => { setSearching(false) }}
+      />
+    )
+  }
+
   return (
     <>
       <header className="top-bar form-bar">
@@ -93,6 +118,9 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           onChange={(coordinates) => { change({ coordinates }) }}
           locating={locating}
           onLocatingChange={setLocating}
+          message={locationMessage}
+          onMessageChange={setLocationMessage}
+          onSearch={() => { setSearching(true) }}
         />
         <button
           type="button"

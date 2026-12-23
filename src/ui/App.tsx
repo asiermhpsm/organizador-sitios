@@ -58,6 +58,7 @@ export function App() {
           place={place}
           categories={categories}
           knownTags={knownTags(places)}
+          position={location.position}
           onCancel={() => { if (place) openPlace(place.id); else setOverlay(undefined) }}
           onSaved={(id) => {
             // Otherwise the search or the filters could hide the new place.
