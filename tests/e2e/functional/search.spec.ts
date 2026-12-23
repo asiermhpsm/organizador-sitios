@@ -46,6 +46,20 @@ test.describe('with permission', () => {
   })
 })
 
+test('adds a place only by searching it, with the name that was found', async ({ page }) => {
+  await fakeSearch(page, photonAnswer(ALFIL))
+  await page.goto('./')
+  await button(page, 'Añadir sitio').tap()
+  await button(page, 'Buscar por nombre').tap()
+  await page.getByLabel('Nombre o dirección').fill('alfil')
+  await button(page, 'Buscar').tap()
+  await rows(page).getByRole('button').tap()
+  await expect(page.getByLabel('Nombre')).toHaveValue('Café Alfil')
+  await button(page, 'Guardar').tap()
+
+  await expect(title(page)).toHaveText('Café Alfil')
+})
+
 test('changes the location of a saved place', async ({ page }) => {
   const calls = await fakeSearch(page, photonAnswer(ALFIL))
   await openWith(page, [{ name: 'Café Alfil', location: { lat: 1, lng: 1 }, rating: 4 }])

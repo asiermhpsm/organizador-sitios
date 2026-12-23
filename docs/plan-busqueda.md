@@ -1,6 +1,6 @@
 # Plan: búsqueda por nombre
 
-Estado: aprobado y programado el 2026-12-23. Falta que el usuario lo pruebe en el iPhone.
+Estado: programado el 2026-12-23. Aprobado por el usuario en el iPhone el 2026-12-24.
 
 ## Objetivo
 Encontrar la ubicación de un sitio escribiendo su nombre, sin copiar coordenadas desde Google Maps.
@@ -21,7 +21,7 @@ Nominatim, la alternativa oficial de OpenStreetMap, sirve de recambio si Photon 
 - En "Ubicación" del formulario hay un botón "Buscar por nombre". Abre una pantalla con un cuadro de búsqueda, ya relleno con el nombre del sitio.
 - Solo busca al pulsar "Buscar" o Intro, nunca mientras se escribe: respeta el uso ocasional y envía menos datos.
 - Muestra hasta 10 resultados con nombre, dirección, ciudad y distancia si se conoce la ubicación. No se filtran calles ni plazas, porque también pueden ser sitios.
-- Al elegir uno se vuelve al formulario con las coordenadas puestas y un texto con el nombre y la dirección elegidos. El resto de lo escrito se conserva.
+- Al elegir uno se vuelve al formulario con las coordenadas puestas y un texto con el nombre y la dirección elegidos. El resto de lo escrito se conserva, y el nombre se rellena solo si estaba vacío.
 - Mensajes distintos para: sin resultados (propone añadir la ciudad), sin conexión y servicio que no responde en 10 segundos. Pegar coordenadas y usar la ubicación actual siguen funcionando siempre.
 - Al pie: "Resultados de OpenStreetMap", con enlace a su licencia.
 - No cambia el formato de la base de datos ni el de las copias.
@@ -51,4 +51,4 @@ En el iPhone: buscar cinco sitios conocidos, y repetir en modo avión.
 
 ## Decidido por el usuario
 1. Se envía la zona redondeada a unos 10 km.
-2. Al elegir un resultado se conserva el nombre escrito.
+2. Al elegir un resultado se conserva el nombre escrito. Si está vacío, se rellena con el del resultado.

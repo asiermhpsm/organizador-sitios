@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
-Última actualización: 2026-12-23
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre publicada (`docs/plan-busqueda.md`), pendiente de probar en el iPhone
+Última actualización: 2026-12-24
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Siguiente: elegir la próxima función
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -44,7 +44,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 ### Servicios externos
 - Mapa: OpenFreeMap, cargado solo al abrir el mapa.
 - Enlaces de Google Maps: se pegan las coordenadas, sin servicio intermedio.
-- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito.
+- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito; si está vacío, se rellena con el del resultado.
 
 ### Ideas (regalos y webs)
 - Sección aparte: para quién, precio, enlace, ocasión, comprado o no.
@@ -92,7 +92,6 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba la búsqueda en el iPhone: cinco sitios conocidos, y repetir en modo avión.
-2. Elegir la siguiente función pendiente y escribir su plan.
+Elegir con el usuario la siguiente función pendiente (en "Alcance") y escribir su plan.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

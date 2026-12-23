@@ -127,6 +127,19 @@ test('choosing fills in only the location, and what was written is kept', async 
   })
 })
 
+test.each(['', '  '])('choosing fills in the name when it is empty ("%s")', async (name) => {
+  await openForm(name)
+  await press('Buscar por nombre')
+  await userEvent.type(box(), 'alfil')
+  await press('Buscar')
+  await answer(0, { places: [ALFIL] })
+
+  await userEvent.click(screen.getByRole('button', { name: /Café Alfil/ }))
+
+  expect(screen.getByLabelText('Nombre')).toHaveValue('Café Alfil')
+  expect(button('Guardar')).toBeEnabled()
+})
+
 test('names what was chosen even without address, until the coordinates change', async () => {
   await openForm('Pico')
   await press('Buscar por nombre')

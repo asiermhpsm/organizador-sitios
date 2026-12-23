@@ -73,7 +73,8 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   }
 
   const choose = ({ name, address, location }: FoundPlace) => {
-    change({ coordinates: formatCoordinates(location) })
+    // The name that the user wrote is never replaced.
+    change({ coordinates: formatCoordinates(location), name: form.name.trim() ? form.name : name })
     setErrors({ ...errors, coordinates: undefined })
     setLocationMessage(`Elegido: ${[name, address].filter(Boolean).join(', ')}`)
     setSearching(false)
