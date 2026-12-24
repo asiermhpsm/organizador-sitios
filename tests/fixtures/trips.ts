@@ -51,6 +51,8 @@ export const tripDataArbitrary: fc.Arbitrary<TripData> = fc.record(
       const [start, end] = [a, b].sort().map((date) => date.slice(0, length))
       return { start, end }
     }),
+    rating: fc.constantFrom(1, 2, 3, 4, 5),
+    notes: text,
   },
   { requiredKeys: ['cities', 'others'], noNullPrototype: true },
 ).map(({ cities, others, ...optional }) => (

@@ -356,6 +356,7 @@ test('the summary has the figures of the trips and the marked countries', async 
   ])
   expect(rows()).toEqual([
     'Europa2 de 45', 'Asia1 de 46', 'América del Norte0 de 23', 'América del Sur0 de 12', 'África0 de 54', 'Oceanía0 de 15',
+    'España por provincias0 de 50', 'Imagen para compartir',
   ])
   expect(screen.getByRole('img', { name: 'Mapa del mundo con 3 países en rojo' })).toBeInTheDocument()
 })
@@ -365,7 +366,7 @@ test('the summary only has what there is', async () => {
 
   expect(screen.getByText('0 países')).toBeInTheDocument()
   expect(definitions().map(([label]) => label)).toEqual(['Continentes', 'Otros territorios', 'Ciudades', 'Viajes'])
-  expect(rows().at(-1)).toBe('AntártidaVisitada')
+  expect(rows().at(-3)).toBe('AntártidaVisitada')
   expect(titles()).toEqual(['Continentes'])
 })
 

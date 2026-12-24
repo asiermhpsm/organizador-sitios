@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { FULL_IDEA, sampleIdea } from '../../tests/fixtures/ideas'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
 import {
-  countAll, countCountries, countDays, countIdeas, countKinds, countPhotos, countPlaces, countTrips, describeDates,
+  countAll, countCities, countContinents, countCountries, countDays, countIdeas, countKinds, countPhotos, countPlaces, countProvinces, countTrips, describeDates,
   describeDetails, describeIdeaDetails, describeRecipients, formatEuros, joinWords, kindsIn,
 } from './describe'
 
@@ -42,6 +42,8 @@ test('writes everything there is, always in the same order', () => {
   expect(countAll({ photos: 1, marks: 2, trips: 3, ideas: 1, places: 2 }))
     .toBe('2 sitios, 1 idea, 3 viajes, 2 países marcados y 1 foto')
   expect(countAll({ marks: 1 })).toBe('1 país marcado')
+  expect(countAll({ provinces: 1 })).toBe('1 provincia marcada')
+  expect(countAll({ marks: 2, provinces: 3 })).toBe('2 países marcados y 3 provincias marcadas')
   expect(countAll({ trips: 1, places: 0, photos: 0 })).toBe('1 viaje')
 })
 
@@ -107,4 +109,10 @@ test('describes the other options', () => {
 
 test('leaves out what has no data', () => {
   expect(describeDetails(samplePlace())).toEqual([])
+})
+
+test.each([
+  [countContinents, '1 continente', '2 continentes'], [countCities, '1 ciudad', '0 ciudades'], [countProvinces, '1 provincia', '50 provincias'],
+])('writes one or several with %o', (count, one, several) => {
+  expect([count(1), count(Number(several.split(' ')[0]))]).toEqual([one, several])
 })

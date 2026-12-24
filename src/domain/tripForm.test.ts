@@ -10,16 +10,17 @@ const FUTURE = 'Solo se guardan viajes ya hechos: esta fecha no ha llegado.'
 test('reads a trip with everything', () => {
   expect(parse({
     cities: [TOKYO, ROME, FLORENCE], countries: ['FR'], start: '2025-10-05', end: '2025-10-10', name: '  Vuelta al mundo ',
+    rating: 4, notes: ' Volver.\nEn primavera. ',
   })).toStrictEqual({
     data: {
       countries: ['JP', 'IT', 'FR'], cities: [TOKYO, ROME, FLORENCE], name: 'Vuelta al mundo',
-      dates: { start: '2025-10-05', end: '2025-10-10' },
+      dates: { start: '2025-10-05', end: '2025-10-10' }, rating: 4, notes: 'Volver.\nEn primavera.',
     },
   })
 })
 
 test('a trip only needs a country', () => {
-  expect(parse({ dateKind: 'unknown', start: '2025-10-05', name: ' ' })).toStrictEqual({ data: { countries: ['PT'], cities: [] } })
+  expect(parse({ dateKind: 'unknown', start: '2025-10-05', name: ' ', notes: ' \n' })).toStrictEqual({ data: { countries: ['PT'], cities: [] } })
 })
 
 test.each<[Partial<TripForm>, string]>([
@@ -68,7 +69,7 @@ test('a city takes the place of its country, and is there once', () => {
 
 test('a new form is empty', () => {
   expect(EMPTY_TRIP_FORM)
-    .toEqual({ cities: [], countries: [], dateKind: 'days', start: '', end: '', month: '', year: '', name: '' })
+    .toEqual({ cities: [], countries: [], dateKind: 'days', start: '', end: '', month: '', year: '', name: '', notes: '' })
 })
 
 test('the form of a trip has apart only the countries without a city', () => {

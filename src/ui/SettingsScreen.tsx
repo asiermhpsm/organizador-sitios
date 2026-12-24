@@ -170,7 +170,8 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
         <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>, con{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noreferrer">
           licencia CC BY 4.0
-        </a>. Mapa de países de Natural Earth.
+        </a>. Mapa de países de Natural Earth. Mapa de provincias: obra derivada de BDLJE Continua CC-BY 4.0{' '}
+        <a href="https://www.ign.es/" target="_blank" rel="noreferrer">ign.es</a>.
       </p>
     </main>
   )

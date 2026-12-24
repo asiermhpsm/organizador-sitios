@@ -103,10 +103,22 @@ const TRIPS = [
 ]
 
 /** Opens a part of the tab of the trips, with some of them saved. */
-async function openTrips(page: Page, part: string, trips: object[] = TRIPS): Promise<void> {
-  await openWith(page, [{ name: 'Trattoria', location: { lat: 41.9, lng: 12.5 } }, { name: 'Bar' }], [], trips)
+async function openTrips(page: Page, part: string, trips: object[] = TRIPS, marks: object[] = []): Promise<void> {
+  await openWith(page, [{ name: 'Trattoria', location: { lat: 41.9, lng: 12.5 } }, { name: 'Bar' }], [], trips, marks)
   await button(page, 'Viajes').tap()
   await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: part }).tap()
+}
+
+const GRANADA = { name: 'Granada', country: 'ES', location: { lat: 37.18, lng: -3.6 } }
+
+/** Opens a trip that has all that a trip can have. */
+async function openTripWithExtras(page: Page): Promise<void> {
+  await page.goto('./')
+  await expect(page.getByText('Todavía no hay sitios.')).toBeVisible()
+  await savePhotosDirectly(page, [SUNSET])
+  await openTrips(page, 'Viajes', [{ ...TRIPS[0], photos: [SUNSET.id], rating: 4, notes: 'Volver en primavera.' }])
+  await expect(page.locator('.thumbnail img')).toBeVisible()
+  await page.getByRole('listitem').getByRole('button').tap()
 }
 
 /** Opens the search of cities and countries of a new trip, and writes this. */
@@ -173,6 +185,45 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('listitem').getByRole('button').tap()
     await button(page, 'Añadir o quitar sitios').tap()
     await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'globe of the trips': async (page) => {
+    await openTrips(page, 'Resumen', TRIPS, [{ id: 'PE', state: 'wanted' }])
+    await expect(page.getByText('Quiero ir', { exact: true })).toBeVisible()
+    await button(page, 'Ampliar').tap()
+    await button(page, 'Globo').tap()
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  'countries to visit': async (page) => {
+    await openTrips(page, 'Países', TRIPS, [{ id: 'PE', state: 'wanted' }])
+    await button(page, 'Quiero ir').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'country to visit': async (page) => {
+    await openTrips(page, 'Países', TRIPS, [{ id: 'PE', state: 'wanted' }])
+    await button(page, 'Quiero ir').tap()
+    await page.getByRole('listitem').getByRole('button').last().tap()
+    await expect(button(page, 'Ya no quiero ir')).toBeVisible()
+  },
+  'provinces of Spain': async (page) => {
+    await openTrips(page, 'Resumen', [{ ...TRIPS[0], countries: ['ES'], cities: [GRANADA] }], [{ id: 'ES-TE', state: 'visited' }])
+    await page.getByRole('button', { name: /^España por provincias/ }).tap()
+    await expect(page.getByText('2 de 50 provincias')).toBeVisible()
+  },
+  'picture to share': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Imagen para compartir').tap()
+    await expect(page.getByRole('img', { name: /^Mapa del mundo con/ })).toBeVisible()
+  },
+  'trip with a photo, stars and notes': async (page) => {
+    await openTripWithExtras(page)
+    await expect(page.locator('.photos img')).toBeVisible()
+    await expect(page.getByText('Volver en primavera.')).toBeVisible()
+  },
+  'form of a trip with a photo, stars and notes': async (page) => {
+    await openTripWithExtras(page)
+    await button(page, 'Editar').tap()
+    await expect(page.getByAltText('Foto', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Notas')).toHaveValue('Volver en primavera.')
   },
   'place with trips': async (page) => {
     await openTrips(page, 'Viajes', [{ ...TRIPS[0], placeIds: ['0'] }])

@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-24
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) publicada el 2026-12-24, pendiente de probar en el iPhone (`docs/plan-viajes.md`)
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) publicada el 2026-12-24, pendiente de probar en el iPhone (`docs/plan-viajes.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -64,6 +64,10 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - La lista de ciudades y el mapa de países van dentro de la app y funcionan sin conexión. Los pueblos se buscan por internet, sin enviar la zona del usuario.
 - Añadir un sitio de Rincones a un viaje lo marca como visitado. Borrar el sitio lo quita de sus viajes.
 - El usuario elige una vez su ciudad, para saber lo más lejos que ha estado de casa.
+- España por provincias: las de los viajes se marcan solas y las demás, a mano. Cuentan 50 provincias y 17 comunidades.
+- Países a los que quiere ir, en azul, hasta que los visita.
+- Cada viaje puede tener una foto, valoración y notas.
+- Imagen para compartir con el mapa y las cifras, sin nada más de los viajes. El mapa grande se ve plano o como un globo.
 
 ### Copias de seguridad
 - Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar, y otro para Excel.
@@ -71,8 +75,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Añadido después: búsqueda por nombre, mapa, ideas, fotos y registro de viajes (fases 1 y 2).
-- Pendiente: fase 3 de viajes, aviso de duplicados, archivo para Excel.
+- Añadido después: búsqueda por nombre, mapa, ideas, fotos y registro de viajes (fases 1 a 3).
+- Pendiente: aviso de duplicados, archivo para Excel.
 
 ### Comportamiento
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
@@ -106,8 +110,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone la fase 2 de viajes.
-2. Fase 3 de viajes: extras (`docs/plan-viajes.md`). Antes hay que confirmar la licencia de los contornos de las provincias.
-3. Después: aviso de duplicados y archivo para Excel.
+1. El usuario prueba en el iPhone la fase 3 de viajes.
+2. Después: aviso de duplicados y archivo para Excel.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

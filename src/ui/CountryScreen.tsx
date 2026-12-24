@@ -1,7 +1,7 @@
-import { markCountry } from '../data/marks'
+import { setMark } from '../data/marks'
 import { CONTINENT_NAMES, type Country } from '../domain/countries'
 import { countTrips, joinWords } from '../domain/describe'
-import { visitedCountries, visitsTo } from '../domain/travelStats'
+import { fixedCountries, visitedCountries, visitsTo, wantedCountries } from '../domain/travelStats'
 import { sortTrips, type Mark, type Trip } from '../domain/trip'
 import { describeMonth, describeTripDates } from '../domain/tripDates'
 import { Icon, ICONS } from './Icon'
@@ -24,6 +24,7 @@ export function CountryScreen({ country, trips, marks, backLabel, onBack, onOpen
   const { run, working, failure } = useAction()
   const { code, name, continent, counts } = country
   const visited = visitedCountries(trips, marks).has(code)
+  const wanted = wantedCountries(trips, marks).has(code)
   const visits = visitsTo(code, sortTrips(trips))
   const [first, last] = [visits.first, visits.last].map((date) => date && describeMonth(date))
   const details = [
@@ -31,7 +32,36 @@ export function CountryScreen({ country, trips, marks, backLabel, onBack, onOpen
     { label: 'Última vez', value: last === first ? undefined : last },
     { label: 'Ciudades', value: joinWords(visits.cities.map((city) => city.name)) },
   ].filter(({ value }) => value)
-  const state = visits.trips.length > 0 ? countTrips(visits.trips.length) : visited ? 'Visitado' : 'Sin visitar'
+  const state = visits.trips.length > 0
+    ? countTrips(visits.trips.length)
+    : visited ? 'Visitado' : wanted ? 'Quiero ir' : 'Sin visitar'
+
+  const mark = (next?: Mark['state']) => {
+    void run(() => setMark(code, next), 'No se ha podido guardar el cambio. Inténtalo de nuevo.')
+  }
+
+  const renderMarks = () => {
+    if (fixedCountries(trips, marks).has(code)) {
+      return <p className="hint">Sale como visitado porque tiene provincias marcadas.</p>
+    }
+    return (
+      <div className="links">
+        <button
+          type="button"
+          className="secondary"
+          disabled={working}
+          onClick={() => { mark(visited ? undefined : 'visited') }}
+        >
+          {visited ? 'Quitar de visitados' : 'Marcar como visitado'}
+        </button>
+        {!visited && (
+          <button type="button" className="secondary" disabled={working} onClick={() => { mark(wanted ? undefined : 'wanted') }}>
+            {wanted ? 'Ya no quiero ir' : 'Quiero ir'}
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -49,6 +79,7 @@ export function CountryScreen({ country, trips, marks, backLabel, onBack, onOpen
         <div className="country-map" role="img" aria-label={`Mapa de ${name}`}>
           <WorldMapBox
             visited={visited ? [code] : []}
+            wanted={wanted ? [code] : []}
             country={code}
             cities={visits.cities.map(({ location }) => location)}
           />
@@ -76,18 +107,7 @@ export function CountryScreen({ country, trips, marks, backLabel, onBack, onOpen
               />
             </div>
           </section>
-        ) : (
-          <button
-            type="button"
-            className="secondary"
-            disabled={working}
-            onClick={() => {
-              void run(() => markCountry(code, !visited), 'No se ha podido guardar el cambio. Inténtalo de nuevo.')
-            }}
-          >
-            {visited ? 'Quitar de visitados' : 'Marcar como visitado'}
-          </button>
-        )}
+        ) : renderMarks()}
       </main>
     </>
   )

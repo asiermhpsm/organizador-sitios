@@ -215,6 +215,14 @@ test('keeps what was written when a category cannot be saved or deleted', async 
   await heading('Categorías')
 })
 
+test('says where the cities and the maps come from, as their licences ask', async () => {
+  await openSettings()
+
+  expect(screen.getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org/')
+  expect(screen.getByText(/obra derivada de BDLJE Continua CC-BY 4\.0/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'ign.es' })).toHaveAttribute('href', 'https://www.ign.es/')
+})
+
 test('creates a copy of everything, named with the date', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T09:00:00') })
   vi.mocked(saveFile).mockResolvedValue(true)

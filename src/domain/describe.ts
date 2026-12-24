@@ -45,12 +45,28 @@ export function countTerritories(count: number): string {
   return `${String(count)} ${count === 1 ? 'territorio' : 'territorios'}`
 }
 
+/** Writes a number of provinces, for example "1 provincia". */
+export function countProvinces(count: number): string {
+  return `${String(count)} ${count === 1 ? 'provincia' : 'provincias'}`
+}
+
+/** Writes a number of continents, for example "1 continente". */
+export function countContinents(count: number): string {
+  return `${String(count)} ${count === 1 ? 'continente' : 'continentes'}`
+}
+
+/** Writes a number of cities, for example "1 ciudad". */
+export function countCities(count: number): string {
+  return `${String(count)} ${count === 1 ? 'ciudad' : 'ciudades'}`
+}
+
 /** How each kind of thing is counted, in the order in which they are written. */
 const COUNTERS = {
   places: countPlaces,
   ideas: countIdeas,
   trips: countTrips,
   marks: (count: number) => `${countCountries(count)} ${count === 1 ? 'marcado' : 'marcados'}`,
+  provinces: (count: number) => `${countProvinces(count)} ${count === 1 ? 'marcada' : 'marcadas'}`,
   photos: countPhotos,
 }
 

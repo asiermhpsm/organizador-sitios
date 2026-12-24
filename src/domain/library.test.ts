@@ -51,8 +51,10 @@ test('counts everything, with the photos of any of them', () => {
   expect(countLibrary({
     ...library([samplePlace({ photos: ['1', '2'] }), samplePlace()], [OTHER], [sampleIdea({ photos: ['3'] })]),
     trips: [sampleTrip({ photos: ['4'] }), sampleTrip(), sampleTrip()],
-    marks: [{ id: 'IT', state: 'visited', updatedAt: 1 }],
-  })).toEqual({ places: 2, ideas: 1, trips: 3, marks: 1, photos: 4 })
+    marks: [
+      { id: 'IT', state: 'visited', updatedAt: 1 }, { id: 'PE', state: 'wanted', updatedAt: 1 }, { id: 'ES-M', state: 'visited', updatedAt: 1 },
+    ],
+  })).toEqual({ places: 2, ideas: 1, trips: 3, marks: 2, provinces: 1, photos: 4 })
 })
 
 test('the ideas are joined with the same rules', () => {

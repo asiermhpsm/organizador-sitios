@@ -1,28 +1,46 @@
-import type { TripData } from '../domain/trip'
+import type { PhotoChange } from '../domain/photo'
+import type { Rating } from '../domain/place'
+import type { Trip, TripData } from '../domain/trip'
 import { db } from './database'
+import { deletePhotos, savePhotos } from './photos'
 
-/** Saves a new trip and returns its id. */
-export async function addTrip(data: TripData): Promise<string> {
+/** Saves a new trip with its cover photo and returns its id. */
+export async function addTrip(data: TripData, photos?: PhotoChange): Promise<string> {
   const now = Date.now()
   const id = crypto.randomUUID()
-  await db.trips.add({ ...data, id, createdAt: now, updatedAt: now })
+  await db.transaction('rw', db.trips, db.photos, db.thumbnails, async () => {
+    await db.trips.add({ ...data, id, createdAt: now, updatedAt: now, ...await savePhotos([], photos) })
+  })
   return id
 }
 
-/** Replaces everything the user wrote about a trip. */
-export async function updateTrip(id: string, data: TripData): Promise<void> {
+/** Replaces everything the user wrote about a trip. Its photo only changes if it is given. */
+export async function updateTrip(id: string, data: TripData, photos?: PhotoChange): Promise<void> {
+  await db.transaction('rw', db.trips, db.photos, db.thumbnails, async () => {
+    const { createdAt, placeIds, photos: saved = [] } = await getTrip(id)
+    await db.trips.put({
+      ...data,
+      id,
+      createdAt,
+      updatedAt: Date.now(),
+      ...(placeIds && { placeIds }),
+      ...await savePhotos(saved, photos),
+    })
+  })
+}
+
+/** Changes the rating of a trip; undefined removes it. */
+export async function setTripRating(id: string, rating: Rating | undefined): Promise<void> {
   await db.transaction('rw', db.trips, async () => {
-    if (!await db.trips.get(id)) throw new Error(`Trip ${id} does not exist`)
-    // Dexie deletes the fields set to undefined, so those that are no longer written disappear.
-    await db.trips.update(id, { name: undefined, dates: undefined, ...data, updatedAt: Date.now() })
+    await getTrip(id)
+    await db.trips.update(id, { rating, updatedAt: Date.now() })
   })
 }
 
 /** Changes the places visited in a trip. Those that are added are marked as visited; those removed stay as they are. */
 export async function setTripPlaces(id: string, placeIds: string[]): Promise<void> {
   await db.transaction('rw', db.trips, db.places, async () => {
-    const trip = await db.trips.get(id)
-    if (!trip) throw new Error(`Trip ${id} does not exist`)
+    const trip = await getTrip(id)
     const updatedAt = Date.now()
     const added = placeIds.filter((placeId) => !trip.placeIds?.includes(placeId))
     await db.trips.update(id, { placeIds: placeIds.length > 0 ? placeIds : undefined, updatedAt })
@@ -30,7 +48,16 @@ export async function setTripPlaces(id: string, placeIds: string[]): Promise<voi
   })
 }
 
-/** Deletes a trip for good. */
+/** Deletes a trip and its photo for good. */
 export async function deleteTrip(id: string): Promise<void> {
-  await db.trips.delete(id)
+  await db.transaction('rw', db.trips, db.photos, db.thumbnails, async () => {
+    await deletePhotos((await db.trips.get(id))?.photos)
+    await db.trips.delete(id)
+  })
+}
+
+async function getTrip(id: string): Promise<Trip> {
+  const trip = await db.trips.get(id)
+  if (!trip) throw new Error(`Trip ${id} does not exist`)
+  return trip
 }

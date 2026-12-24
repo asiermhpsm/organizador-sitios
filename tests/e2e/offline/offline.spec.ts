@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { fakeMap } from '../fakeMap'
 import { openWith } from '../openWith'
 import { GREEN, pngFile, readPhoto } from '../photos'
+import { isWorldDrawn } from '../worldMap'
 
 test('opens and works without connection after the first visit', async ({ page, context }) => {
   await page.goto('./')
@@ -195,4 +196,29 @@ test('adds a trip and sees the summary and the map without connection', async ({
   await page.getByLabel('Ciudad').fill('madrid')
   await page.getByRole('listitem').first().getByRole('button').click()
   await expect(page.getByText(/^Florencia, 1\d\d\d km$/)).toBeVisible()
+})
+
+test('marks a province and sees the globe and the picture to share without connection', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Viajes' }).click()
+  await page.getByRole('button', { name: 'Países' }).click()
+  await page.getByRole('button', { name: 'Portugal, visitado' }).click()
+  await page.getByRole('button', { name: 'Resumen' }).click()
+  await page.getByRole('button', { name: /^España por provincias/ }).click()
+  await page.getByRole('button', { name: 'Teruel' }).click()
+  await expect(page.getByText('1 de 50 provincias · 1 de 17 comunidades')).toBeVisible()
+  await expect(page.locator('.spain-map path.visited')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Resumen' }).click()
+  await expect(page.getByText('2 países')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Imagen para compartir' }).click()
+  await expect(page.getByRole('img', { name: /^Mapa del mundo con 2 países/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await page.getByRole('button', { name: 'Ampliar' }).click()
+  await page.getByRole('button', { name: 'Globo' }).click()
+  await expect.poll(() => isWorldDrawn(page)).toBe(true)
 })

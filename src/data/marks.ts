@@ -1,7 +1,8 @@
+import type { Mark } from '../domain/trip'
 import { db } from './database'
 
-/** Marks a country as visited by hand, or removes its mark. */
-export async function markCountry(code: string, visited: boolean): Promise<void> {
-  if (visited) await db.marks.put({ id: code, state: 'visited', updatedAt: Date.now() })
-  else await db.marks.delete(code)
+/** Marks a country or a province by hand, in place of its previous mark, or removes it without a state. */
+export async function setMark(id: string, state?: Mark['state']): Promise<void> {
+  if (state) await db.marks.put({ id, state, updatedAt: Date.now() })
+  else await db.marks.delete(id)
 }

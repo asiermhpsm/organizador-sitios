@@ -1,17 +1,21 @@
 import { useRef } from 'react'
-import { MAX_PHOTOS } from '../domain/photo'
 import { CATEGORY_ICONS, Icon } from './Icon'
 import { PhotoImage } from './PhotoImage'
 import type { PhotoDraft } from './usePhotoDraft'
 
-/** Photos of a place or an idea in its form: add, remove and choose the main one. */
-export function PhotoField({ draft }: { draft: PhotoDraft }) {
-  const { change: { ids, added }, preparing, problem, add, remove, makeMain } = draft
+interface PhotoFieldProps {
+  title?: string
+  draft: PhotoDraft
+}
+
+/** Photos of a place, an idea or a trip in its form: add, remove and choose the main one. */
+export function PhotoField({ title = 'Fotos', draft }: PhotoFieldProps) {
+  const { change: { ids, added }, max, preparing, problem, add, remove, makeMain } = draft
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
     <section className="field">
-      <h2>Fotos</h2>
+      <h2>{title}</h2>
       {ids.length > 0 && (
         <ul className="photo-tiles">
           {ids.map((id, i) => {
@@ -36,7 +40,7 @@ export function PhotoField({ draft }: { draft: PhotoDraft }) {
           })}
         </ul>
       )}
-      {ids.length < MAX_PHOTOS && (
+      {ids.length < max && (
         <button
           type="button"
           className="secondary locate"

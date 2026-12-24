@@ -1,11 +1,13 @@
-"""Prepares the geographic data that goes inside the app: outlines of the countries and a list of cities.
+"""Prepares the geographic data that goes inside the app: outlines of the countries and of the provinces of
+Spain, and a list of cities.
 
 Usage: python scripts/geography.py FOLDER
 
 FOLDER keeps the original files (about 210 MB). Those that are missing are downloaded. The results are
 written in `src/geo`. It only needs Python, without other packages.
 
-Sources: Natural Earth (public domain) and GeoNames (CC BY 4.0, credited in the settings of the app).
+Sources: Natural Earth (public domain), GeoNames (CC BY 4.0, credited in the settings of the app) and BDLJE of
+the Instituto Geográfico Nacional (CC BY 4.0, credited under its map), as es-atlas 0.6.0 prepares it.
 """
 
 import collections
@@ -25,11 +27,17 @@ SOURCES = {
     'admin1.txt': GEONAMES + 'admin1CodesASCII.txt',
     'c15.zip': GEONAMES + 'cities15000.zip',
     'alt.zip': GEONAMES + 'alternateNamesV2.zip',
+    'provinces.json': 'https://unpkg.com/es-atlas@0.6.0/es/provinces.json',
 }
 OUTPUT = pathlib.Path(__file__).parent.parent / 'src' / 'geo'
 
 # Countries that no longer exist, and islands without population nor outline.
 LEFT_OUT = {'AN', 'CS', 'BV', 'UM'}
+
+# Code of ISO 3166-2 of each province, by its number in the Instituto Nacional de Estadística: 01, 02...
+PROVINCES = dict(enumerate(
+    'VI AB A AL AV BA PM B BU CC CA CS CR CO C CU GI GR GU SS H HU J LE L LO LU M MA MU NA OR O P GC PO SA TF S SG SE'
+    ' SO T TE TO V VA BI ZA Z CE ML'.split(), start=1))
 
 # Neighbourhoods, and towns that are historical, abandoned or destroyed.
 NOT_CITIES = {'PPLX', 'PPLH', 'PPLQ', 'PPLW'}
@@ -99,6 +107,42 @@ def write_outlines(folder: pathlib.Path, countries: dict[str, list[str]], capita
     (OUTPUT / 'outlines.json').write_text(content, encoding='utf8')
 
 
+def write_provinces(folder: pathlib.Path) -> None:
+    """Writes the outline of each province of Spain, Ceuta and Melilla."""
+    topology = json.loads((folder / 'provinces.json').read_text(encoding='utf8'))
+    (scale_x, scale_y), (start_x, start_y) = topology['transform']['scale'], topology['transform']['translate']
+    arcs: list[list[Position]] = []
+    for steps in topology['arcs']:
+        # Each point says how far it is from the one before.
+        x = y = 0
+        arc = []
+        for step_x, step_y in steps:
+            x, y = x + step_x, y + step_y
+            arc.append([x * scale_x + start_x, y * scale_y + start_y])
+        arcs.append(arc)
+
+    def read_ring(numbers: list[int]) -> list[Position]:
+        # A negative number is an arc backwards. Each one starts where the one before ends.
+        ring: list[Position] = []
+        for number in numbers:
+            ring += (arcs[number] if number >= 0 else arcs[~number][::-1])[1 if ring else 0:]
+        return ring
+
+    features = []
+    for shape in topology['objects']['provinces']['geometries']:
+        # Gibraltar is there too.
+        if int(shape['id']) not in PROVINCES:
+            continue
+        parts = [shape['arcs']] if shape['type'] == 'Polygon' else shape['arcs']
+        polygons = [round_polygon([read_ring(ring) for ring in part]) for part in parts]
+        geometry = {'type': 'MultiPolygon', 'coordinates': [polygon for polygon in polygons if polygon]}
+        code = f'ES-{PROVINCES[int(shape["id"])]}'
+        features.append({'type': 'Feature', 'properties': {'code': code}, 'geometry': geometry})
+    features.sort(key=lambda feature: feature['properties']['code'])
+    content = json.dumps({'type': 'FeatureCollection', 'features': features}, separators=(',', ':'))
+    (OUTPUT / 'provinces.json').write_text(content, encoding='utf8')
+
+
 def read_names(folder: pathlib.Path, languages: dict[str, list[str]]) -> dict[str, dict[str, str]]:
     """Returns the best name of each city in each of its languages, without colloquial nor historical ones."""
     best: dict[tuple[str, str], tuple[tuple[bool, bool], str]] = {}
@@ -160,7 +204,7 @@ def write_cities(folder: pathlib.Path, rows: list[list[str]], countries: dict[st
 
 
 def main() -> None:
-    """Downloads what is missing and writes both files."""
+    """Downloads what is missing and writes the three files."""
     folder = pathlib.Path(sys.argv[1])
     download(folder)
     countries = read_countries(folder)
@@ -169,6 +213,7 @@ def main() -> None:
     capitals = {row[8]: [round(float(row[5]), 2), round(float(row[4]), 2)] for row in rows if row[7] == 'PPLC'}
     OUTPUT.mkdir(exist_ok=True)
     write_outlines(folder, countries, capitals)
+    write_provinces(folder)
     write_cities(folder, rows, countries)
 
 

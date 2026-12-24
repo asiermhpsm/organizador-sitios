@@ -1,4 +1,5 @@
 import { tripTitle, type Trip } from '../domain/trip'
+import { Thumbnail } from './Thumbnail'
 
 interface TripRowsProps {
   trips: Trip[]
@@ -21,6 +22,7 @@ export function TripRows({ trips, describe, onOpen }: TripRowsProps) {
                   <strong>{tripTitle(trip)}</strong>
                   {details && <span>{details}</span>}
                 </span>
+                <Thumbnail photos={trip.photos} />
               </span>
             </button>
           </li>

@@ -12,6 +12,8 @@
   --segment: #ffffff;
   --visited: #b3202c;
   --before: #e6a4a9;
+  --wanted: #5779ad;
+  --land: #dcdce1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,6 +30,8 @@
     --segment: #55555c;
     --visited: #d13a47;
     --before: #7c2a33;
+    --wanted: #6f93c8;
+    --land: #36363b;
   }
 }
 
@@ -627,6 +631,11 @@ textarea {
   color: #ffffff;
 }
 
+/* Chosen by something else: it cannot be changed, but it is as clear as the rest. */
+.chips [aria-pressed='true']:disabled {
+  color: #ffffff;
+}
+
 .chips .icon {
   width: 18px;
   height: 18px;
@@ -1075,13 +1084,18 @@ dd {
 
 /* Trips */
 
-.trips-screen > .segments,
-.map-screen > .segments {
+.trips-screen > .segments {
   margin: 8px 20px 4px;
 }
 
-.map-screen > .segments {
-  margin: 0 20px 8px;
+.map-choices {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 8px;
+}
+
+.map-choices .segments {
+  flex: 1;
 }
 
 /* A line with the years on its left and a point for each trip. */
@@ -1207,6 +1221,15 @@ dd {
 
 .legend.before::before {
   background: var(--before);
+}
+
+.legend.wanted::before {
+  background: var(--wanted);
+}
+
+.legends {
+  display: flex;
+  gap: 18px;
 }
 
 .legend.none::before {
@@ -1339,6 +1362,84 @@ dd {
   display: block;
   border-radius: 3px;
   background: var(--visited);
+}
+
+.summary-links {
+  margin: 0 20px 24px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.summary-links button {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.summary-links button > span:first-child {
+  flex: 1;
+}
+
+.summary-links .state {
+  font-size: 16px;
+}
+
+.summary-links .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+
+/* From one side of the screen to the other. */
+.spain-map {
+  margin: 0 -20px;
+}
+
+.spain-map svg {
+  display: block;
+  width: 100%;
+  fill: var(--land);
+  stroke: var(--background);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.spain-map .visited {
+  fill: var(--visited);
+}
+
+.spain-map p {
+  padding: 4px 20px 0;
+  font-size: 13px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.spain-map a {
+  color: var(--accent);
+}
+
+/* It keeps its place while it is created. */
+.share-image {
+  width: min(100%, 320px);
+  aspect-ratio: 4 / 5;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.share-image img {
+  display: block;
+  width: 100%;
 }
 
 .group-title {

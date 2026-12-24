@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, tripDataArbitrary } from '../../tests/fixtures/trips'
 import { COUNTRIES } from './countries'
-import { summarizeTravels, visitedCountries, visitsTo } from './travelStats'
+import { fixedCountries, summarizeTravels, visitedCountries, visitsTo, wantedCountries } from './travelStats'
 import type { Mark } from './trip'
 
 const mark = (id: string, state: Mark['state'] = 'visited'): Mark => ({ id, state, updatedAt: 1 })
@@ -10,7 +10,26 @@ const mark = (id: string, state: Mark['state'] = 'visited'): Mark => ({ id, stat
 test('a country is visited in a trip or by hand, and once', () => {
   const trips = [sampleTrip({ cities: [ROME] }), sampleTrip({ countries: ['IT', 'FR'] })]
 
-  expect([...visitedCountries(trips, [mark('IT'), mark('PT'), mark('JP', 'wanted'), mark('ES-M')])]).toEqual(['IT', 'FR', 'PT'])
+  expect([...visitedCountries(trips, [mark('IT'), mark('PT'), mark('JP', 'wanted'), mark('XX')])]).toEqual(['IT', 'FR', 'PT'])
+})
+
+test('Spain has been visited if any of its provinces has', () => {
+  expect([...visitedCountries([], [mark('ES-M'), mark('ES-CE')])]).toEqual(['ES'])
+  expect([...visitedCountries([], [mark('ES-M', 'wanted')])]).toEqual([])
+})
+
+test('a mark does not change the countries of the trips, nor Spain while it has provinces', () => {
+  const trips = [sampleTrip({ cities: [ROME] })]
+
+  expect([...fixedCountries(trips, [mark('PT'), mark('ES')])]).toEqual(['IT'])
+  expect([...fixedCountries(trips, [mark('PT'), mark('ES-M')])]).toEqual(['IT', 'ES'])
+})
+
+test('the user does not want to go to a country any more once it is visited', () => {
+  const marks = [mark('IT', 'wanted'), mark('PE', 'wanted'), mark('PT'), mark('ES', 'wanted'), mark('ES-B', 'wanted')]
+
+  expect([...wantedCountries([], marks)]).toEqual(['IT', 'PE', 'ES'])
+  expect([...wantedCountries([sampleTrip({ cities: [ROME] })], [...marks, mark('ES-M')])]).toEqual(['PE'])
 })
 
 test('works out every figure', () => {

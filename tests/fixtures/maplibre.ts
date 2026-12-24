@@ -28,6 +28,8 @@ export class Map {
   removed = false
   /** Last value of each property of the drawing, by layer. */
   paint: Record<string, Record<string, unknown>> = {}
+  /** Last shape of the world: a globe or flat. */
+  projection = ''
   /** Countries that are exactly under the finger, and those around it. */
   under: string[] = []
   around: string[] = []
@@ -75,6 +77,8 @@ export class Map {
   }
 
   setPaintProperty(layer: string, property: string, value: unknown) { (this.paint[layer] ??= {})[property] = value }
+
+  setProjection({ type }: { type: string }) { this.projection = type }
 
   queryRenderedFeatures(place: [number, number] | [[number, number], [number, number]]): Feature[] {
     return (Array.isArray(place[0]) ? this.around : this.under).map((code) => ({ properties: { code } }))

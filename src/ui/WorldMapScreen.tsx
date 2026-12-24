@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { countryName } from '../domain/countries'
 import { joinWords } from '../domain/describe'
 import type { MapView } from '../domain/map'
-import { visitedCountries } from '../domain/travelStats'
+import { visitedCountries, wantedCountries } from '../domain/travelStats'
 import { countCodes, countriesUntil, describeUndated, travelYears } from '../domain/travelYears'
 import type { Mark, Trip } from '../domain/trip'
 import { Icon, ICONS } from './Icon'
@@ -16,6 +16,8 @@ export interface WorldMapState {
   view?: MapView
   /** Year that is seen. Absent when the map has every country. */
   year?: number
+  /** Whether it is a globe, and not flat. */
+  globe?: boolean
 }
 
 interface WorldMapScreenProps {
@@ -29,6 +31,7 @@ interface WorldMapScreenProps {
 /** The map of the visited countries in full screen, all at once or year by year. */
 export function WorldMapScreen({ trips, marks, state, onOpen, onClose }: WorldMapScreenProps) {
   const [chosenYear, setYear] = useState(state.year)
+  const [globe, setGlobe] = useState(state.globe ?? false)
   const [playing, setPlaying] = useState(false)
   const years = travelYears(trips, marks)
   // The trips can have changed since the user left the map.
@@ -99,19 +102,27 @@ export function WorldMapScreen({ trips, marks, state, onOpen, onClose }: WorldMa
           <Icon path={ICONS.remove} />
         </button>
       </div>
-      {last !== undefined && (
-        <div className="segments" role="group" aria-label="Países del mapa">
-          <button type="button" aria-pressed={!moment} onClick={() => { show(undefined) }}>Todos</button>
-          <button type="button" aria-pressed={Boolean(moment)} onClick={() => { show(year ?? last) }}>Por años</button>
+      <div className="map-choices">
+        {last !== undefined && (
+          <div className="segments" role="group" aria-label="Países del mapa">
+            <button type="button" aria-pressed={!moment} onClick={() => { show(undefined) }}>Todos</button>
+            <button type="button" aria-pressed={Boolean(moment)} onClick={() => { show(year ?? last) }}>Por años</button>
+          </div>
+        )}
+        <div className="segments" role="group" aria-label="Forma del mapa">
+          <button type="button" aria-pressed={!globe} onClick={() => { setGlobe(false) }}>Plano</button>
+          <button type="button" aria-pressed={globe} onClick={() => { setGlobe(true) }}>Globo</button>
         </div>
-      )}
+      </div>
       <p className="map-notice">Toca un país para abrir su ficha.</p>
       <div className="map-area">
         <WorldMapBox
           visited={moment ? moment.added : [...visitedCountries(trips, marks)]}
           before={moment?.before}
+          wanted={moment ? [] : [...wantedCountries(trips, marks)]}
+          globe={globe}
           view={state.view}
-          onOpen={(code, view) => { onOpen(code, { view, year }) }}
+          onOpen={(code, view) => { onOpen(code, { view, year, globe }) }}
         />
       </div>
       {moment && renderYear(moment)}

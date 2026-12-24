@@ -1,6 +1,7 @@
 import { countCountries, countTrips } from '../domain/describe'
+import { summarizeSpain } from '../domain/spain'
 import { travelFacts } from '../domain/travelFacts'
-import { summarizeTravels, visitedCountries } from '../domain/travelStats'
+import { summarizeTravels, visitedCountries, wantedCountries } from '../domain/travelStats'
 import type { City, Mark, Trip } from '../domain/trip'
 import { Icon, ICONS } from './Icon'
 import { WorldMapBox } from './WorldMapBox'
@@ -12,11 +13,15 @@ interface TravelSummaryProps {
   home?: City
   onOpenMap: () => void
   onChooseHome: () => void
+  onOpenSpain: () => void
+  onShare: () => void
 }
 
 /** Map and figures of where the user has been. */
-export function TravelSummary({ trips, marks, home, onOpenMap, onChooseHome }: TravelSummaryProps) {
+export function TravelSummary(props: TravelSummaryProps) {
+  const { trips, marks, home, onOpenMap, onChooseHome, onOpenSpain, onShare } = props
   const visited = [...visitedCountries(trips, marks)]
+  const wanted = [...wantedCountries(trips, marks)]
   const stats = summarizeTravels(trips, marks)
   const facts = travelFacts(trips, home)
   const figures = [
@@ -32,11 +37,18 @@ export function TravelSummary({ trips, marks, home, onOpenMap, onChooseHome }: T
   return (
     <div className="travel-summary">
       <div className="world">
-        <div role="img" aria-label={`Mapa del mundo con ${countCountries(stats.countries)} en rojo`}>
-          <WorldMapBox visited={visited} />
+        <div
+          role="img"
+          aria-label={`Mapa del mundo con ${countCountries(stats.countries)} en rojo${
+            wanted.length > 0 ? ` y ${String(wanted.length)} en azul, donde quieres ir` : ''}`}
+        >
+          <WorldMapBox visited={visited} wanted={wanted} />
         </div>
         <div className="world-foot">
-          <span className="legend">Visitado</span>
+          <div className="legends">
+            <span className="legend">Visitado</span>
+            {wanted.length > 0 && <span className="legend wanted">Quiero ir</span>}
+          </div>
           <button type="button" onClick={onOpenMap}>
             <Icon path={ICONS.enlarge} />
             Ampliar
@@ -87,6 +99,21 @@ export function TravelSummary({ trips, marks, home, onOpenMap, onChooseHome }: T
           )}
         </section>
       )}
+      <ul className="summary-links">
+        <li>
+          <button type="button" onClick={onOpenSpain}>
+            <span>España por provincias</span>
+            <span className="state">{summarizeSpain(trips, marks).provinces} de 50</span>
+            <Icon path={ICONS.forward} />
+          </button>
+        </li>
+        <li>
+          <button type="button" onClick={onShare}>
+            <span>Imagen para compartir</span>
+            <Icon path={ICONS.forward} />
+          </button>
+        </li>
+      </ul>
     </div>
   )
 }

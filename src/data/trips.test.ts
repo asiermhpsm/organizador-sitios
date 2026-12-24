@@ -1,8 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { samplePhoto } from '../../tests/fixtures/photos'
 import { samplePlace } from '../../tests/fixtures/places'
 import { FLORENCE, ROME, sampleTrip } from '../../tests/fixtures/trips'
 import { db } from './database'
-import { addTrip, deleteTrip, setTripPlaces, updateTrip } from './trips'
+import { putPhotos } from './photos'
+import { addTrip, deleteTrip, setTripPlaces, setTripRating, updateTrip } from './trips'
 
 afterEach(async () => {
   vi.useRealTimers()
@@ -22,12 +24,12 @@ test('saves a trip with its times', async () => {
 
 test('an edition removes what is no longer written and keeps what the form does not show', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: 2000 })
-  await db.trips.add(sampleTrip({ id: 'a', name: 'Viaje', dates: { start: '2025', end: '2025' }, notes: 'Volver', photos: ['1'], placeIds: ['p'] }))
+  await db.trips.add(sampleTrip({ id: 'a', name: 'Viaje', dates: { start: '2025', end: '2025' }, notes: 'Volver', rating: 3, photos: ['1'], placeIds: ['p'] }))
 
   await updateTrip('a', { countries: ['IT'], cities: [FLORENCE] })
 
   expect(await db.trips.get('a')).toStrictEqual({
-    id: 'a', countries: ['IT'], cities: [FLORENCE], notes: 'Volver', photos: ['1'], placeIds: ['p'], createdAt: 1, updatedAt: 2000,
+    id: 'a', countries: ['IT'], cities: [FLORENCE], photos: ['1'], placeIds: ['p'], createdAt: 1, updatedAt: 2000,
   })
 })
 
@@ -80,4 +82,57 @@ test('deletes only that trip', async () => {
   await deleteTrip('a')
 
   expect(await db.trips.toCollection().primaryKeys()).toEqual(['b'])
+})
+
+/** Ids of all the photos and thumbnails saved. */
+const savedPhotos = async () => [
+  await db.photos.toCollection().primaryKeys(), await db.thumbnails.toCollection().primaryKeys(),
+]
+
+test('the cover photo is saved, changed and deleted with its trip', async () => {
+  const [first, second, other] = [samplePhoto('first'), samplePhoto('second'), samplePhoto('other')]
+  await putPhotos([other])
+  const data = { countries: ['IT'], cities: [ROME] }
+
+  const id = await addTrip(data, { ids: ['first'], added: [first] })
+  expect(await db.trips.get(id)).toMatchObject({ photos: ['first'] })
+  expect(await savedPhotos()).toEqual([['first', 'other'], ['first', 'other']])
+
+  await updateTrip(id, data)
+  expect(await db.trips.get(id)).toMatchObject({ photos: ['first'] })
+  await updateTrip(id, data, { ids: ['second'], added: [second] })
+  expect(await db.trips.get(id)).toMatchObject({ photos: ['second'] })
+  expect(await savedPhotos()).toEqual([['other', 'second'], ['other', 'second']])
+
+  await updateTrip(id, data, { ids: [], added: [] })
+  expect(await db.trips.get(id)).not.toHaveProperty('photos')
+  await updateTrip(id, data, { ids: ['first'], added: [first] })
+  await deleteTrip(id)
+  expect(await savedPhotos()).toEqual([['other'], ['other']])
+  expect(await db.trips.count()).toBe(0)
+})
+
+test('if the photo cannot be saved, neither is the trip', async () => {
+  const data = { countries: ['IT'], cities: [ROME] }
+  const change = { ids: ['a'], added: [samplePhoto('a')] }
+  await db.trips.add(sampleTrip({ id: 'saved', name: 'Antes' }))
+  vi.spyOn(db.thumbnails, 'bulkPut').mockRejectedValue(new Error('Disk full'))
+
+  await expect(addTrip(data, change)).rejects.toThrow('Disk full')
+  await expect(updateTrip('saved', data, change)).rejects.toThrow('Disk full')
+
+  expect((await db.trips.toArray()).map(({ id, name }) => [id, name])).toEqual([['saved', 'Antes']])
+  expect(await savedPhotos()).toEqual([[], []])
+})
+
+test('the rating is changed and removed without touching the rest', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: 3000 })
+  const trip = sampleTrip({ id: 'a', name: 'Puente', notes: 'Volver' })
+  await db.trips.add(trip)
+
+  await setTripRating('a', 4)
+  expect(await db.trips.get('a')).toStrictEqual({ ...trip, rating: 4, updatedAt: 3000 })
+  await setTripRating('a', undefined)
+  expect(await db.trips.get('a')).toStrictEqual({ ...trip, updatedAt: 3000 })
+  await expect(setTripRating('none', 1)).rejects.toThrow('Trip none does not exist')
 })

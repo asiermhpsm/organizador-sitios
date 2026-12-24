@@ -378,8 +378,8 @@ test('with 1,000 trips nothing is slow, nor the search of cities, nor the years 
     countries: ['IT', 'FR', 'JP', 'PT'].slice(0, 1 + (i % 4)),
   })))
   const times: Record<string, number> = {}
-  // Its rows are the six continents.
-  times.summary = await measure(page, { press: 'Viajes' }, 6)
+  // Its rows are the six continents, Spain and the picture to share.
+  times.summary = await measure(page, { press: 'Viajes' }, 8)
   await expect(world(page)).toBeVisible()
   await button(page, 'Ampliar').tap()
   times.years = await measure(page, { press: 'Por años' }, 'hasta entonces')
@@ -394,6 +394,25 @@ test('with 1,000 trips nothing is slow, nor the search of cities, nor the years 
   await button(page, 'Añadir ciudad o país').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
   for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure(page, { label: 'Ciudad o país', text }, 20)
+
+  expectFast(times)
+})
+
+test('with trips to 1,000 towns of Spain, finding their provinces and drawing the picture are not slow', { tag: '@speed' }, async ({ page }) => {
+  test.slow()
+  // Without their province, as those found on the Internet: all of them have to be looked for on the map.
+  await openWith(page, [], [], Array.from({ length: 1000 }, (_, i) => ({
+    countries: ['ES'], cities: [{ name: `Pueblo ${String(i)}`, country: 'ES', location: { lat: 37.5 + (i % 50) / 10, lng: -6 + i / 200 } }],
+  })))
+  const times: Record<string, number> = {}
+  times.summary = await measure(page, { press: 'Viajes' }, 'España por provincias')
+  const link = await page.getByRole('button', { name: /^España por provincias/ }).textContent()
+  times.spain = await measure(page, { press: link ?? '' }, 'Andalucía')
+  await button(page, 'Resumen').tap()
+  await button(page, 'Imagen para compartir').tap()
+  const start = Date.now()
+  await expect(page.getByRole('img', { name: /^Mapa del mundo con/ })).toBeVisible()
+  times.picture = Date.now() - start
 
   expectFast(times)
 })

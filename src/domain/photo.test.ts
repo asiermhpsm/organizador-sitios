@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { sampleJpeg, samplePhoto } from '../../tests/fixtures/photos'
 import {
-  addPhoto, centerSquare, isJpeg, makeMainPhoto, MAX_PHOTOS, photoIds, reduceSize, removePhoto, withoutPhotos,
+  addPhoto, centerSquare, isJpeg, makeMainPhoto, MAX_PHOTOS, MAX_TRIP_PHOTOS, photoIds, reduceSize, removePhoto, withoutPhotos,
   withPhotosOf, type PhotoChange,
 } from './photo'
 
@@ -58,6 +58,8 @@ test('adds photos at the end, and none over the maximum', () => {
   expect(one).toEqual({ ids: ['1'], added: [first] })
   expect(two).toEqual({ ids: ['1', '2'], added: [first, second] })
   expect(addPhoto(two, third)).toEqual(two)
+  // A trip only has its cover.
+  expect(addPhoto(one, second, MAX_TRIP_PHOTOS)).toEqual(one)
 })
 
 test('removes a photo, whether it is saved or not', () => {

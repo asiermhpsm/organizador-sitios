@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { addTrip, deleteTrip, updateTrip } from '../data/trips'
 import type { Destination } from '../domain/cities'
 import { countryName } from '../domain/countries'
 import { toDay } from '../domain/dates'
 import type { FoundPlace } from '../domain/geocoding'
+import { MAX_TRIP_PHOTOS } from '../domain/photo'
 import { tripTitle, type Trip } from '../domain/trip'
 import {
   addCity, addCountry, EMPTY_TRIP_FORM, parseTripForm, toTripForm, type DateKind, type TripForm, type TripFormErrors,
 } from '../domain/tripForm'
-import { Choices } from './Choices'
+import { Choices, Stars } from './Choices'
 import { DestinationScreen } from './DestinationScreen'
 import { Icon, ICONS } from './Icon'
+import { PhotoField } from './PhotoField'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
 import { useCities } from './useCities'
+import { usePhotoDraft } from './usePhotoDraft'
 
 const DATE_KINDS: { value: DateKind; label: string }[] = [
   { value: 'days', label: 'Días' },
@@ -35,16 +38,19 @@ interface TripFormScreenProps {
 export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
   const [form, setForm] = useState<TripForm>(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM))
   const [errors, setErrors] = useState<TripFormErrors>({})
-  const [expanded, setExpanded] = useState(trip?.name !== undefined)
+  const [expanded, setExpanded] = useState(Boolean(trip && (trip.name ?? trip.photos ?? trip.rating ?? trip.notes)))
+  const photos = usePhotoDraft(trip?.photos, MAX_TRIP_PHOTOS)
   // Read as soon as the form opens, so that it is ready when the user searches.
   const cities = useCities()
   // What is open over the form. A town starts with the text that was not found.
   const [search, setSearch] = useState<{ town?: string }>()
   const [message, setMessage] = useState('')
   const { run, working, failure } = useAction()
+  const notesId = useId()
   const fields = useRef<HTMLElement>(null)
   const today = toDay(new Date())
   const isEmpty = form.cities.length + form.countries.length === 0
+  const cannotSave = isEmpty || working || photos.preparing
 
   // Takes the user to the first wrong field.
   useEffect(() => {
@@ -61,13 +67,14 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
       return
     }
     void run(async () => {
-      if (trip) await updateTrip(trip.id, result.data)
-      else await addTrip(result.data)
+      if (trip) await updateTrip(trip.id, result.data, photos.change)
+      else await addTrip(result.data, photos.change)
       if (!another) {
         onSaved()
         return
       }
       setForm({ ...EMPTY_TRIP_FORM, dateKind: form.dateKind })
+      photos.clear()
       setErrors({})
       setExpanded(false)
       setMessage(`Guardado: ${tripTitle(result.data)}.`)
@@ -151,7 +158,7 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
       <header className="top-bar form-bar">
         <button type="button" onClick={onCancel}>{message ? 'Cerrar' : 'Cancelar'}</button>
         <h1>{trip ? 'Editar viaje' : 'Nuevo viaje'}</h1>
-        <button type="button" disabled={isEmpty || working} onClick={() => { save(false) }}>Guardar</button>
+        <button type="button" disabled={cannotSave} onClick={() => { save(false) }}>Guardar</button>
       </header>
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
@@ -226,19 +233,32 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
           <Icon path={ICONS.expand} />
         </button>
         {expanded && (
-          <TextField
-            label="Nombre del viaje"
-            placeholder="Si no, se llama como sus ciudades"
-            value={form.name}
-            onChange={(name) => { change({ name }) }}
-          />
+          <>
+            <TextField
+              label="Nombre del viaje"
+              placeholder="Si no, se llama como sus ciudades"
+              value={form.name}
+              onChange={(name) => { change({ name }) }}
+            />
+            <PhotoField title="Foto de portada" draft={photos} />
+            <Stars label="Valoración" value={form.rating} onChange={(rating) => { change({ rating }) }} />
+            <div className="field">
+              <label htmlFor={notesId}>Notas</label>
+              <textarea
+                id={notesId}
+                rows={4}
+                value={form.notes}
+                onChange={(event) => { change({ notes: event.target.value }) }}
+              />
+            </div>
+          </>
         )}
         {trip ? (
           <button type="button" className="secondary delete" disabled={working} onClick={() => { remove(trip) }}>
             Borrar viaje
           </button>
         ) : (
-          <button type="button" className="primary" disabled={isEmpty || working} onClick={() => { save(true) }}>
+          <button type="button" className="primary" disabled={cannotSave} onClick={() => { save(true) }}>
             Guardar y añadir otro
           </button>
         )}

@@ -3,6 +3,7 @@ import type { Idea } from './idea'
 import type { Counts } from './describe'
 import { photoIds } from './photo'
 import type { Place } from './place'
+import { isProvince } from './provinces'
 import type { City, Mark, Trip } from './trip'
 
 /** Everything saved. */
@@ -11,7 +12,7 @@ export interface Library {
   ideas: Idea[]
   categories: Category[]
   trips: Trip[]
-  /** Countries marked by hand. */
+  /** Countries, and provinces of Spain, marked by hand. */
   marks: Mark[]
   /** City where the user lives. */
   home?: City
@@ -19,11 +20,13 @@ export interface Library {
 
 /** Counts everything saved. */
 export function countLibrary({ places, ideas, trips, marks }: Library): Counts {
+  const provinces = marks.filter(({ id }) => isProvince(id)).length
   return {
     places: places.length,
     ideas: ideas.length,
     trips: trips.length,
-    marks: marks.length,
+    marks: marks.length - provinces,
+    provinces,
     photos: photoIds([...places, ...ideas, ...trips]).length,
   }
 }

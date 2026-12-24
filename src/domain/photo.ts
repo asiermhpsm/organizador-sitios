@@ -1,7 +1,7 @@
 /** Bytes of a file. */
 export type Bytes = Uint8Array<ArrayBuffer>
 
-/** Photo of a place or an idea, already reduced. It never changes: another photo has another id. */
+/** Photo of a place, an idea or a trip, already reduced. It never changes: another photo has another id. */
 export interface Photo {
   id: string
   /** JPEG file. */
@@ -31,6 +31,8 @@ export interface Size {
 
 /** Photos that a place or an idea can have. */
 export const MAX_PHOTOS = 2
+/** Photos that a trip can have: its cover. */
+export const MAX_TRIP_PHOTOS = 1
 /** Pixels of the longest side of a saved photo. */
 export const PHOTO_SIDE = 1600
 /** Pixels of each side of a thumbnail: more than three times its size in the lists. */
@@ -54,8 +56,8 @@ export function isJpeg(bytes: Bytes): boolean {
 }
 
 /** Adds a photo at the end. There are never more than the allowed ones. */
-export function addPhoto({ ids, added }: PhotoChange, photo: Photo): PhotoChange {
-  return ids.length < MAX_PHOTOS ? { ids: [...ids, photo.id], added: [...added, photo] } : { ids, added }
+export function addPhoto({ ids, added }: PhotoChange, photo: Photo, max = MAX_PHOTOS): PhotoChange {
+  return ids.length < max ? { ids: [...ids, photo.id], added: [...added, photo] } : { ids, added }
 }
 
 /** Removes a photo. */

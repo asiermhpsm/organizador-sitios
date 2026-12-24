@@ -23,6 +23,8 @@ import { PlaceFormScreen } from './PlaceFormScreen'
 import { PlaceScreen } from './PlaceScreen'
 import { PlacesScreen } from './PlacesScreen'
 import { SettingsScreen } from './SettingsScreen'
+import { ShareScreen } from './ShareScreen'
+import { SpainScreen } from './SpainScreen'
 import { TabBar, type TabId } from './TabBar'
 import { TripFormScreen } from './TripFormScreen'
 import { TripPlacesScreen } from './TripPlacesScreen'
@@ -35,7 +37,7 @@ import { WorldMapScreen, type WorldMapState } from './WorldMapScreen'
 
 /** What is open over the tabs. `from` is what was open before, if it was not the tab. */
 type Overlay =
-  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' | 'addTrip' | 'home' }
+  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' | 'addTrip' | 'home' | 'spain' | 'share' }
   | { screen: 'idea' | 'editIdea'; id: string }
   | { screen: 'place' | 'edit'; id: string; from?: Overlay }
   | { screen: 'category'; categoryId?: string }
@@ -208,6 +210,8 @@ export function App() {
       )
     }
     if (overlay?.screen === 'home') return <HomeScreen onClose={closeOverlay} />
+    if (overlay?.screen === 'spain') return <SpainScreen trips={trips} marks={marks} onBack={closeOverlay} />
+    if (overlay?.screen === 'share') return <ShareScreen trips={trips} marks={marks} onClose={closeOverlay} />
     if (overlay?.screen === 'worldMap') {
       return (
         <WorldMapScreen
@@ -304,6 +308,8 @@ export function App() {
           onOpenCountry={(code) => { setOverlay({ screen: 'country', code }) }}
           onOpenMap={() => { setOverlay({ screen: 'worldMap', state: {} }) }}
           onChooseHome={() => { setOverlay({ screen: 'home' }) }}
+          onOpenSpain={() => { setOverlay({ screen: 'spain' }) }}
+          onShare={() => { setOverlay({ screen: 'share' }) }}
         />
       )
     }

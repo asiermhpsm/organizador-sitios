@@ -1,4 +1,5 @@
 import { CONTINENT_NAMES, COUNTRIES, COUNTRY_COUNT, findCountry, type Continent, type Country } from './countries'
+import { markedProvinces } from './provinces'
 import { isSameCity, type City, type Mark, type Trip } from './trip'
 import { tripDays } from './tripDates'
 
@@ -28,12 +29,23 @@ export interface TravelStats {
   exactTrips: number
 }
 
+/** Returns the codes of the countries that a mark cannot change: those of the trips, and Spain if it has a province marked. */
+export function fixedCountries(trips: Trip[], marks: Mark[]): Set<string> {
+  return new Set([...trips.flatMap(({ countries }) => countries), ...(markedProvinces(marks).length > 0 ? ['ES'] : [])])
+}
+
+const markedCountries = (marks: Mark[], wanted: Mark['state']) =>
+  marks.filter(({ id, state }) => state === wanted && findCountry(id)).map(({ id }) => id)
+
 /** Returns the codes of the countries and territories visited, in a trip or marked by hand. */
 export function visitedCountries(trips: Trip[], marks: Mark[]): Set<string> {
-  return new Set([
-    ...trips.flatMap(({ countries }) => countries),
-    ...marks.filter(({ id, state }) => state === 'visited' && findCountry(id)).map(({ id }) => id),
-  ])
+  return new Set([...fixedCountries(trips, marks), ...markedCountries(marks, 'visited')])
+}
+
+/** Returns the codes of the countries where the user wants to go. Once visited, they are no longer there. */
+export function wantedCountries(trips: Trip[], marks: Mark[]): Set<string> {
+  const visited = visitedCountries(trips, marks)
+  return new Set(markedCountries(marks, 'wanted').filter((code) => !visited.has(code)))
 }
 
 /** Returns the cities of the trips once each, in the same order. */

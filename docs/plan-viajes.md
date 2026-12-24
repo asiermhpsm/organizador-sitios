@@ -1,6 +1,6 @@
 # Plan: viajes
 
-Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 programada; falta probarla en el iPhone. Fase 3, sin empezar.
+Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 programada; falta probarla en el iPhone.
 
 ## Objetivo
 Registrar los viajes ya hechos (países, ciudades y fechas) y ver resúmenes de dónde ha estado el usuario, en la línea de la aplicación Been.
@@ -80,6 +80,17 @@ Propuestos por el asistente; el usuario puede cambiarlos.
 - **Datos curiosos:** el país y el año con más viajes solo salen si tienen al menos dos. Entre los viajes del mismo año, el que solo tiene el año cuenta como el más antiguo, igual que en la lista.
 - **Casa** se elige y se cambia debajo de los datos curiosos. Si es un pueblo que no está en la lista, se busca por internet enviando solo el texto. Va en las copias de seguridad.
 
+## Detalles decididos al programar la fase 3
+Propuestos por el asistente; el usuario puede cambiarlos.
+
+- **Plano y Globo** van junto a "Todos" y "Por años", en una fila, y no en lugar del título como en la maqueta. El globo también sirve por años y se recuerda al volver de la ficha de un país.
+- **Imagen para compartir:** solo los países visitados, sin los que se quiere visitar, porque sin leyenda se confundirían. Siempre con fondo claro. No lleva fechas, notas, nombres de viajes ni fotos.
+- **Quiero ir** se marca en la ficha del país. En Países hay un filtro nuevo. En azul en el mapa del resumen y en "Todos", no en "Por años". Si se borra el viaje que lo visitaba, vuelve a estar pendiente.
+- **España:** marcar una provincia cuenta España como visitada, y España no se puede desmarcar mientras tenga provincias marcadas. Las provincias de los viajes no se pueden desmarcar. Se tocan en el mapa o en la lista. Un pueblo buscado por internet recibe la provincia que corresponde a su posición. Los nombres son los de la lista de ciudades.
+- La pantalla de España se abre desde el resumen, que solo sale cuando hay algún viaje o país marcado.
+- **Foto, valoración y notas:** la foto sale en pequeño a la derecha en las listas de viajes y a pantalla completa al tocarla. La valoración se cambia en la propia ficha. "Más detalles" sale abierto si el viaje tiene alguno.
+- Ajustes y las copias cuentan las provincias aparte de los países.
+
 ## Datos
 Se diseña entero ahora para cambiar la base de datos una sola vez.
 
@@ -104,10 +115,11 @@ Van dentro de la app, así que no hace falta conexión, servidor ni cuenta. Un s
 |---|---|---|
 | Contornos de 247 países y territorios | [Natural Earth](https://github.com/nvkelso/natural-earth-vector) 1:50 millones, dominio público | 434 kB |
 | 31.850 ciudades con nombre español y local, país y posición | [GeoNames](https://download.geonames.org/export/dump/readme.txt), CC BY 4.0 | 462 kB |
-| 50 provincias, Ceuta y Melilla | [es-atlas](https://www.npmjs.com/package/es-atlas), con datos del Instituto Geográfico Nacional | 18 kB |
+| 50 provincias, Ceuta y Melilla | [es-atlas](https://www.npmjs.com/package/es-atlas) 0.6.0, con datos del Instituto Geográfico Nacional | 35 kB |
 | Nombres de países en español | Incluidos en el navegador | 0 |
 
-- Ajustes tendrá una línea con los créditos que exigen GeoNames y el IGN. Hay que confirmar la licencia del IGN antes de la fase 3.
+- Ajustes tiene una línea con los créditos que exigen GeoNames y el IGN.
+- La licencia del IGN es CC BY 4.0 y permite obras derivadas. Pide un texto concreto a la vista junto al mapa: "Obra derivada de BDLJE Continua CC-BY 4.0 ign.es" (la BDLJE es su producto de límites; "Continua", su fecha). Va debajo del mapa de España y en Ajustes; no se puede quitar.
 - La lista de ciudades se carga al abrir la búsqueda, y los contornos, al abrir Viajes.
 - Las fronteras y los territorios en disputa son los de Natural Earth. Se unen Somalilandia a Somalia y el norte de Chipre a Chipre, que no tienen código propio.
 - Kosovo y Taiwán se pueden marcar, pero no están entre los 195.
@@ -129,6 +141,8 @@ Los viajes no salen del iPhone, salvo en las copias, que no van cifradas, y en l
 ## Código
 - `src/domain/trip.ts`, `tripForm.ts`, `tripDates.ts`, `countries.ts`, `cities.ts`, `travelStats.ts`: datos, formulario, fechas, búsqueda y cifras. Funciones puras.
 - `src/domain/travelFacts.ts`, `travelYears.ts` y `tripPlaces.ts`: datos curiosos, mapa por años y sitios de cada viaje.
+- `src/domain/provinces.ts`, `spain.ts` y `worldMap.ts`: comunidades, provincia de cada ciudad, dibujo de España y del mundo.
+- `src/platform/travelImage.ts`: imagen para compartir.
 - `src/data/trips.ts`, `marks.ts` y `settings.ts`: guardar, editar y borrar. `database.ts`: versión 4. `backup.ts` y `library.ts`: formato 4.
 - `scripts/`: preparación de los datos geográficos.
 - `src/ui/`: pantallas de Viajes y `WorldMap.tsx`, separado del mapa de sitios porque no usa el servicio de mapas.
@@ -143,7 +157,7 @@ Hechos.
 5. Todas las comprobaciones, capturas, publicación y prueba en el iPhone.
 
 ## Pasos de la fase 2
-Hechos los cuatro primeros. Del quinto falta la prueba en el iPhone. No cambian la base de datos ni el formato de las copias: los sitios de un viaje y la casa ya estaban previstos en la versión 4.
+Hechos. No cambian la base de datos ni el formato de las copias: los sitios de un viaje y la casa ya estaban previstos en la versión 4.
 
 1. Línea temporal y ficha del viaje.
 2. Sitios de cada viaje, y viajes en la ficha de cada sitio.
@@ -151,7 +165,15 @@ Hechos los cuatro primeros. Del quinto falta la prueba en el iPhone. No cambian 
 4. Mapa por años.
 5. Todas las comprobaciones, capturas, publicación y prueba en el iPhone.
 
-La fase 3 detallará sus pasos al empezar.
+## Pasos de la fase 3
+Hechos los cinco primeros. Del sexto falta la prueba en el iPhone. Tampoco cambian la base de datos ni el formato de las copias.
+
+1. Licencia del IGN y contornos de las provincias.
+2. España por provincias.
+3. Países a los que se quiere ir.
+4. Foto de portada, valoración y notas.
+5. Globo e imagen para compartir.
+6. Todas las comprobaciones, capturas, publicación y prueba en el iPhone.
 
 ## Pruebas
 | Tipo | Qué comprueba |
@@ -166,14 +188,15 @@ La fase 3 detallará sus pasos al empezar.
 | Actualización | Una base de datos de la versión 3 se abre sin perder nada, en los motores de Safari y Chrome |
 | Sin conexión | Todo menos "Buscar por nombre" |
 | Historia (fase 2) | Cada dato curioso y sus empates; en qué año es nuevo cada país; los sitios añadidos pasan a visitados y los borrados salen de sus viajes, entero o nada; los colores del mapa de cada año |
+| Extras (fase 3) | Cada ciudad española de la lista cae en su provincia; provincias y comunidades contadas; la foto cambiada o de un viaje borrado no se queda guardada; azul que pasa a rojo al viajar; el globo y los toques en él; tamaño y colores del PNG, sin textos de los viajes |
 | Volumen | 1.000 viajes sin retrasos, búsqueda de ciudades fluida y elección entre 1.000 sitios |
 | Accesibilidad y visuales | Todas las pantallas nuevas, en claro y oscuro |
 
-Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra. En la fase 2, las que tocaban un viaje, que ahora abre su ficha, y las cifras del resumen, que tiene una sección más.
+Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra. En la fase 2, las que tocaban un viaje, que ahora abre su ficha, y las cifras del resumen, que tiene una sección más. En la fase 3: una provincia marcada a mano, que antes no contaba, ahora hace visitada a España; editar un viaje cambia también sus notas y su valoración, que antes conservaba porque el formulario no las mostraba; el resumen tiene dos filas más, y los recuentos dicen las provincias.
 
 ## Solo se puede comprobar en el iPhone
 - La fluidez del mapa y del globo, y la memoria que usan.
 - Lo cómodo que es añadir 30 o 40 viajes seguidos.
 
 ## Velocidad
-Con 1.000 viajes, el resumen tarda 0,15 segundos en salir; buscar un viaje, un país o una ciudad, menos de 0,05; pasar al mapa por años, 0,02. Con 1.000 sitios, la lista para elegir los de un viaje se abre en 0,3 segundos.
+Con 1.000 viajes, el resumen tarda 0,15 segundos en salir; buscar un viaje, un país o una ciudad, menos de 0,05; pasar al mapa por años, 0,02. Con 1.000 sitios, la lista para elegir los de un viaje se abre en 0,3 segundos. Con viajes a 1.000 pueblos de España sin provincia, el resumen y el mapa de España tardan 0,2 segundos cada uno.

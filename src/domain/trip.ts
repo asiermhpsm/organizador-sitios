@@ -21,6 +21,8 @@ export interface TripData {
   cities: City[]
   name?: string
   dates?: TripDates
+  rating?: Rating
+  notes?: string
 }
 
 /** Saved trip. Times are milliseconds since 1970. */
@@ -28,12 +30,8 @@ export interface Trip extends TripData {
   id: string
   /** Ids of the places of the app that were visited. Absent without places. */
   placeIds?: string[]
-  /** Id of its photo. Not used yet. */
+  /** Id of its cover photo. Absent without it. */
   photos?: string[]
-  /** Not used yet. */
-  rating?: Rating
-  /** Not used yet. */
-  notes?: string
   createdAt: number
   updatedAt: number
 }
@@ -42,7 +40,7 @@ export interface Trip extends TripData {
 export interface Mark {
   /** Code of the country or the province. */
   id: string
-  /** `wanted` is not used yet. */
+  /** Only a country can be `wanted`. */
   state: 'visited' | 'wanted'
   updatedAt: number
 }

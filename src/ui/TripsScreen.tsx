@@ -1,5 +1,5 @@
 import type { City, Mark, Trip } from '../domain/trip'
-import { CountryList } from './CountryList'
+import { CountryList, type CountryFilter } from './CountryList'
 import { TravelSummary } from './TravelSummary'
 import { TripList } from './TripList'
 
@@ -10,11 +10,11 @@ export interface TripsState {
   part: keyof typeof PARTS
   query: string
   countryQuery: string
-  onlyVisited: boolean
+  countryFilter: CountryFilter
 }
 
 /** The tab as it opens. */
-export const NEW_TRIPS_STATE: TripsState = { part: 'summary', query: '', countryQuery: '', onlyVisited: false }
+export const NEW_TRIPS_STATE: TripsState = { part: 'summary', query: '', countryQuery: '', countryFilter: 'all' }
 
 interface TripsScreenProps {
   trips: Trip[]
@@ -26,11 +26,14 @@ interface TripsScreenProps {
   onOpenCountry: (code: string) => void
   onOpenMap: () => void
   onChooseHome: () => void
+  onOpenSpain: () => void
+  onShare: () => void
 }
 
 /** Trips already made: their summary, the list and the countries. */
 export function TripsScreen(props: TripsScreenProps) {
-  const { trips, marks, home, state, onStateChange, onOpenTrip, onOpenCountry, onOpenMap, onChooseHome } = props
+  const { trips, marks, home, state, onStateChange, onOpenTrip, onOpenCountry } = props
+  const { onOpenMap, onChooseHome, onOpenSpain, onShare } = props
 
   const renderPart = () => {
     if (state.part === 'countries') {
@@ -40,8 +43,8 @@ export function TripsScreen(props: TripsScreenProps) {
           marks={marks}
           query={state.countryQuery}
           onQueryChange={(countryQuery) => { onStateChange({ countryQuery }) }}
-          onlyVisited={state.onlyVisited}
-          onOnlyVisitedChange={(onlyVisited) => { onStateChange({ onlyVisited }) }}
+          filter={state.countryFilter}
+          onFilterChange={(countryFilter) => { onStateChange({ countryFilter }) }}
           onOpen={onOpenCountry}
         />
       )
@@ -54,8 +57,17 @@ export function TripsScreen(props: TripsScreenProps) {
       )
     }
     return state.part === 'summary'
-      ? <TravelSummary trips={trips} marks={marks} home={home} onOpenMap={onOpenMap} onChooseHome={onChooseHome} />
-      : (
+      ? (
+        <TravelSummary
+          trips={trips}
+          marks={marks}
+          home={home}
+          onOpenMap={onOpenMap}
+          onChooseHome={onChooseHome}
+          onOpenSpain={onOpenSpain}
+          onShare={onShare}
+        />
+      ) : (
         <TripList
           trips={trips}
           query={state.query}

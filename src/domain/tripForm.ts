@@ -1,3 +1,4 @@
+import type { Rating } from './place'
 import { withoutEmpty } from './placeForm'
 import { isSameCity, type City, type TripData } from './trip'
 import { isTripDate, type TripDates } from './tripDates'
@@ -18,6 +19,8 @@ export interface TripForm {
   month: string
   year: string
   name: string
+  rating?: Rating
+  notes: string
 }
 
 /** Message for each field that cannot be saved. */
@@ -27,15 +30,20 @@ export type TripFormResult = { data: TripData } | { errors: TripFormErrors }
 
 /** Form of a new trip. */
 export const EMPTY_TRIP_FORM: TripForm = {
-  cities: [], countries: [], dateKind: 'days', start: '', end: '', month: '', year: '', name: '',
+  cities: [], countries: [], dateKind: 'days', start: '', end: '', month: '', year: '', name: '', notes: '',
 }
 
 const FUTURE = 'Solo se guardan viajes ya hechos: esta fecha no ha llegado.'
 
 /** Fills the form with a saved trip. */
-export function toTripForm({ cities, countries, dates, name = '' }: TripData): TripForm {
+export function toTripForm({ cities, countries, dates, name = '', rating, notes = '' }: TripData): TripForm {
   const form = {
-    ...EMPTY_TRIP_FORM, cities, countries: countries.filter((code) => !cities.some(({ country }) => country === code)), name,
+    ...EMPTY_TRIP_FORM,
+    cities,
+    countries: countries.filter((code) => !cities.some(({ country }) => country === code)),
+    name,
+    rating,
+    notes,
   }
   if (!dates) return { ...form, dateKind: 'unknown' }
   const { start, end } = dates
@@ -93,6 +101,8 @@ export function parseTripForm(form: TripForm, today: string): TripFormResult {
       cities: form.cities,
       name: form.name.trim(),
       dates: result.dates,
+      rating: form.rating,
+      notes: form.notes.trim(),
     }),
   }
 }
