@@ -103,7 +103,7 @@ Las cinco fases están aprobadas en el iPhone desde el 2026-12-22.
 
 ### Al terminar cada fase
 - **Mutaciones (Stryker) sobre `src/domain/`**, con `npm run test:mutation` (varios minutos): introduce fallos a propósito y comprueba que alguna prueba los detecta. Mide si las pruebas sirven, no solo si pasan por el código.
-- **Volumen:** buscar y filtrar con 1.000 sitios inventados.
+- **Volumen:** buscar y filtrar con 1.000 sitios inventados. Las pruebas que miden tiempos llevan la etiqueta `@speed` y se ejecutan solas, de una en una, con `npm run test:speed`: a la vez que otras medirían la carga del ordenador, no la app.
 - **Tras publicar:** la web pública responde y sirve la versión recién subida.
 - **Lista manual en el iPhone:** instalación, GPS real, permisos, teclado, compartir archivos y persistencia. Ninguna herramienta de esta lista sustituye al iPhone real: WebKit de Playwright no es Safari de iOS.
 

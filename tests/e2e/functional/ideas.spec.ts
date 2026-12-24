@@ -192,7 +192,7 @@ test('long texts fit the screen', async ({ page }) => {
 test.describe('with 1,000 places and 1,000 ideas', () => {
   test.use({ permissions: ['geolocation'], geolocation: { latitude: 41, longitude: -3.7 } })
 
-  test('searches in both lists without delay', async ({ page }) => {
+  test('searches in both lists without delay', { tag: '@speed' }, async ({ page }) => {
     // Safari for Windows needs half a minute only to save them.
     test.slow()
     const location = (i: number) => ({ lat: 41 - i / 1000, lng: -3.7 })

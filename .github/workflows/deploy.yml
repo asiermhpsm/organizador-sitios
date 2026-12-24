@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [test:functional, test:accessibility, test:offline, test:visual]
+        script: [test:functional, test:accessibility, test:offline, test:speed, test:visual]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

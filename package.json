@@ -46,6 +46,7 @@
     "test:functional": "playwright test --project=functional",
     "test:accessibility": "playwright test --project=accessibility",
     "test:offline": "playwright test --project=offline",
+    "test:speed": "playwright test --project=speed --no-deps",
     "test:visual": "playwright test --project=visual",
     "check": "npm run typecheck && npm run lint && npm run test:unit && npm run build && playwright test",
     "test:mutation": "stryker run"

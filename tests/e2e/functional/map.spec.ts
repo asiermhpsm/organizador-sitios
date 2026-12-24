@@ -233,7 +233,7 @@ test('a long search and a long list of filters do not push the map out of the sc
 test.describe('with 1,000 places', () => {
   test.use({ permissions: ['geolocation'], geolocation: { latitude: 40.45, longitude: -3.7 } })
 
-  test('opens and moves without delay', async ({ page }) => {
+  test('opens and moves without delay', { tag: '@speed' }, async ({ page }) => {
     // Safari for Windows needs 15 seconds only to save the places.
     test.slow()
     await fakeMap(page)
@@ -255,25 +255,30 @@ test.describe('with 1,000 places', () => {
 
     // The longest time that the screen stays frozen while the map comes closer and moves away.
     await map(page).focus()
-    const measuring = page.evaluate(() => new Promise<number>((resolve) => {
-      let longest = 0
-      let previous = performance.now()
-      const end = previous + 2500
-      const measure = () => {
-        const now = performance.now()
-        longest = Math.max(longest, now - previous)
-        previous = now
-        if (now < end) requestAnimationFrame(measure)
-        else resolve(longest)
+    const stops: number[] = []
+    for (let round = 0; round < 3; round++) {
+      const measuring = page.evaluate(() => new Promise<number>((resolve) => {
+        let longest = 0
+        let previous = performance.now()
+        const end = previous + 2500
+        const measure = () => {
+          const now = performance.now()
+          longest = Math.max(longest, now - previous)
+          previous = now
+          if (now < end) requestAnimationFrame(measure)
+          else resolve(longest)
+        }
+        requestAnimationFrame(measure)
+      }))
+      for (const key of ['-', '-', '-', '+', '+', '+']) {
+        await page.keyboard.press(key)
+        await page.waitForTimeout(400)
       }
-      requestAnimationFrame(measure)
-    }))
-    for (const key of ['-', '-', '-', '+', '+']) {
-      await page.keyboard.press(key)
-      await page.waitForTimeout(400)
+      stops.push(await measuring)
     }
-    const frozen = await measuring
-    test.info().annotations.push({ type: 'map time', description: `opens in ${String(Math.round(opening))} ms, longest stop ${String(Math.round(frozen))} ms` })
+    // A stop caused by the places happens in every round. The computer can add others: the first map it draws, for example.
+    const frozen = Math.min(...stops)
+    test.info().annotations.push({ type: 'map time', description: `opens in ${String(Math.round(opening))} ms, longest stop in each round ${stops.map(Math.round).join(', ')} ms` })
 
     expect(opening).toBeLessThan(2000)
     expect(frozen).toBeLessThan(500)

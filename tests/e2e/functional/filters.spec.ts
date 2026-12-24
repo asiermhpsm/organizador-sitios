@@ -67,7 +67,7 @@ test('the filters fit the screen, with their buttons always in sight', async ({ 
   }
 })
 
-test('filters 1,000 places without delay', async ({ page }) => {
+test('filters 1,000 places without delay', { tag: '@speed' }, async ({ page }) => {
   await openWith(page, Array.from({ length: 1000 }, (_, i) => ({
     name: `Sitio ${String(i)}`, visited: i % 10 > 0, price: (i % 4) + 1, tags: [`etiqueta ${String(i % 50)}`],
   })))

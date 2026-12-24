@@ -46,6 +46,8 @@ test.describe('with permission', () => {
     // Google is not contacted: only the address matters.
     await context.route(/google\.com/, (route) => route.fulfill({ body: 'Google Maps' }))
     await openWith(page, PLACES)
+    // Until the location arrives, the list goes by name and another place is the first one.
+    await expect(rows(page).first()).toContainText('Cafetería')
     await rows(page).first().getByRole('button').tap()
 
     for (const [name, path] of [
@@ -101,7 +103,7 @@ test('the header and the search stay in place while the list scrolls', async ({ 
 test.describe('with 1,000 places', () => {
   test.use({ permissions: ['geolocation'], geolocation: { latitude: 40, longitude: -3.7 } })
 
-  test('orders and searches all of them without delay', async ({ page }) => {
+  test('orders and searches all of them without delay', { tag: '@speed' }, async ({ page }) => {
     // Each place is farther than the next one.
     const places = Array.from({ length: 1000 }, (_, i) => ({
       name: `Sitio ${String(i)}`, location: { lat: 41 - i / 1000, lng: -3.7 }, tags: [i % 100 ? 'común' : 'único'],
