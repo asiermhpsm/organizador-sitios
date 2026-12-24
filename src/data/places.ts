@@ -31,11 +31,17 @@ export async function setRating(id: string, rating: Rating | undefined): Promise
   await change(id, { rating })
 }
 
-/** Deletes a place and its photos for good. */
+/** Deletes a place and its photos for good, and removes it from its trips. */
 export async function deletePlace(id: string): Promise<void> {
-  await db.transaction('rw', db.places, db.photos, db.thumbnails, async () => {
+  await db.transaction('rw', db.places, db.trips, db.photos, db.thumbnails, async () => {
     await deletePhotos((await db.places.get(id))?.photos)
     await db.places.delete(id)
+    await db.trips.filter(({ placeIds }) => placeIds?.includes(id) ?? false).modify((trip) => {
+      const others = trip.placeIds?.filter((placeId) => placeId !== id) ?? []
+      if (others.length > 0) trip.placeIds = others
+      else delete trip.placeIds
+      trip.updatedAt = Date.now()
+    })
   })
 }
 

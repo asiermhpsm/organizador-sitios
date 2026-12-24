@@ -1,6 +1,6 @@
 # Plan: viajes
 
-Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 programada; falta probarla en el iPhone. Fases 2 y 3, sin empezar.
+Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 programada; falta probarla en el iPhone. Fase 3, sin empezar.
 
 ## Objetivo
 Registrar los viajes ya hechos (países, ciudades y fechas) y ver resúmenes de dónde ha estado el usuario, en la línea de la aplicación Been.
@@ -24,8 +24,6 @@ Maquetas: https://claude.ai/artifact/XobcCtim6rHD1mi4BJEvCT (privadas, con viaje
 1. **Registro y mapa:** añadir, editar y borrar viajes; marcar países; mapa plano; resumen; ficha de país; lista de viajes; copias de seguridad.
 2. **Historia:** línea temporal, mapa por años, datos curiosos y sitios de Rincones visitados en cada viaje.
 3. **Extras:** España por provincias, países a los que se quiere ir, foto de portada, valoración y notas, imagen para compartir y globo.
-
-En la fase 1 los viajes salen en una lista por fecha; la 2 la convierte en la línea temporal.
 
 ## Comportamiento
 ### Pestaña Viajes
@@ -63,7 +61,6 @@ En la fase 1 los viajes salen en una lista por fecha; la 2 la convierte en la l�
 ## Detalles decididos al programar la fase 1
 Propuestos por el asistente; el usuario puede cambiarlos.
 
-- Tocar un viaje abre directamente su formulario. La ficha del viaje llega con la fase 2.
 - Los territorios que no cuentan entre los 195 van en un último grupo de Países, "Otros territorios", y en una fila propia del resumen. Sí cuentan para los continentes visitados.
 - La ficha de un país sin viajes permite marcarlo y desmarcarlo.
 - Al elegir la ida, la vuelta se rellena con el mismo día si estaba vacía.
@@ -72,6 +69,16 @@ Propuestos por el asistente; el usuario puede cambiarlos.
 - Una ciudad se encuentra por su nombre español o en los idiomas de su país: Florencia y Firenze, Bruselas, Bruxelles y Brussel.
 - La isla Bouvet y las islas menores de Estados Unidos no están: no tienen población.
 - Natural Earth dibuja Crimea dentro de Rusia.
+
+## Detalles decididos al programar la fase 2
+Propuestos por el asistente; el usuario puede cambiarlos.
+
+- **Ficha del viaje:** nombre, países, fechas y sitios. Si el viaje tiene nombre, también sus ciudades. Al guardar un viaje nuevo se vuelve a la lista, como hasta ahora.
+- **Sitios de un viaje:** se marcan en una lista y nada cambia hasta pulsar "Guardar". Los que se añaden pasan a visitados. Al quitar uno del viaje, sigue como visitado. Solo sitios, no ideas.
+- **Mapa por años:** el mapa grande tiene dos vistas, "Todos" y "Por años". Los años van del primer viaje al último, y "Reproducir" los pasa solos, a uno cada 1,2 segundos. Un viaje cuenta en el año en que empezó.
+- Los países sin fecha se nombran si son tres o menos; si son más, solo se cuentan.
+- **Datos curiosos:** el país y el año con más viajes solo salen si tienen al menos dos. Entre los viajes del mismo año, el que solo tiene el año cuenta como el más antiguo, igual que en la lista.
+- **Casa** se elige y se cambia debajo de los datos curiosos. Si es un pueblo que no está en la lista, se busca por internet enviando solo el texto. Va en las copias de seguridad.
 
 ## Datos
 Se diseña entero ahora para cambiar la base de datos una sola vez.
@@ -121,12 +128,13 @@ Los viajes no salen del iPhone, salvo en las copias, que no van cifradas, y en l
 
 ## Código
 - `src/domain/trip.ts`, `tripForm.ts`, `tripDates.ts`, `countries.ts`, `cities.ts`, `travelStats.ts`: datos, formulario, fechas, búsqueda y cifras. Funciones puras.
-- `src/data/trips.ts` y `marks.ts`: guardar, editar y borrar. `database.ts`: versión 4. `backup.ts` y `library.ts`: formato 4.
+- `src/domain/travelFacts.ts`, `travelYears.ts` y `tripPlaces.ts`: datos curiosos, mapa por años y sitios de cada viaje.
+- `src/data/trips.ts`, `marks.ts` y `settings.ts`: guardar, editar y borrar. `database.ts`: versión 4. `backup.ts` y `library.ts`: formato 4.
 - `scripts/`: preparación de los datos geográficos.
 - `src/ui/`: pantallas de Viajes y `WorldMap.tsx`, separado del mapa de sitios porque no usa el servicio de mapas.
 
 ## Pasos de la fase 1
-Hechos los cuatro primeros. Del quinto falta la prueba en el iPhone.
+Hechos.
 
 1. Datos geográficos y sus pruebas.
 2. Base de datos, copias y actualización desde la versión publicada.
@@ -134,7 +142,16 @@ Hechos los cuatro primeros. Del quinto falta la prueba en el iPhone.
 4. Mapa, resumen y ficha de país.
 5. Todas las comprobaciones, capturas, publicación y prueba en el iPhone.
 
-Las fases 2 y 3 detallarán sus pasos al empezar.
+## Pasos de la fase 2
+Hechos los cuatro primeros. Del quinto falta la prueba en el iPhone. No cambian la base de datos ni el formato de las copias: los sitios de un viaje y la casa ya estaban previstos en la versión 4.
+
+1. Línea temporal y ficha del viaje.
+2. Sitios de cada viaje, y viajes en la ficha de cada sitio.
+3. Ciudad de casa y datos curiosos.
+4. Mapa por años.
+5. Todas las comprobaciones, capturas, publicación y prueba en el iPhone.
+
+La fase 3 detallará sus pasos al empezar.
 
 ## Pruebas
 | Tipo | Qué comprueba |
@@ -148,14 +165,15 @@ Las fases 2 y 3 detallarán sus pasos al empezar.
 | Funcionales | Añadir varios viajes seguidos, marcar países, ver el resumen y el mapa, tocar un país, copia en un móvil nuevo |
 | Actualización | Una base de datos de la versión 3 se abre sin perder nada, en los motores de Safari y Chrome |
 | Sin conexión | Todo menos "Buscar por nombre" |
-| Volumen | 1.000 viajes sin retrasos y búsqueda de ciudades fluida |
+| Historia (fase 2) | Cada dato curioso y sus empates; en qué año es nuevo cada país; los sitios añadidos pasan a visitados y los borrados salen de sus viajes, entero o nada; los colores del mapa de cada año |
+| Volumen | 1.000 viajes sin retrasos, búsqueda de ciudades fluida y elección entre 1.000 sitios |
 | Accesibilidad y visuales | Todas las pantallas nuevas, en claro y oscuro |
 
-Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra.
+Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra. En la fase 2, las que tocaban un viaje, que ahora abre su ficha, y las cifras del resumen, que tiene una sección más.
 
 ## Solo se puede comprobar en el iPhone
 - La fluidez del mapa y del globo, y la memoria que usan.
 - Lo cómodo que es añadir 30 o 40 viajes seguidos.
 
 ## Velocidad
-Con 1.000 viajes, el resumen tarda 0,15 segundos en salir; buscar un viaje, un país o una ciudad, menos de 0,05.
+Con 1.000 viajes, el resumen tarda 0,15 segundos en salir; buscar un viaje, un país o una ciudad, menos de 0,05; pasar al mapa por años, 0,02. Con 1.000 sitios, la lista para elegir los de un viaje se abre en 0,3 segundos.

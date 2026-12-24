@@ -17,14 +17,14 @@ interface TripListProps {
   onOpen: (trip: Trip) => void
 }
 
-/** Every trip, from the latest to the oldest. */
+/** Every trip in a line of time, from the latest to the oldest. */
 export function TripList({ trips, query, onQueryChange, onOpen }: TripListProps) {
   const years = groupByYear(sortTrips(searchTrips(trips, query)))
   return (
     <>
       <SearchBox label="Buscar en tus viajes" value={query} onChange={onQueryChange} />
       {years.length === 0 && <p className="empty">Ningún viaje coincide con la búsqueda.</p>}
-      <div className="place-list">
+      <div className="place-list timeline">
         {years.map(({ year = 'Sin fecha', trips: sameYear }) => (
           <section key={year}>
             <h2>{year}</h2>

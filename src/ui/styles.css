@@ -11,6 +11,7 @@
   --fill: #eeeef0;
   --segment: #ffffff;
   --visited: #b3202c;
+  --before: #e6a4a9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +27,7 @@
     --fill: #242427;
     --segment: #55555c;
     --visited: #d13a47;
+    --before: #7c2a33;
   }
 }
 
@@ -1073,8 +1075,57 @@ dd {
 
 /* Trips */
 
-.trips-screen > .segments {
+.trips-screen > .segments,
+.map-screen > .segments {
   margin: 8px 20px 4px;
+}
+
+.map-screen > .segments {
+  margin: 0 20px 8px;
+}
+
+/* A line with the years on its left and a point for each trip. */
+.timeline section {
+  display: flex;
+  gap: 14px;
+}
+
+.place-list.timeline h2 {
+  flex: none;
+  width: 46px;
+  padding: 10px 0 0;
+  font-size: 17px;
+}
+
+.timeline ul {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 6px 18px;
+  border-left: 2px solid var(--line);
+}
+
+.timeline li {
+  position: relative;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: -24px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--visited);
+}
+
+.place-list.timeline button {
+  min-height: 58px;
+}
+
+.timeline .row {
+  align-items: flex-start;
+  border-bottom: 0;
 }
 
 .list-screen > .travel-summary {
@@ -1154,6 +1205,93 @@ dd {
   background: var(--visited);
 }
 
+.legend.before::before {
+  background: var(--before);
+}
+
+.legend.none::before {
+  display: none;
+}
+
+.map-screen > .map-years {
+  max-height: 50%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bar);
+}
+
+.map-years .legend {
+  align-items: baseline;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.map-years .legend::before {
+  flex: none;
+}
+
+.map-years .legend:not(.before) {
+  color: var(--text);
+}
+
+.year-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.year-title strong {
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.year-title span,
+.year-controls span {
+  color: var(--muted);
+}
+
+.year-controls {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.year-controls button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  background: var(--button);
+  color: #ffffff;
+}
+
+/* The map does not change its size while the years pass, unless there are many new countries. */
+.map-years:has(.year-controls) {
+  min-height: 224px;
+}
+
+/* The control of the phone, not a box to write. */
+.year-controls input[type='range'] {
+  -webkit-appearance: auto;
+  appearance: auto;
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  accent-color: var(--button);
+}
+
 .big-figure {
   font-size: 44px;
   line-height: 1.05;
@@ -1163,6 +1301,10 @@ dd {
 
 .travel-summary .subtitle {
   margin: 4px 0 14px;
+}
+
+.travel-summary h2 + dl {
+  margin-top: 8px;
 }
 
 .continents {
@@ -1223,7 +1365,8 @@ dd {
   min-height: 52px;
 }
 
-.mark span {
+.mark > span:first-child {
+  flex: none;
   width: 28px;
   height: 28px;
   display: flex;
@@ -1233,7 +1376,7 @@ dd {
   border-radius: 50%;
 }
 
-.mark[aria-pressed='true'] span {
+.mark[aria-pressed='true'] > span:first-child {
   border: 0;
   background: var(--button);
 }

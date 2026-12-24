@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { FULL_PLACE } from '../../tests/fixtures/places'
+import { sampleTrip } from '../../tests/fixtures/trips'
 import { db } from './database'
 import { addPlace, deletePlace, setRating, setVisited, updatePlace } from './places'
 
@@ -62,6 +63,35 @@ test('deletes only the given place', async () => {
   await deletePlace(id)
 
   expect((await db.places.toArray()).map((place) => place.id)).toEqual([other])
+})
+
+test('a deleted place disappears from its trips, and the others stay as they were', async () => {
+  const [id, other] = [await addPlace(MINIMAL), await addPlace(MINIMAL)]
+  const untouched = [sampleTrip({ id: 'c', placeIds: [other] }), sampleTrip({ id: 'd' })]
+  await db.trips.bulkAdd([
+    sampleTrip({ id: 'a', placeIds: [other, id] }), sampleTrip({ id: 'b', placeIds: [id] }), ...untouched,
+  ])
+  vi.setSystemTime(2000)
+
+  await deletePlace(id)
+
+  const [first, second, ...rest] = await db.trips.toArray()
+  expect(first).toMatchObject({ placeIds: [other], updatedAt: 2000 })
+  expect(second).not.toHaveProperty('placeIds')
+  expect(rest).toStrictEqual(untouched)
+})
+
+test('if the trips cannot be changed, the place is not deleted', async () => {
+  const id = await addPlace(MINIMAL)
+  await db.trips.add(sampleTrip({ placeIds: [id] }))
+  const fail = () => { throw new Error('Disk full') }
+  db.trips.hook('updating', fail)
+
+  await expect(deletePlace(id)).rejects.toThrow('Disk full')
+  db.trips.hook('updating').unsubscribe(fail)
+
+  expect(await db.places.count()).toBe(1)
+  expect(await db.trips.toArray()).toMatchObject([{ placeIds: [id] }])
 })
 
 test.each([

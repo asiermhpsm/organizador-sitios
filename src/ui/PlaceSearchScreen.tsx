@@ -8,8 +8,8 @@ import { findPlaces, type SearchResult } from '../platform/geocoder'
 interface PlaceSearchScreenProps {
   /** Text to start with. */
   initialText: string
-  /** What it is for. A trip only looks for towns, and the others can be saved without a location. */
-  saving: 'el sitio' | 'la idea' | 'el viaje'
+  /** What it is for. The last two only look for towns, and the others can be saved without a location. */
+  saving: 'el sitio' | 'la idea' | 'el viaje' | 'tu ciudad'
   /** Where the user is, if known. */
   position?: Coordinates
   onChoose: (place: FoundPlace) => void
@@ -25,8 +25,8 @@ export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
   const latest = useRef(0)
   const box = useRef<HTMLInputElement>(null)
   const id = useId()
-  const onlyTowns = saving === 'el viaje'
-  // A trip needs to know the country of its towns.
+  const onlyTowns = saving === 'el viaje' || saving === 'tu ciudad'
+  // Trips need to know the country of their towns.
   const places = (result && 'places' in result ? result.places : [])
     .filter(({ country }) => !onlyTowns || findCountry(country ?? ''))
 
@@ -54,6 +54,10 @@ export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
   const describe = () => {
     if (searching) return 'Buscando...'
     if (!result) return ''
+    if (saving === 'tu ciudad' && 'problem' in result) {
+      return `${result.problem === 'offline' ? 'Para buscar hace falta conexión' : 'El buscador no responde'}. `
+        + 'Inténtalo más tarde o elige una ciudad cercana de la lista.'
+    }
     if (onlyTowns && 'problem' in result) {
       return result.problem === 'offline'
         ? 'Para buscar hace falta conexión. Puedes añadir solo el país y completar el viaje más tarde.'

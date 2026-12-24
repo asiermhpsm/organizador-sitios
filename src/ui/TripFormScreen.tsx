@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { addTrip, deleteTrip, updateTrip } from '../data/trips'
-import type { Destination, ListedCity } from '../domain/cities'
+import type { Destination } from '../domain/cities'
 import { countryName } from '../domain/countries'
 import { toDay } from '../domain/dates'
 import type { FoundPlace } from '../domain/geocoding'
@@ -8,13 +8,13 @@ import { tripTitle, type Trip } from '../domain/trip'
 import {
   addCity, addCountry, EMPTY_TRIP_FORM, parseTripForm, toTripForm, type DateKind, type TripForm, type TripFormErrors,
 } from '../domain/tripForm'
-import { loadCities } from '../platform/cityList'
 import { Choices } from './Choices'
 import { DestinationScreen } from './DestinationScreen'
 import { Icon, ICONS } from './Icon'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
+import { useCities } from './useCities'
 
 const DATE_KINDS: { value: DateKind; label: string }[] = [
   { value: 'days', label: 'Días' },
@@ -36,7 +36,8 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
   const [form, setForm] = useState<TripForm>(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM))
   const [errors, setErrors] = useState<TripFormErrors>({})
   const [expanded, setExpanded] = useState(trip?.name !== undefined)
-  const [cities, setCities] = useState<ListedCity[] | 'error'>()
+  // Read as soon as the form opens, so that it is ready when the user searches.
+  const cities = useCities()
   // What is open over the form. A town starts with the text that was not found.
   const [search, setSearch] = useState<{ town?: string }>()
   const [message, setMessage] = useState('')
@@ -44,11 +45,6 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
   const fields = useRef<HTMLElement>(null)
   const today = toDay(new Date())
   const isEmpty = form.cities.length + form.countries.length === 0
-
-  // Read as soon as the form opens, so that it is ready when the user searches.
-  useEffect(() => {
-    loadCities().then(setCities, () => { setCities('error') })
-  }, [])
 
   // Takes the user to the first wrong field.
   useEffect(() => {

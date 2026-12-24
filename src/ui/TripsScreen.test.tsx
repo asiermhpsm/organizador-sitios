@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fakeDarkMode } from '../../tests/fixtures/darkMode'
 import { fakeGeolocation } from '../../tests/fixtures/geolocation'
 import { maps, resetMaps } from '../../tests/fixtures/maplibre'
+import { samplePlace } from '../../tests/fixtures/places'
 import { FLORENCE, ROME, sampleTrip, TOKYO } from '../../tests/fixtures/trips'
 import { db } from '../data/database'
 import { parseCities } from '../domain/cities'
@@ -285,6 +286,7 @@ test('edits a trip starting from its data', async () => {
   await openTrips([{ ...JAPAN, id: 'a', notes: 'Volver' }], [], 'Viajes')
 
   await press(/^Luna de miel/)
+  await press('Editar')
   expect(await heading('Editar viaje')).toBeInTheDocument()
   expect(field('Nombre del viaje')).toHaveValue('Luna de miel')
   expect(field('Año del viaje')).toHaveValue('2018')
@@ -293,7 +295,9 @@ test('edits a trip starting from its data', async () => {
   await choose('roma')
   await press('Guardar')
 
-  await waitFor(() => { expect(rows()).toEqual(['Tokio y RomaJapón e Italia']) })
+  expect(await heading('Tokio y Roma')).toBeInTheDocument()
+  await press('Viajes')
+  expect(rows()).toEqual(['Tokio y RomaJapón e Italia'])
   const saved = await db.trips.get('a')
   expect(saved).toMatchObject({ countries: ['JP', 'IT'], notes: 'Volver', dates: JAPAN.dates })
   expect(saved).not.toHaveProperty('name')
@@ -302,9 +306,12 @@ test('edits a trip starting from its data', async () => {
 test('cancelling changes nothing', async () => {
   await openTrips([ITALY], [], 'Viajes')
   await press(/^Roma y Florencia/)
+  await press('Editar')
   await press('Quitar Roma, Italia')
   await press('Cancelar')
 
+  expect(await heading('Roma y Florencia')).toBeInTheDocument()
+  await press('Viajes')
   expect(rows()).toEqual(['Roma y FlorenciaItalia · 5 al 10 oct · 6 días'])
 })
 
@@ -312,6 +319,7 @@ test('deletes a trip only if the user confirms it', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
   await openTrips([ITALY, JAPAN], [], 'Viajes')
   await press(/^Luna de miel/)
+  await press('Editar')
 
   await press('Borrar viaje')
   expect(confirm).toHaveBeenCalledWith('¿Borrar «Luna de miel»? No se puede deshacer.')
@@ -343,6 +351,8 @@ test('the summary has the figures of the trips and the marked countries', async 
   expect(definitions()).toEqual([
     ['Continentes', '3'], ['Otros territorios', '1'], ['Ciudades', '3'], ['Viajes', '3'],
     ['Días fuera, en 2 viajes con fechas exactas', '12'],
+    ['País con más viajes', 'Italia, 2'], ['Año con más viajes', '2025, 2'], ['Ciudad más al norte', 'Florencia'],
+    ['Primer viaje apuntado', 'Luna de miel, 2018'],
   ])
   expect(rows()).toEqual([
     'Europa2 de 45', 'Asia1 de 46', 'América del Norte0 de 23', 'América del Sur0 de 12', 'África0 de 54', 'Oceanía0 de 15',
@@ -356,6 +366,7 @@ test('the summary only has what there is', async () => {
   expect(screen.getByText('0 países')).toBeInTheDocument()
   expect(definitions().map(([label]) => label)).toEqual(['Continentes', 'Otros territorios', 'Ciudades', 'Viajes'])
   expect(rows().at(-1)).toBe('AntártidaVisitada')
+  expect(titles()).toEqual(['Continentes'])
 })
 
 test('the map paints the visited countries, and follows the colours of the phone', async () => {
@@ -486,8 +497,10 @@ test('the page of a country has its trips, its cities and when it was visited', 
   expect(options).toMatchObject({ interactive: false, renderWorldCopies: true })
 
   await press(/^Roma2018/)
-  expect(await heading('Editar viaje')).toBeInTheDocument()
+  expect(await heading('Roma')).toBeInTheDocument()
+  await press('Editar')
   await press('Cancelar')
+  await press('País')
   expect(await heading('Italia')).toBeInTheDocument()
 })
 
@@ -511,4 +524,295 @@ test('the trips stay where the user left them after visiting other tabs', async 
   await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Viajes' }))
 
   expect(rows()).toHaveLength(1)
+})
+
+test('the page of a trip says when it was and, if it has a name, its cities', async () => {
+  await openTrips([{ ...ITALY, name: 'Puente' }, UNDATED, ITALY], [], 'Viajes')
+
+  await press(/^Puente/)
+  expect(await heading('Puente')).toBeInTheDocument()
+  expect(screen.getByText('Italia · 5 al 10 de octubre de 2025 · 6 días')).toBeInTheDocument()
+  expect(definitions()).toEqual([['Ciudades', 'Roma y Florencia']])
+  await press('Viajes')
+
+  await press('Francia')
+  expect(await heading('Francia')).toBeInTheDocument()
+  expect(screen.getByText('Sin fecha')).toBeInTheDocument()
+  await press('Viajes')
+
+  await press(/^Roma y Florencia/)
+  expect(await heading('Roma y Florencia')).toBeInTheDocument()
+  expect(definitions()).toEqual([])
+})
+
+const TRATTORIA = samplePlace({ id: 'trattoria', name: 'Trattoria', categoryId: 'restaurant', location: { lat: 41.9, lng: 12.48 } })
+const VIEWPOINT = samplePlace({ id: 'viewpoint', name: 'Mirador', categoryId: 'nature', visited: true, location: { lat: 43.78, lng: 11.25 } })
+const CAFE = samplePlace({ id: 'cafe', name: 'Café Alfil', categoryId: 'cafe' })
+
+test('the places of a trip are chosen from the nearest, and those added become visited', async () => {
+  await db.places.bulkAdd([CAFE, TRATTORIA, VIEWPOINT])
+  await openTrips([{ ...ITALY, id: 'a' }], [], 'Viajes')
+  await press(/^Roma y Florencia/)
+  expect(rows()).toEqual([])
+
+  await press('Añadir sitios')
+  expect(await heading('Sitios del viaje')).toBeInTheDocument()
+  // Something is being chosen: updating the app would lose it.
+  expect(screen.queryByRole('button', { name: 'Actualizar' })).not.toBeInTheDocument()
+  expect(rows()).toEqual(['MiradorNaturaleza · a 0 m de Florencia', 'TrattoriaRestaurante · a 1,1 km de Roma', 'Café AlfilCafé'])
+  expect(screen.getByText('Los que añadas se marcarán como visitados.')).toBeInTheDocument()
+  await userEvent.type(field('Buscar en tus sitios'), 'restaurante')
+  expect(rows()).toHaveLength(1)
+  await press(/^Trattoria/)
+  expect(button(/^Trattoria/)).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.type(field('Buscar en tus sitios'), 'x')
+  expect(screen.getByText('Ningún sitio coincide con la búsqueda.')).toBeInTheDocument()
+  await userEvent.clear(field('Buscar en tus sitios'))
+  await press(/^Mirador/)
+  await press(/^Café Alfil/)
+  await press(/^Café Alfil/)
+  expect(button(/^Café Alfil/)).toHaveAttribute('aria-pressed', 'false')
+  await press('Guardar')
+
+  expect(await heading('Roma y Florencia')).toBeInTheDocument()
+  await waitFor(() => { expect(rows()).toEqual(['TrattoriaRestauranteVisitado', 'MiradorNaturalezaVisitado']) })
+  expect(await db.places.get('cafe')).toMatchObject({ visited: false })
+
+  await press('Añadir o quitar sitios')
+  await press(/^Trattoria/)
+  await press('Cancelar')
+  expect(rows()).toHaveLength(2)
+  await press('Añadir o quitar sitios')
+  await press(/^Trattoria/)
+  await press('Guardar')
+  await waitFor(() => { expect(rows()).toEqual(['MiradorNaturalezaVisitado']) })
+  expect(await db.places.get('trattoria')).toMatchObject({ visited: true })
+})
+
+test('if the places of a trip cannot be saved, the choice is not lost', async () => {
+  await db.places.add(CAFE)
+  await openTrips([ITALY], [], 'Viajes')
+  await press(/^Roma y Florencia/)
+  await press('Añadir sitios')
+  await press(/^Café Alfil/)
+  vi.spyOn(db.trips, 'update').mockRejectedValueOnce(new Error('Disk full'))
+
+  await press('Guardar')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido guardar. Inténtalo de nuevo.')
+  expect(button(/^Café Alfil/)).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('without saved places there is nothing to choose', async () => {
+  await openTrips([ITALY], [], 'Viajes')
+  await press(/^Roma y Florencia/)
+  await press('Añadir sitios')
+
+  expect(screen.getByText('Todavía no hay sitios guardados.')).toBeInTheDocument()
+})
+
+test('a trip opens its places and a place its trips, and each one goes back to where it was opened', async () => {
+  await db.places.bulkAdd([TRATTORIA, CAFE])
+  const older = { ...JAPAN, id: 'b', placeIds: ['trattoria'] }
+  await openTrips([older, { ...ITALY, id: 'a', placeIds: ['trattoria', 'cafe'] }, { countries: ['PT'], id: 'c', placeIds: ['trattoria'] }], [], 'Viajes')
+  await press(/^Roma y Florencia/)
+
+  await press(/^Trattoria/)
+  expect(await heading('Trattoria')).toBeInTheDocument()
+  expect(titles()).toContain('Viajes en los que lo visitaste')
+  expect(rows()).toEqual(['Roma y Florencia5 al 10 de octubre de 2025 · 6 días', 'Luna de miel2018', 'PortugalSin fecha'])
+  await press('Editar')
+  await press('Cancelar')
+  await press('Editar')
+  await press('Guardar')
+  expect(await heading('Trattoria')).toBeInTheDocument()
+  await press(/^Luna de miel/)
+  expect(await heading('Luna de miel')).toBeInTheDocument()
+  await press('Sitio')
+  expect(await heading('Trattoria')).toBeInTheDocument()
+  await press('Viaje')
+  expect(await heading('Roma y Florencia')).toBeInTheDocument()
+
+  // Deleting a place also comes back to the trip, which no longer has it.
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await press(/^Café Alfil/)
+  await press('Editar')
+  await press('Borrar sitio')
+  expect(await heading('Roma y Florencia')).toBeInTheDocument()
+  await waitFor(() => { expect(rows()).toHaveLength(1) })
+  await press('Viajes')
+  expect(rows()).toHaveLength(3)
+})
+
+test('a place opened from its list says its trips, and goes back to the list', async () => {
+  await db.places.add(TRATTORIA)
+  await openTrips([{ ...ITALY, placeIds: ['trattoria'] }])
+  await press('Sitios')
+  await press(/^Trattoria/)
+
+  await press(/^Roma y Florencia/)
+  await press('Sitio')
+  await press('Sitios')
+  expect(await heading('Sitios')).toBeInTheDocument()
+})
+
+test('choosing where the user lives tells what is the farthest from there', async () => {
+  await openTrips([ITALY, JAPAN])
+  expect(definitions().map(([label]) => label)).not.toContain('Lo más lejos de casa')
+
+  await press('Elegir mi ciudad para saber lo más lejos de casa')
+  expect(await heading('Tu ciudad')).toBeInTheDocument()
+  await userEvent.type(field('Ciudad'), 'japon')
+  // Only cities, not countries.
+  expect(await screen.findByText('No está en la lista.')).toBeInTheDocument()
+  await userEvent.clear(field('Ciudad'))
+  await userEvent.type(field('Ciudad'), 'granada')
+  await press(/^Granada/)
+
+  expect(await heading('Viajes')).toBeInTheDocument()
+  await waitFor(() => { expect(definitions()).toContainEqual(['Lo más lejos de casa', 'Tokio, 11.071 km']) })
+  expect(await db.settings.toArray()).toMatchObject([{ id: 'home', city: { name: 'Granada', country: 'ES' } }])
+
+  await press('Cambiar mi ciudad (Granada)')
+  await press('Cancelar')
+  expect(button('Cambiar mi ciudad (Granada)')).toBeInTheDocument()
+})
+
+test('the user can live in a town that is not in the list', async () => {
+  vi.mocked(findPlaces).mockResolvedValueOnce({ problem: 'offline' }).mockResolvedValueOnce({ problem: 'unavailable' })
+    .mockResolvedValueOnce({ places: [TOWN] })
+  await openTrips([ITALY])
+  await press('Elegir mi ciudad para saber lo más lejos de casa')
+  await userEvent.type(field('Ciudad'), 'Aldea')
+  await press('No está: buscar un pueblo por internet')
+  await press('Buscar')
+  const advice = 'Inténtalo más tarde o elige una ciudad cercana de la lista.'
+  expect(await screen.findByText(`Para buscar hace falta conexión. ${advice}`)).toBeInTheDocument()
+  await press('Buscar')
+  expect(await screen.findByText(`El buscador no responde. ${advice}`)).toBeInTheDocument()
+  await press('Cancelar')
+  expect(await heading('Tu ciudad')).toBeInTheDocument()
+
+  await userEvent.type(field('Ciudad'), 'Aldea')
+  await press('No está: buscar un pueblo por internet')
+  await press('Buscar')
+  await userEvent.click(await screen.findByRole('button', { name: /^Aldea Inventada/ }))
+
+  expect(await screen.findByRole('button', { name: 'Cambiar mi ciudad (Aldea Inventada)' })).toBeInTheDocument()
+  expect((await db.settings.get('home'))?.city).toEqual({ name: 'Aldea Inventada', country: 'IT', location: { lat: 42, lng: 13 } })
+})
+
+test('explains that the home could not be chosen', async () => {
+  vi.mocked(loadCities).mockRejectedValueOnce(new Error('Load failed'))
+  await openTrips([ITALY])
+  await press('Elegir mi ciudad para saber lo más lejos de casa')
+  expect(await screen.findByText('No se ha podido abrir la lista de ciudades. Inténtalo más tarde.')).toBeInTheDocument()
+  await press('Cancelar')
+
+  await press('Elegir mi ciudad para saber lo más lejos de casa')
+  await userEvent.type(field('Ciudad'), 'granada')
+  vi.spyOn(db.settings, 'put').mockRejectedValueOnce(new Error('Disk full'))
+  await userEvent.click(await screen.findByRole('button', { name: /^Granada/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido guardar. Inténtalo de nuevo.')
+})
+
+const HISTORY = [JAPAN, { countries: ['FR', 'GL'], dates: { start: '2020', end: '2020' } }, ITALY, { countries: ['MX'] }]
+/** Colours of the last map: the new countries and those of before. */
+const colours = async () => {
+  const [, isNew, red, isOld, lighter] = (await lastMap()).paint.countries['fill-color'] as [string, unknown[], string, unknown[], string]
+  const codesIn = (condition: unknown[]) => (condition[2] as [string, string[]])[1]
+  return { added: codesIn(isNew), before: codesIn(isOld), red, lighter }
+}
+
+/** Opens the large map by years. */
+async function openYears(trips: Partial<Trip>[] = HISTORY) {
+  await openTrips(trips)
+  await press('Ampliar')
+  await press('Por años')
+}
+
+test('the map by years tells the new countries of each one from those of before', async () => {
+  await openTrips(HISTORY)
+  await press('Ampliar')
+  expect(button('Todos')).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+
+  await press('Por años')
+  expect(button('Por años')).toHaveAttribute('aria-pressed', 'true')
+  expect(field('Año')).toHaveValue('2025')
+  expect(screen.getByText('3 países y 1 territorio hasta entonces')).toBeInTheDocument()
+  expect(screen.getByText('Nuevo: Italia')).toBeInTheDocument()
+  expect(screen.getByText('Visitados antes: 3')).toBeInTheDocument()
+  expect(screen.getByText('México no sale porque no tiene fecha.')).toBeInTheDocument()
+  await waitFor(async () => {
+    expect(await colours()).toEqual({ added: ['IT'], before: ['JP', 'FR', 'GL'], red: '#b3202c', lighter: '#e6a4a9' })
+  })
+
+  fireEvent.change(field('Año'), { target: { value: '2020' } })
+  expect(screen.getByText('Nuevos: Francia y Groenlandia')).toBeInTheDocument()
+  expect(await colours()).toMatchObject({ added: ['FR', 'GL'], before: ['JP'] })
+  fireEvent.change(field('Año'), { target: { value: '2019' } })
+  expect(screen.getByText('Ningún país nuevo')).toBeInTheDocument()
+  fireEvent.change(field('Año'), { target: { value: '2018' } })
+  expect(screen.getByText('1 país hasta entonces')).toBeInTheDocument()
+  expect(screen.queryByText(/^Visitados antes/)).not.toBeInTheDocument()
+
+  await press('Todos')
+  expect(await colours()).toMatchObject({ added: ['JP', 'FR', 'GL', 'IT', 'MX'], before: [] })
+  expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+})
+
+test('a country opens from the map by years, which stays in the same year', async () => {
+  await openYears()
+  fireEvent.change(field('Año'), { target: { value: '2020' } })
+
+  const map = await lastMap()
+  act(() => { map.pressCountry('FR') })
+  expect(await heading('Francia')).toBeInTheDocument()
+  await press('Mapa')
+
+  expect(field('Año')).toHaveValue('2020')
+})
+
+test('the years pass on their own until the last one, and can be stopped', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-12-24T12:00:00'), shouldAdvanceTime: true })
+  await openYears([JAPAN, { countries: ['FR'], dates: { start: '2020', end: '2020' } }])
+  const year = () => (field('Año') as HTMLInputElement).value
+  const pass = async (milliseconds: number) => { await act(() => vi.advanceTimersByTimeAsync(milliseconds)) }
+  expect(year()).toBe('2020')
+
+  // At the end, it starts again.
+  fireEvent.click(button('Reproducir'))
+  expect(year()).toBe('2018')
+  await pass(1300)
+  expect(year()).toBe('2019')
+  fireEvent.click(button('Pausar'))
+  await pass(3000)
+  expect(year()).toBe('2019')
+
+  fireEvent.click(button('Reproducir'))
+  await pass(1300)
+  expect(year()).toBe('2020')
+  expect(button('Reproducir')).toBeInTheDocument()
+  await pass(3000)
+  expect(year()).toBe('2020')
+
+  // Moving it by hand also stops it.
+  fireEvent.click(button('Reproducir'))
+  fireEvent.change(field('Año'), { target: { value: '2019' } })
+  await pass(3000)
+  expect(year()).toBe('2019')
+})
+
+test('there are no years without dates, and nothing to move with only one', async () => {
+  await openTrips([UNDATED])
+  await press('Ampliar')
+  expect(await heading('Mapa de viajes')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Por años' })).not.toBeInTheDocument()
+
+  await act(async () => { await db.trips.add(sampleTrip(ITALY)) })
+  await userEvent.click(await screen.findByRole('button', { name: 'Por años' }))
+  expect(screen.getByText('2025')).toBeInTheDocument()
+  expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Reproducir' })).not.toBeInTheDocument()
 })

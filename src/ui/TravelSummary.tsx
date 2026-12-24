@@ -1,19 +1,24 @@
 import { countCountries, countTrips } from '../domain/describe'
+import { travelFacts } from '../domain/travelFacts'
 import { summarizeTravels, visitedCountries } from '../domain/travelStats'
-import type { Mark, Trip } from '../domain/trip'
+import type { City, Mark, Trip } from '../domain/trip'
 import { Icon, ICONS } from './Icon'
 import { WorldMapBox } from './WorldMapBox'
 
 interface TravelSummaryProps {
   trips: Trip[]
   marks: Mark[]
+  /** City where the user lives, if known. */
+  home?: City
   onOpenMap: () => void
+  onChooseHome: () => void
 }
 
 /** Map and figures of where the user has been. */
-export function TravelSummary({ trips, marks, onOpenMap }: TravelSummaryProps) {
+export function TravelSummary({ trips, marks, home, onOpenMap, onChooseHome }: TravelSummaryProps) {
   const visited = [...visitedCountries(trips, marks)]
   const stats = summarizeTravels(trips, marks)
+  const facts = travelFacts(trips, home)
   const figures = [
     { label: 'Continentes', value: stats.continentCount },
     ...(stats.territories > 0 ? [{ label: 'Otros territorios', value: stats.territories }] : []),
@@ -64,6 +69,24 @@ export function TravelSummary({ trips, marks, onOpenMap }: TravelSummaryProps) {
           ))}
         </ul>
       </section>
+      {facts.length > 0 && (
+        <section>
+          <h2>Datos curiosos</h2>
+          <dl>
+            {facts.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {stats.cities > 0 && (
+            <button type="button" className="link" onClick={onChooseHome}>
+              {home ? `Cambiar mi ciudad (${home.name})` : 'Elegir mi ciudad para saber lo más lejos de casa'}
+            </button>
+          )}
+        </section>
+      )}
     </div>
   )
 }

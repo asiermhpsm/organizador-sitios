@@ -45,13 +45,14 @@ const COUNTRY_KEYS = COUNTRIES.map((country) => ({ country, keys: [toKey(country
 /**
  * Looks for countries and cities by the beginning of their words. First those with exactly that name, and then
  * those that start with it. Among them, the countries and the most populated cities go first.
+ * @param countries The countries to look for. None to find only cities.
  */
-export function searchDestinations(cities: ListedCity[], text: string): Destination[] {
+export function searchDestinations(cities: ListedCity[], text: string, countries = COUNTRY_KEYS): Destination[] {
   const query = toKey(text)
   if (!query) return []
   const words = query.split(' ')
   const found: Destination[][] = [[], [], []]
-  for (const { country, keys } of COUNTRY_KEYS) {
+  for (const { country, keys } of countries) {
     const place = rank(keys, query, words)
     if (place !== undefined) found[place].push({ country })
   }

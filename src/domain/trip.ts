@@ -26,7 +26,7 @@ export interface TripData {
 /** Saved trip. Times are milliseconds since 1970. */
 export interface Trip extends TripData {
   id: string
-  /** Places of the app that were visited. Not used yet. */
+  /** Ids of the places of the app that were visited. Absent without places. */
   placeIds?: string[]
   /** Id of its photo. Not used yet. */
   photos?: string[]

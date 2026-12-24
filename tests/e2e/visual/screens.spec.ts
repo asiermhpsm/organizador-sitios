@@ -90,6 +90,17 @@ async function openTrips(page: Page, part: string): Promise<void> {
   await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: part }).tap()
 }
 
+/** Opens a trip with a name and chooses two places for it. */
+async function openTripWithPlaces(page: Page): Promise<void> {
+  await openTrips(page, 'Viajes')
+  await page.getByText('Cerezos').tap()
+  await button(page, 'Añadir sitios').tap()
+  await page.getByRole('listitem').nth(0).getByRole('button').tap()
+  await page.getByRole('listitem').nth(1).getByRole('button').tap()
+  await button(page, 'Guardar').tap()
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+}
+
 /** Waits until the map of the countries is painted. */
 async function waitForWorld(page: Page): Promise<void> {
   await expect.poll(() => isWorldDrawn(page)).toBe(true)
@@ -239,7 +250,37 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openTrips(page, 'Resumen')
     await waitForWorld(page)
   },
+  'travel-facts': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Elegir mi ciudad para saber lo más lejos de casa').tap()
+    await page.getByLabel('Ciudad').fill('madrid')
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await button(page, 'Cambiar mi ciudad (Madrid)').scrollIntoViewIfNeeded()
+  },
+  'home-search': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Elegir mi ciudad para saber lo más lejos de casa').tap()
+    await page.getByLabel('Ciudad').fill('gran')
+    await expect(page.getByRole('listitem').first()).toBeVisible()
+  },
   trips: async (page) => { await openTrips(page, 'Viajes') },
+  trip: async (page) => {
+    await openTrips(page, 'Viajes')
+    await page.getByText('Roma y Florencia').tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roma y Florencia')
+  },
+  'trip-with-places': async (page) => {
+    await openTripWithPlaces(page)
+  },
+  'trip-places': async (page) => {
+    await openTripWithPlaces(page)
+    await button(page, 'Añadir o quitar sitios').tap()
+  },
+  'place-with-trips': async (page) => {
+    await openTripWithPlaces(page)
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await page.getByText('Viajes en los que lo visitaste').scrollIntoViewIfNeeded()
+  },
   countries: async (page) => { await openTrips(page, 'Países') },
   country: async (page) => {
     await openTrips(page, 'Países')
@@ -257,6 +298,12 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ampliar').tap()
     // Otherwise it would be the map of the summary.
     await expect(page.getByText('Toca un país')).toBeVisible()
+    await waitForWorld(page)
+  },
+  'world-map-by-years': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Ampliar').tap()
+    await button(page, 'Por años').tap()
     await waitForWorld(page)
   },
   'trip-form': async (page) => {

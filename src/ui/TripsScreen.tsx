@@ -1,4 +1,4 @@
-import type { Mark, Trip } from '../domain/trip'
+import type { City, Mark, Trip } from '../domain/trip'
 import { CountryList } from './CountryList'
 import { TravelSummary } from './TravelSummary'
 import { TripList } from './TripList'
@@ -19,16 +19,18 @@ export const NEW_TRIPS_STATE: TripsState = { part: 'summary', query: '', country
 interface TripsScreenProps {
   trips: Trip[]
   marks: Mark[]
+  home?: City
   state: TripsState
   onStateChange: (change: Partial<TripsState>) => void
   onOpenTrip: (id: string) => void
   onOpenCountry: (code: string) => void
   onOpenMap: () => void
+  onChooseHome: () => void
 }
 
 /** Trips already made: their summary, the list and the countries. */
 export function TripsScreen(props: TripsScreenProps) {
-  const { trips, marks, state, onStateChange, onOpenTrip, onOpenCountry, onOpenMap } = props
+  const { trips, marks, home, state, onStateChange, onOpenTrip, onOpenCountry, onOpenMap, onChooseHome } = props
 
   const renderPart = () => {
     if (state.part === 'countries') {
@@ -52,7 +54,7 @@ export function TripsScreen(props: TripsScreenProps) {
       )
     }
     return state.part === 'summary'
-      ? <TravelSummary trips={trips} marks={marks} onOpenMap={onOpenMap} />
+      ? <TravelSummary trips={trips} marks={marks} home={home} onOpenMap={onOpenMap} onChooseHome={onChooseHome} />
       : (
         <TripList
           trips={trips}

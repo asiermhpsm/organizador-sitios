@@ -190,4 +190,9 @@ test('adds a trip and sees the summary and the map without connection', async ({
   await page.getByRole('button', { name: 'Resumen' }).click()
   await expect(page.getByText('1 país')).toBeVisible()
   await expect(page.locator('.world-map canvas')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Elegir mi ciudad' }).click()
+  await page.getByLabel('Ciudad').fill('madrid')
+  await page.getByRole('listitem').first().getByRole('button').click()
+  await expect(page.getByText(/^Florencia, 1\d\d\d km$/)).toBeVisible()
 })

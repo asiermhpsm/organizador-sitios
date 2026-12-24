@@ -5,7 +5,6 @@ import { filterPlaces, NO_FILTERS } from '../domain/filters'
 import { searchIdeas } from '../domain/idea'
 import { filterIdeas, NO_IDEA_FILTERS } from '../domain/ideaFilters'
 import type { Library } from '../domain/library'
-import type { MapView } from '../domain/map'
 import { searchPlaces } from '../domain/search'
 import { ideasAmongPlaces, isIdea, type Found, type Spot } from '../domain/spot'
 import { knownTags, sortByUse } from '../domain/tags'
@@ -14,6 +13,7 @@ import { CategoriesScreen } from './CategoriesScreen'
 import { CategoryFormScreen } from './CategoryFormScreen'
 import { CountryScreen } from './CountryScreen'
 import { FiltersScreen } from './FiltersScreen'
+import { HomeScreen } from './HomeScreen'
 import { IdeaFiltersScreen } from './IdeaFiltersScreen'
 import { IdeaFormScreen } from './IdeaFormScreen'
 import { IdeaScreen } from './IdeaScreen'
@@ -25,21 +25,23 @@ import { PlacesScreen } from './PlacesScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { TabBar, type TabId } from './TabBar'
 import { TripFormScreen } from './TripFormScreen'
+import { TripPlacesScreen } from './TripPlacesScreen'
+import { TripScreen } from './TripScreen'
 import { NEW_TRIPS_STATE, TripsScreen } from './TripsScreen'
 import { UpdateNotice } from './UpdateNotice'
 import { useLibrary } from './useLibrary'
 import { ThumbnailsContext, useThumbnails } from './useThumbnails'
-import { WorldMapScreen } from './WorldMapScreen'
+import { WorldMapScreen, type WorldMapState } from './WorldMapScreen'
 
-/** What is open over the tabs. */
+/** What is open over the tabs. `from` is what was open before, if it was not the tab. */
 type Overlay =
-  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' | 'addTrip' }
-  | { screen: 'place' | 'edit' | 'idea' | 'editIdea'; id: string }
+  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' | 'addTrip' | 'home' }
+  | { screen: 'idea' | 'editIdea'; id: string }
+  | { screen: 'place' | 'edit'; id: string; from?: Overlay }
   | { screen: 'category'; categoryId?: string }
-  | { screen: 'worldMap'; view?: MapView }
-  /** `from` is what was open before, if it was not the tab. */
+  | { screen: 'worldMap'; state: WorldMapState }
   | { screen: 'country'; code: string; from?: Overlay }
-  | { screen: 'editTrip'; id: string; from?: Overlay }
+  | { screen: 'trip' | 'editTrip' | 'tripPlaces'; id: string; from?: Overlay }
 
 /** The map as it opens. */
 const NEW_MAP: MapState = { selected: [] }
@@ -69,7 +71,7 @@ export function App() {
   const [map, setMap] = useState<MapState>()
   const [tripsState, setTripsState] = useState(NEW_TRIPS_STATE)
   const [requested, setOverlay] = useState<Overlay>()
-  const { places, ideas, categories, trips, marks } = library && library !== 'error' ? library : EMPTY_LIBRARY
+  const { places, ideas, categories, trips, marks, home } = library && library !== 'error' ? library : EMPTY_LIBRARY
   const openId = requested && 'id' in requested ? requested.id : undefined
   const place = places.find(({ id }) => id === openId)
   const idea = ideas.find(({ id }) => id === openId)
@@ -84,7 +86,9 @@ export function App() {
   const foundIdeas = filterIdeas(searchIdeas(ideas, ideaQuery), ideaFilters)
   const nothingToPlace = places.length === 0 && !ideas.some((saved) => saved.location)
 
-  const openPlace = (id: string) => { setOverlay({ screen: 'place', id }) }
+  const from = overlay && 'from' in overlay ? overlay.from : undefined
+  const openPlace = (id: string, before?: Overlay) => { setOverlay({ screen: 'place', id, from: before }) }
+  const openTrip = (id: string, before?: Overlay) => { setOverlay({ screen: 'trip', id, from: before }) }
   const openIdea = (id: string) => { setOverlay({ screen: 'idea', id }) }
   const openSpot = (spot: Spot) => { if (isIdea(spot)) openIdea(spot.id); else openPlace(spot.id) }
   const openFilters = () => { setOverlay({ screen: 'filters' }) }
@@ -103,6 +107,7 @@ export function App() {
     setTripsState(NEW_TRIPS_STATE)
   }
   const closeOverlay = () => { setOverlay(undefined) }
+  const goBack = () => { setOverlay(from) }
   const openPlaces = () => {
     setOverlay(undefined)
     setTab('places')
@@ -116,13 +121,13 @@ export function App() {
           categories={categories}
           knownTags={knownTags(places)}
           position={location.position}
-          onCancel={() => { if (place) openPlace(place.id); else setOverlay(undefined) }}
+          onCancel={() => { if (place) openPlace(place.id, from); else setOverlay(undefined) }}
           onSaved={(id) => {
             // Otherwise the search or the filters could hide the new place.
             if (!place) showAll()
-            openPlace(id)
+            openPlace(id, from)
           }}
-          onDeleted={openPlaces}
+          onDeleted={from ? goBack : openPlaces}
         />
       )
     }
@@ -131,10 +136,12 @@ export function App() {
         <PlaceScreen
           place={place}
           categories={categories}
+          trips={trips}
           position={location.position}
-          backLabel={map ? 'Mapa' : 'Sitios'}
-          onBack={openPlaces}
-          onEdit={() => { setOverlay({ screen: 'edit', id: place.id }) }}
+          backLabel={from ? 'Viaje' : map ? 'Mapa' : 'Sitios'}
+          onBack={from ? goBack : openPlaces}
+          onEdit={() => { setOverlay({ screen: 'edit', id: place.id, from }) }}
+          onOpenTrip={(id) => { openTrip(id, overlay) }}
         />
       )
     }
@@ -179,17 +186,35 @@ export function App() {
         />
       )
     }
-    if (overlay?.screen === 'editTrip') {
-      const goBack = () => { setOverlay(overlay.from) }
-      return <TripFormScreen trip={trip} onCancel={goBack} onSaved={goBack} onDeleted={goBack} />
+    if (trip) {
+      const openPage = () => { openTrip(trip.id, from) }
+      if (overlay?.screen === 'editTrip') {
+        return <TripFormScreen trip={trip} onCancel={openPage} onSaved={openPage} onDeleted={goBack} />
+      }
+      if (overlay?.screen === 'tripPlaces') {
+        return <TripPlacesScreen trip={trip} places={places} categories={categories} onClose={openPage} />
+      }
+      return (
+        <TripScreen
+          trip={trip}
+          places={places}
+          categories={categories}
+          backLabel={from?.screen === 'place' ? 'Sitio' : from?.screen === 'country' ? 'País' : 'Viajes'}
+          onBack={goBack}
+          onEdit={() => { setOverlay({ screen: 'editTrip', id: trip.id, from }) }}
+          onOpenPlace={(id) => { openPlace(id, overlay) }}
+          onChoosePlaces={() => { setOverlay({ screen: 'tripPlaces', id: trip.id, from }) }}
+        />
+      )
     }
+    if (overlay?.screen === 'home') return <HomeScreen onClose={closeOverlay} />
     if (overlay?.screen === 'worldMap') {
       return (
         <WorldMapScreen
           trips={trips}
           marks={marks}
-          view={overlay.view}
-          onOpen={(code, view) => { setOverlay({ screen: 'country', code, from: { screen: 'worldMap', view } }) }}
+          state={overlay.state}
+          onOpen={(code, state) => { setOverlay({ screen: 'country', code, from: { screen: 'worldMap', state } }) }}
           onClose={closeOverlay}
         />
       )
@@ -201,9 +226,9 @@ export function App() {
           country={country}
           trips={trips}
           marks={marks}
-          backLabel={overlay.from ? 'Mapa' : 'Países'}
-          onBack={() => { setOverlay(overlay.from) }}
-          onOpenTrip={({ id }) => { setOverlay({ screen: 'editTrip', id, from: overlay }) }}
+          backLabel={from ? 'Mapa' : 'Países'}
+          onBack={goBack}
+          onOpenTrip={({ id }) => { openTrip(id, overlay) }}
         />
       )
     }
@@ -272,11 +297,13 @@ export function App() {
         <TripsScreen
           trips={trips}
           marks={marks}
+          home={home}
           state={tripsState}
           onStateChange={(change) => { setTripsState((current) => ({ ...current, ...change })) }}
-          onOpenTrip={(id) => { setOverlay({ screen: 'editTrip', id }) }}
+          onOpenTrip={(id) => { openTrip(id) }}
           onOpenCountry={(code) => { setOverlay({ screen: 'country', code }) }}
-          onOpenMap={() => { setOverlay({ screen: 'worldMap' }) }}
+          onOpenMap={() => { setOverlay({ screen: 'worldMap', state: {} }) }}
+          onChooseHome={() => { setOverlay({ screen: 'home' }) }}
         />
       )
     }
@@ -328,7 +355,8 @@ export function App() {
     )
   }
 
-  const writing = overlay && ['add', 'edit', 'addIdea', 'editIdea', 'category', 'addTrip', 'editTrip'].includes(overlay.screen)
+  const writing = overlay
+    && ['add', 'edit', 'addIdea', 'editIdea', 'category', 'addTrip', 'editTrip', 'tripPlaces'].includes(overlay.screen)
   return (
     <div className="app">
       <div className="screen">

@@ -103,8 +103,8 @@ const TRIPS = [
 ]
 
 /** Opens a part of the tab of the trips, with some of them saved. */
-async function openTrips(page: Page, part: string, trips = TRIPS): Promise<void> {
-  await openWith(page, [], [], trips)
+async function openTrips(page: Page, part: string, trips: object[] = TRIPS): Promise<void> {
+  await openWith(page, [{ name: 'Trattoria', location: { lat: 41.9, lng: 12.5 } }, { name: 'Bar' }], [], trips)
   await button(page, 'Viajes').tap()
   await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: part }).tap()
 }
@@ -155,6 +155,36 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ampliar').tap()
     await expect(page.getByText('Toca un país')).toBeVisible()
     await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  'map of the trips by years': async (page) => {
+    await openTrips(page, 'Resumen', [...TRIPS, { countries: ['PT'], dates: { start: '2018', end: '2018' } }])
+    await button(page, 'Ampliar').tap()
+    await button(page, 'Por años').tap()
+    await expect(page.getByText('Visitados antes: 1')).toBeVisible()
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  trip: async (page) => {
+    await openTrips(page, 'Viajes', [{ ...TRIPS[0], name: 'Puente', placeIds: ['0'] }])
+    await page.getByRole('listitem').getByRole('button').tap()
+    await expect(page.getByText('Trattoria')).toBeVisible()
+  },
+  'places of a trip': async (page) => {
+    await openTrips(page, 'Viajes', [{ ...TRIPS[0], placeIds: ['0'] }])
+    await page.getByRole('listitem').getByRole('button').tap()
+    await button(page, 'Añadir o quitar sitios').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'place with trips': async (page) => {
+    await openTrips(page, 'Viajes', [{ ...TRIPS[0], placeIds: ['0'] }])
+    await button(page, 'Sitios').tap()
+    await page.getByText('Trattoria').tap()
+    await expect(page.getByText('Viajes en los que lo visitaste')).toBeVisible()
+  },
+  'city of the user': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Elegir mi ciudad para saber lo más lejos de casa').tap()
+    await page.getByLabel('Ciudad').fill('gran')
+    await expect(page.getByRole('listitem').first()).toBeVisible()
   },
   'empty trip form': async (page) => {
     await page.goto('./')

@@ -64,6 +64,10 @@ test('shows at most 20 results', () => {
   expect(searchDestinations(many, 'pueblo')).toHaveLength(20)
 })
 
+test('can look only for cities', () => {
+  expect(searchDestinations(CITIES, 'granada', []).map(describeDestination)).toEqual(['Ciudad · Nicaragua'])
+})
+
 test('writes what each result is', () => {
   expect(searchDestinations(CITIES, 'granada').map(describeDestination)).toEqual(['País', 'Ciudad · Nicaragua'])
   expect(searchDestinations(CITIES, 'portland').map(describeDestination))

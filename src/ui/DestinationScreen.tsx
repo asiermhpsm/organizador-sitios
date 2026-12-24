@@ -5,6 +5,8 @@ import { SearchBox } from './SearchBox'
 interface DestinationScreenProps {
   /** Every city, `error` if the list could not be read, and absent while it is read. */
   cities?: ListedCity[] | 'error'
+  /** Whether only a city can be chosen: the one where the user lives. */
+  onlyCities?: boolean
   /** What the trip already has. */
   chosen: ReactNode
   onAdd: (destination: Destination) => void
@@ -13,13 +15,16 @@ interface DestinationScreenProps {
   onDone: () => void
 }
 
-/** Looks for the cities and countries of a trip, one after another. */
-export function DestinationScreen({ cities, chosen, onAdd, onSearchTown, onDone }: DestinationScreenProps) {
+/** Looks for the cities and countries of a trip, one after another, or for the city where the user lives. */
+export function DestinationScreen(props: DestinationScreenProps) {
+  const { cities, onlyCities, chosen, onAdd, onSearchTown, onDone } = props
   const [text, setText] = useState('')
-  const results = searchDestinations(Array.isArray(cities) ? cities : [], text)
+  const results = searchDestinations(Array.isArray(cities) ? cities : [], text, onlyCities ? [] : undefined)
 
   const describe = () => {
-    if (cities === 'error') return 'No se ha podido abrir la lista de ciudades. Puedes añadir países.'
+    if (cities === 'error') {
+      return `No se ha podido abrir la lista de ciudades. ${onlyCities ? 'Inténtalo más tarde.' : 'Puedes añadir países.'}`
+    }
     if (!cities) return 'Abriendo la lista de ciudades...'
     return text.trim() && results.length === 0 ? 'No está en la lista.' : ''
   }
@@ -27,12 +32,12 @@ export function DestinationScreen({ cities, chosen, onAdd, onSearchTown, onDone 
   return (
     <>
       <header className="top-bar form-bar">
-        <span />
-        <h1>Dónde</h1>
-        <button type="button" onClick={onDone}>Hecho</button>
+        {onlyCities ? <button type="button" onClick={onDone}>Cancelar</button> : <span />}
+        <h1>{onlyCities ? 'Tu ciudad' : 'Dónde'}</h1>
+        {onlyCities ? <span /> : <button type="button" onClick={onDone}>Hecho</button>}
       </header>
       <main className="stack destinations">
-        <SearchBox label="Ciudad o país" value={text} onChange={setText} autoFocus />
+        <SearchBox label={onlyCities ? 'Ciudad' : 'Ciudad o país'} value={text} onChange={setText} autoFocus />
         {chosen}
         <p className="hint" aria-live="polite">{describe()}</p>
         {results.length > 0 && (

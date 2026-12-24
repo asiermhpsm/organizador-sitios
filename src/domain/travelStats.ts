@@ -37,7 +37,7 @@ export function visitedCountries(trips: Trip[], marks: Mark[]): Set<string> {
 }
 
 /** Returns the cities of the trips once each, in the same order. */
-function distinctCities(trips: Trip[]): City[] {
+export function distinctCities(trips: Trip[]): City[] {
   const byName = new Map<string, City[]>()
   for (const city of trips.flatMap(({ cities }) => cities)) {
     const key = `${city.country} ${city.name}`

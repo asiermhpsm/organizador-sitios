@@ -40,6 +40,11 @@ export function countCountries(count: number): string {
   return `${String(count)} ${count === 1 ? 'país' : 'países'}`
 }
 
+/** Writes a number of territories, for example "1 territorio". */
+export function countTerritories(count: number): string {
+  return `${String(count)} ${count === 1 ? 'territorio' : 'territorios'}`
+}
+
 /** How each kind of thing is counted, in the order in which they are written. */
 const COUNTERS = {
   places: countPlaces,

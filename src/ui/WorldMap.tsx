@@ -10,8 +10,8 @@ import { MapLibre } from './mapLibrary'
 const OUTLINES = JSON.parse(text) as Outlines
 
 const COLORS = {
-  light: { sea: '#ffffff', land: '#dcdce1', shown: '#a3a3ac', visited: '#b3202c' },
-  dark: { sea: '#000000', land: '#36363b', shown: '#77777f', visited: '#d13a47' },
+  light: { sea: '#ffffff', land: '#dcdce1', shown: '#a3a3ac', visited: '#b3202c', before: '#e6a4a9' },
+  dark: { sea: '#000000', land: '#36363b', shown: '#77777f', visited: '#d13a47', before: '#7c2a33' },
 }
 
 /** South-west and north-east corners of the world, without the empty ends. */
@@ -26,9 +26,12 @@ const REACH = 10
 const LAYERS = ['points', 'countries']
 
 /** Colour of each country. The one that is shown stands out even if it has not been visited. */
-const colorOf = (visited: string[], country = '', colors: typeof COLORS.light): ExpressionSpecification => [
+const colorOf = (
+  visited: string[], before: string[], country = '', colors: typeof COLORS.light,
+): ExpressionSpecification => [
   'case',
   ['in', ['get', 'code'], ['literal', visited]], colors.visited,
+  ['in', ['get', 'code'], ['literal', before]], colors.before,
   ['==', ['get', 'code'], country], colors.shown,
   colors.land,
 ]
@@ -36,6 +39,8 @@ const colorOf = (visited: string[], country = '', colors: typeof COLORS.light): 
 export interface WorldMapProps {
   /** Codes of the countries drawn in red. */
   visited: string[]
+  /** Codes of the countries drawn in a lighter red: those that were already visited. */
+  before?: string[]
   /** Code of the country to show. Without it, the whole world is seen. */
   country?: string
   /** Points to draw. */
@@ -47,7 +52,7 @@ export interface WorldMapProps {
 }
 
 /** Map of the countries. It draws what is inside the app, so it needs no connection. */
-export default function WorldMap({ visited, country, cities = [], view, onOpen }: WorldMapProps) {
+export default function WorldMap({ visited, before = [], country, cities = [], view, onOpen }: WorldMapProps) {
   const dark = useDarkMode()
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibre>()
@@ -153,10 +158,10 @@ export default function WorldMap({ visited, country, cities = [], view, onOpen }
   }, [dark])
 
   const paint = useEffectEvent((drawn: MapLibre) => {
-    drawn.setPaintProperty('countries', 'fill-color', colorOf(visited, country, colors))
-    drawn.setPaintProperty('points', 'circle-color', colorOf(visited, country, colors))
+    drawn.setPaintProperty('countries', 'fill-color', colorOf(visited, before, country, colors))
+    drawn.setPaintProperty('points', 'circle-color', colorOf(visited, before, country, colors))
   })
-  const codes = visited.join()
+  const codes = [visited, before].join(';')
   useEffect(() => {
     if (map) paint(map)
   }, [map, codes])

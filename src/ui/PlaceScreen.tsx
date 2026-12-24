@@ -5,28 +5,36 @@ import { describeDetails } from '../domain/describe'
 import { distanceBetween, formatDistance } from '../domain/distance'
 import { directionsUrl, placePageUrl } from '../domain/maps'
 import type { Coordinates, Place } from '../domain/place'
+import { sortTrips, type Trip } from '../domain/trip'
+import { describeTripDates } from '../domain/tripDates'
+import { tripsToPlace } from '../domain/tripPlaces'
 import { Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { Photos } from './Photos'
 import { PhotoViewer } from './PhotoViewer'
+import { TripRows } from './TripRows'
 
 interface PlaceScreenProps {
   place: Place
   categories: Category[]
+  trips: Trip[]
   /** Where the user is, if known. */
   position?: Coordinates
   /** Name of the screen that "back" opens. */
   backLabel: string
   onBack: () => void
   onEdit: () => void
+  onOpenTrip: (id: string) => void
 }
 
 /** Details of a place. The state and the rating are changed here directly. */
-export function PlaceScreen({ place, categories, position, backLabel, onBack, onEdit }: PlaceScreenProps) {
+export function PlaceScreen(props: PlaceScreenProps) {
+  const { place, categories, trips, position, backLabel, onBack, onEdit, onOpenTrip } = props
   const [failed, setFailed] = useState(false)
   // Position of the photo that is seen in full screen.
   const [viewed, setViewed] = useState<number>()
   const details = describeDetails(place)
+  const visits = sortTrips(tripsToPlace(place.id, trips))
   const { location, photos } = place
   const subtitle = [
     findCategory(categories, place.categoryId).name,
@@ -91,6 +99,18 @@ export function PlaceScreen({ place, categories, position, backLabel, onBack, on
           <section className="field">
             <h2>Notas</h2>
             <p className="notes">{place.notes}</p>
+          </section>
+        )}
+        {visits.length > 0 && (
+          <section className="field">
+            <h2>Viajes en los que lo visitaste</h2>
+            <div className="place-list search-results">
+              <TripRows
+                trips={visits}
+                describe={({ dates }) => (dates ? describeTripDates(dates) : 'Sin fecha')}
+                onOpen={({ id }) => { onOpenTrip(id) }}
+              />
+            </div>
           </section>
         )}
       </main>

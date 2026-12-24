@@ -85,7 +85,7 @@ test('several trips can be added in a row, and everything is counted', async ({ 
 
   await tab(page, 'Viajes').tap()
   await expect(page.getByText('3 países')).toBeVisible()
-  await expect(page.getByRole('definition')).toHaveText(['2', '3', '3', '6'])
+  await expect(page.getByRole('definition')).toHaveText(['2', '3', '3', '6', 'Florencia', 'Portugal, 2018'])
   await expect(rows(page).first()).toHaveText('Europa2 de 45')
   await expect(world(page)).toBeVisible()
   // The map and the cities are inside the app.
@@ -97,6 +97,8 @@ test('a wrong date is explained, and a trip can be edited and deleted', async ({
   await tab(page, 'Viajes').tap()
   await part(page, 'Viajes').tap()
   await rows(page).first().getByRole('button').tap()
+  await expect(title(page)).toHaveText('Roma')
+  await button(page, 'Editar').tap()
   await expect(title(page)).toHaveText('Editar viaje')
   await expect(page.getByLabel('Ida')).toHaveValue('2025-10-05')
 
@@ -107,9 +109,12 @@ test('a wrong date is explained, and a trip can be edited and deleted', async ({
 
   await page.getByLabel('Vuelta').fill('2025-10-12')
   await button(page, 'Guardar').tap()
+  await expect(page.getByText('Italia · 5 al 12 de octubre de 2025 · 8 días')).toBeVisible()
+  await button(page, 'Viajes').tap()
   await expect(rows(page).first()).toHaveText('RomaItalia · 5 al 12 oct · 8 días')
 
   await rows(page).first().getByRole('button').tap()
+  await button(page, 'Editar').tap()
   page.once('dialog', (dialog) => { void dialog.accept() })
   await button(page, 'Borrar viaje').tap()
   await expect(rows(page)).toHaveText(['Portugal'])
@@ -178,8 +183,8 @@ test('a country opens by touching it on the map', async ({ page }) => {
   // The country is in the middle of its map.
   await expect.poll(() => colourAt(page, 20, 20)).toEqual(RED)
   await rows(page).getByRole('button').tap()
-  await expect(title(page)).toHaveText('Editar viaje')
-  await button(page, 'Cancelar').tap()
+  await expect(title(page)).toHaveText('Roma')
+  await button(page, 'País').tap()
   await button(page, 'Mapa').tap()
   await expect(title(page)).toHaveText('Mapa de viajes')
   await button(page, 'Cerrar').tap()
@@ -211,10 +216,90 @@ test('a new phone recovers the trips and the countries from the copy', async ({ 
   await context.close()
 })
 
+const TRATTORIA = { name: 'Trattoria', categoryId: 'restaurant', location: { lat: 41.9, lng: 12.48 } }
+
+test('the places of a trip become visited, and a deleted one leaves the trip', async ({ page }) => {
+  await openWith(page, [TRATTORIA, { name: 'Café Alfil', categoryId: 'cafe' }], [], [ITALY, PORTUGAL])
+  await tab(page, 'Viajes').tap()
+  await part(page, 'Viajes').tap()
+  await rows(page).first().getByRole('button').tap()
+  await button(page, 'Añadir sitios').tap()
+  await expect(rows(page)).toHaveText(['TrattoriaRestaurante · a 1,1 km de Roma', 'Café AlfilCafé'])
+  await rows(page).first().getByRole('button').tap()
+  await rows(page).last().getByRole('button').tap()
+  await button(page, 'Guardar').tap()
+  await expect(rows(page)).toHaveText(['TrattoriaRestauranteVisitado', 'Café AlfilCaféVisitado'])
+  await page.reload()
+
+  // From the list of places, one of them leads to the trip and back.
+  await rows(page).filter({ hasText: 'Trattoria' }).getByRole('button').tap()
+  await rows(page).filter({ hasText: 'Roma' }).getByRole('button').tap()
+  await expect(title(page)).toHaveText('Roma')
+  await button(page, 'Sitio').tap()
+  await button(page, 'Editar').tap()
+  page.once('dialog', (dialog) => { void dialog.accept() })
+  await button(page, 'Borrar sitio').tap()
+  await expect(rows(page)).toHaveText(['Café AlfilCaféVisitado'])
+
+  expect(await readDatabase(page)).toMatchObject({
+    places: [{ name: 'Café Alfil', visited: true }], trips: [{ placeIds: ['1'] }, { countries: ['PT'] }],
+  })
+})
+
+test('the farthest city is known once the user says where home is, also in a new phone', async ({ page, browser, baseURL }) => {
+  await openWith(page, [], [], [ITALY, { countries: ['JP'], cities: [{ name: 'Tokio', country: 'JP', location: { lat: 35.69, lng: 139.69 } }] }])
+  await tab(page, 'Viajes').tap()
+  await button(page, 'Elegir mi ciudad para saber lo más lejos de casa').tap()
+  await page.getByLabel('Ciudad').fill('madrid')
+  await rows(page).first().getByRole('button').tap()
+  await expect(page.getByText(/^Tokio, 10\.7\d\d km$/)).toBeVisible()
+  await tab(page, 'Ajustes').tap()
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Crear una copia').tap()])
+  const copy = await readFile(await download.path())
+
+  const context = await browser.newContext({ baseURL })
+  const phone = await context.newPage()
+  await phone.goto('./')
+  await tab(phone, 'Ajustes').tap()
+  await phone.getByLabel('Archivo de la copia').setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: copy })
+  await button(phone, 'Mezclar con lo que tengo').tap()
+  await tab(phone, 'Viajes').tap()
+  await expect(button(phone, 'Cambiar mi ciudad (Madrid)')).toBeVisible()
+  await context.close()
+})
+
+test('the map by years paints the new countries in red and those of before in a lighter one', async ({ page }) => {
+  await openWith(page, [], [], [
+    { countries: ['IT'], dates: { start: '2018', end: '2018' } }, { countries: ['JP'], dates: { start: '2020', end: '2020' } },
+    { countries: ['MX'] },
+  ])
+  await tab(page, 'Viajes').tap()
+  await button(page, 'Ampliar').tap()
+  await button(page, 'Por años').tap()
+  await expect(page.getByText('Nuevo: Japón')).toBeVisible()
+  await expect(page.getByText('México no sale porque no tiene fecha.')).toBeInViewport({ ratio: 1 })
+  // The map is now smaller, so Italy is in the same place from its centre.
+  await expect.poll(() => colourAt(page, ITALY_AT.x, ITALY_AT.y)).toEqual([230, 164, 169])
+
+  await button(page, 'Reproducir').tap()
+  await expect(page.getByLabel('Año')).toHaveValue('2018')
+  await expect.poll(() => colourAt(page, ITALY_AT.x, ITALY_AT.y)).toEqual(RED)
+  // It reaches the last year on its own.
+  await expect(page.getByLabel('Año')).toHaveValue('2020')
+  await expect(button(page, 'Reproducir')).toBeVisible()
+
+  await page.getByLabel('Año').fill('2019')
+  await expect(page.getByText('Ningún país nuevo')).toBeVisible()
+  await button(page, 'Todos').tap()
+  await expect.poll(() => colourAt(page, ITALY_AT.x, ITALY_AT.y)).toEqual(RED)
+})
+
 test('long texts and many cities fit the screen', async ({ page }) => {
   const long = 'larguísimo'.repeat(12)
   const cities = Array.from({ length: 30 }, (_, i) => ({ ...ROME, name: `${i ? 'Ciudad' : long} ${String(i)}` }))
-  await openWith(page, [], [], [{ ...ITALY, cities, countries: ['IT', 'GS', 'CD', 'VC'] }, { ...PORTUGAL, name: long }])
+  await openWith(page, [{ name: long, location: ROME.location }], [], [
+    { ...ITALY, cities, countries: ['IT', 'GS', 'CD', 'VC'], placeIds: ['0'] }, { ...PORTUGAL, name: long },
+  ])
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth
     + [...document.querySelectorAll('main, .place-list')].reduce((sum, box) => sum + box.scrollWidth - box.clientWidth, 0))
 
@@ -229,8 +314,24 @@ test('long texts and many cities fit the screen', async ({ page }) => {
   expect(await overflow()).toBe(0)
   await button(page, 'Países').tap()
 
+  await part(page, 'Resumen').tap()
+  await button(page, 'Ampliar').tap()
+  await button(page, 'Por años').tap()
+  expect(await overflow()).toBe(0)
+  await expect(button(page, 'Reproducir')).toBeInViewport({ ratio: 1 })
+  await button(page, 'Cerrar').tap()
+
   await part(page, 'Viajes').tap()
   await rows(page).first().getByRole('button').tap()
+  expect(await overflow()).toBe(0)
+  await button(page, 'Añadir o quitar sitios').tap()
+  expect(await overflow()).toBe(0)
+  await button(page, 'Cancelar').tap()
+  await rows(page).getByRole('button').tap()
+  await expect(page.getByText('Viajes en los que lo visitaste')).toBeVisible()
+  expect(await overflow()).toBe(0)
+  await button(page, 'Viaje').tap()
+  await button(page, 'Editar').tap()
   expect(await overflow()).toBe(0)
   await button(page, 'Borrar viaje').scrollIntoViewIfNeeded()
   await expect(button(page, 'Borrar viaje')).toBeInViewport({ ratio: 1 })
@@ -239,48 +340,75 @@ test('long texts and many cities fit the screen', async ({ page }) => {
   expect(await overflow()).toBe(0)
 })
 
-test('with 1,000 trips nothing is slow, nor the search of cities', { tag: '@speed' }, async ({ page }) => {
+/** Milliseconds from doing something until this many rows, or this text, are drawn. */
+function measure(page: Page, action: { press: string } | { label: string; text: string }, expected: number | string) {
+  return page.evaluate(({ step, awaited }) => new Promise<number>((resolve) => {
+    const start = performance.now()
+    if ('press' in step) {
+      [...document.querySelectorAll<HTMLElement>('main button, nav button')].find((element) => element.textContent === step.press)?.click()
+    } else {
+      const box = document.querySelector(`[aria-label="${step.label}"]`)
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, step.text)
+      box?.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    const isDrawn = () => (typeof awaited === 'string'
+      ? document.body.textContent.includes(awaited)
+      : document.querySelectorAll('li').length === awaited)
+    const check = () => {
+      if (isDrawn()) resolve(performance.now() - start)
+      else requestAnimationFrame(check)
+    }
+    requestAnimationFrame(check)
+  }), { step: action, awaited: expected })
+}
+
+/** Writes the times in the report and checks that none of them is noticed. */
+function expectFast(times: Record<string, number>): void {
+  for (const [name, time] of Object.entries(times)) {
+    test.info().annotations.push({ type: name, description: `${String(Math.round(time))} ms` })
+  }
+  for (const time of Object.values(times)) expect(time).toBeLessThan(1000)
+}
+
+test('with 1,000 trips nothing is slow, nor the search of cities, nor the years of the map', { tag: '@speed' }, async ({ page }) => {
   // Safari for Windows needs 15 seconds only to save them.
   test.slow()
   await openWith(page, [], [], Array.from({ length: 1000 }, (_, i) => ({
     ...ITALY, name: `Viaje ${String(i)}`, dates: { start: String(1950 + (i % 75)), end: String(1950 + (i % 75)) },
     countries: ['IT', 'FR', 'JP', 'PT'].slice(0, 1 + (i % 4)),
   })))
-  /** Milliseconds from doing something until this many rows are drawn. */
-  const measure = (action: { press: string } | { label: string; text: string }, count: number) =>
-    page.evaluate(({ step, expected }) => new Promise<number>((resolve) => {
-      const start = performance.now()
-      if ('press' in step) {
-        [...document.querySelectorAll<HTMLElement>('main button, nav button')].find((element) => element.textContent === step.press)?.click()
-      } else {
-        const box = document.querySelector(`[aria-label="${step.label}"]`)
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, step.text)
-        box?.dispatchEvent(new Event('input', { bubbles: true }))
-      }
-      const check = () => {
-        if (document.querySelectorAll('li').length === expected) resolve(performance.now() - start)
-        else requestAnimationFrame(check)
-      }
-      requestAnimationFrame(check)
-    }), { step: action, expected: count })
-
   const times: Record<string, number> = {}
   // Its rows are the six continents.
-  times.summary = await measure({ press: 'Viajes' }, 6)
+  times.summary = await measure(page, { press: 'Viajes' }, 6)
   await expect(world(page)).toBeVisible()
+  await button(page, 'Ampliar').tap()
+  times.years = await measure(page, { press: 'Por años' }, 'hasta entonces')
+  await button(page, 'Cerrar').tap()
   await part(page, 'Viajes').tap()
   await expect(rows(page)).toHaveCount(1000)
-  times.search = await measure({ label: 'Buscar en tus viajes', text: 'viaje 77' }, 19)
+  times.search = await measure(page, { label: 'Buscar en tus viajes', text: 'viaje 77' }, 19)
   await part(page, 'Países').tap()
-  times.countries = await measure({ label: 'Buscar un país', text: 'italia' }, 1)
+  times.countries = await measure(page, { label: 'Buscar un país', text: 'italia' }, 1)
 
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad o país').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
-  for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure({ label: 'Ciudad o país', text }, 20)
-  for (const [name, time] of Object.entries(times)) {
-    test.info().annotations.push({ type: name, description: `${String(Math.round(time))} ms` })
-  }
+  for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure(page, { label: 'Ciudad o país', text }, 20)
 
-  for (const time of Object.values(times)) expect(time).toBeLessThan(1000)
+  expectFast(times)
+})
+
+test('with 1,000 places nothing is slow when choosing those of a trip', { tag: '@speed' }, async ({ page }) => {
+  test.slow()
+  await openWith(page, Array.from({ length: 1000 }, (_, i) => ({
+    name: `Sitio ${String(i)}`, location: { lat: 41 + (i % 100) / 100, lng: 12 + i / 1000 },
+  })), [], [{ ...ITALY, cities: Array.from({ length: 10 }, (_, i) => ({ ...ROME, name: `Ciudad ${String(i)}` })) }])
+  await tab(page, 'Viajes').tap()
+  await part(page, 'Viajes').tap()
+  await rows(page).first().getByRole('button').tap()
+
+  expectFast({
+    open: await measure(page, { press: 'Añadir sitios' }, 1000),
+    search: await measure(page, { label: 'Buscar en tus sitios', text: 'sitio 77' }, 19),
+  })
 })

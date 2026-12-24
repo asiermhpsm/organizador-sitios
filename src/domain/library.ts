@@ -13,7 +13,7 @@ export interface Library {
   trips: Trip[]
   /** Countries marked by hand. */
   marks: Mark[]
-  /** City where the user lives. Not used yet. */
+  /** City where the user lives. */
   home?: City
 }
 
