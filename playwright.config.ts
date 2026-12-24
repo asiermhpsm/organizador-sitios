@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: 'list',
+  // The page of the run in GitHub shows which tests fail and why.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: { baseURL: url, trace: 'retain-on-failure', serviceWorkers: 'block' },
   // More browsers at once saturate the computer and make the tests time out.
   workers: 4,

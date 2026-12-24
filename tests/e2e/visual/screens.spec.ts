@@ -160,7 +160,8 @@ test.use({ permissions: ['geolocation'], geolocation: { latitude: 40.413, longit
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [name, open] of Object.entries(SCREENS)) {
     test(`${name} looks as approved in ${colorScheme} mode`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme })
+      // Without animations, a picture is never taken while the map still moves.
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       await openWith(page, PLACES)
       await expect(page.getByText('330 m')).toBeVisible()
 
