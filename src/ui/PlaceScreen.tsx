@@ -13,12 +13,14 @@ interface PlaceScreenProps {
   categories: Category[]
   /** Where the user is, if known. */
   position?: Coordinates
+  /** Name of the screen that "back" opens. */
+  backLabel: string
   onBack: () => void
   onEdit: () => void
 }
 
 /** Details of a place. The state and the rating are changed here directly. */
-export function PlaceScreen({ place, categories, position, onBack, onEdit }: PlaceScreenProps) {
+export function PlaceScreen({ place, categories, position, backLabel, onBack, onEdit }: PlaceScreenProps) {
   const [failed, setFailed] = useState(false)
   const details = describeDetails(place)
   const { location } = place
@@ -36,7 +38,7 @@ export function PlaceScreen({ place, categories, position, onBack, onEdit }: Pla
       <header className="top-bar">
         <button type="button" className="back" onClick={onBack}>
           <Icon path={ICONS.back} />
-          Sitios
+          {backLabel}
         </button>
         <button type="button" onClick={onEdit}>Editar</button>
       </header>

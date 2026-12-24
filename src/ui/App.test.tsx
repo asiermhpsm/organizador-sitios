@@ -487,14 +487,3 @@ test('a place without a location offers its page, but no route or distance', asy
   expect(screen.queryByRole('link', { name: 'Cómo llegar' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Ver en Google Maps' })).toBeInTheDocument()
 })
-
-test('announces the map and returns to the list', async () => {
-  await openWith()
-
-  await press('Mapa')
-  expect(heading()).toHaveTextContent('Mapa')
-  expect(screen.getByText('Próximamente: tus sitios en un mapa.')).toBeInTheDocument()
-
-  await press('Sitios')
-  expect(heading()).toHaveTextContent('Sitios')
-})

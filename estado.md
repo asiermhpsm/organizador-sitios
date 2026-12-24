@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-24
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Siguiente: elegir la próxima función
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa programado (`docs/plan-mapa.md`), pendiente de que el usuario lo pruebe en el iPhone
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -42,7 +42,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - No hacen falta horarios ni "abierto ahora".
 
 ### Servicios externos
-- Mapa: OpenFreeMap, cargado solo al abrir el mapa.
+- Mapa: OpenFreeMap con la librería MapLibre, cargado solo al abrir el mapa. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira, nunca los sitios.
 - Enlaces de Google Maps: se pegan las coordenadas, sin servicio intermedio.
 - Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito; si está vacío, se rellena con el del resultado.
 
@@ -56,11 +56,11 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Añadido después: búsqueda por nombre.
-- Pendiente: mapa, ideas, fotos (también una foto característica de cada sitio en la lista), listas para viajes, aviso de duplicados, archivo para Excel.
+- Añadido después: búsqueda por nombre y mapa.
+- Pendiente: ideas, fotos (también una foto característica de cada sitio en la lista), listas para viajes, aviso de duplicados, archivo para Excel.
 
 ### Comportamiento
-- Mapa e Ideas se muestran como "Próximamente" hasta que existan.
+- Ideas se muestra como "Próximamente" hasta que exista.
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
 - Versión nueva: aviso con botón "Actualizar".
 - Borrar un sitio pide confirmación. Al borrar una categoría, sus sitios pasan a Otros.
@@ -73,7 +73,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ## Diseño
 - Navegación: barra inferior con Sitios, Ideas y Ajustes, más un botón "+".
-- Pantalla inicial: lista por cercanía; cuando haya mapa, botón para cambiar entre lista y mapa.
+- Pantalla inicial: lista por cercanía, con un botón para cambiar entre lista y mapa.
 - Cada sitio muestra en la lista: nombre, categoría, distancia, precio, valoración y si está visitado.
 - Filtros: categoría, pendiente y precio a la vista; el resto en un panel.
 - Añadir: nombre, categoría y ubicación a la vista; el resto en "Más detalles".
@@ -92,6 +92,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-Elegir con el usuario la siguiente función pendiente (en "Alcance") y escribir su plan.
+1. El usuario prueba el mapa en el iPhone (lista al final de `docs/plan-mapa.md`).
+2. Elegir la siguiente función pendiente y escribir su plan.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

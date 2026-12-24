@@ -60,7 +60,8 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Coordenadas:** se redondean a 6 decimales (unos 11 cm).
 - **Fechas:** se puede poner solo una; para repetirlas cada año hacen falta las dos.
 - **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
-- **Mapa e Ideas:** visibles como "Próximamente". El botón del mapa está en la cabecera de la lista.
+- **Ideas:** visible como "Próximamente".
+- **Mapa:** se abre con un botón en la cabecera de la lista. Su comportamiento está en `docs/plan-mapa.md`.
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
   - Reemplazar: borra lo actual y carga la copia, con confirmación.
@@ -126,4 +127,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap, búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas, fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.
+Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas, fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.

@@ -1,0 +1,104 @@
+import type { Coordinates } from '../../src/domain/place'
+
+/**
+ * Invented replacement of the map library for the tests without a browser, which cannot draw.
+ * One pixel is one thousandth of a degree and the map measures 400 x 600.
+ */
+type Point = { x: number; y: number }
+type View = { center?: Coordinates | [number, number]; zoom?: number }
+type Listener = (event: object) => void
+
+/** The maps created since the last reset, and whether the next ones must fail. */
+export const maps = { created: [] as Map[], fail: false }
+
+/** Forgets the maps of other tests. */
+export function resetMaps(): void {
+  maps.created = []
+  maps.fail = false
+}
+
+export class Map {
+  options: Record<string, unknown>
+  center: Coordinates = { lat: 0, lng: 0 }
+  zoom = 0
+  styles: string[] = []
+  movements: string[] = []
+  rotates = { touch: true, keyboard: true }
+  removed = false
+  touchZoomRotate = { disableRotation: () => { this.rotates.touch = false } }
+  keyboard = { disableRotation: () => { this.rotates.keyboard = false } }
+  private canvas = document.createElement('canvas')
+  private listeners: Record<string, Listener[]> = {}
+
+  constructor(options: { container: HTMLElement } & View) {
+    if (maps.fail) throw new Error('This device cannot draw maps')
+    this.options = { ...options }
+    Object.defineProperties(options.container, { clientWidth: { value: 400 }, clientHeight: { value: 600 } })
+    options.container.append(this.canvas)
+    this.move(options)
+    maps.created.push(this)
+  }
+
+  private move({ center, zoom }: View) {
+    if (center) this.center = Array.isArray(center) ? { lng: center[0], lat: center[1] } : { ...center }
+    if (zoom !== undefined) this.zoom = zoom
+    this.emit('move')
+  }
+
+  on(name: string, listener: Listener) { (this.listeners[name] ??= []).push(listener) }
+
+  /** Simulates something that happens in the map. */
+  emit(name: string, event: object = {}) { for (const listener of this.listeners[name] ?? []) listener(event) }
+
+  /** Simulates a gesture of the user. */
+  drag(view: View) {
+    this.move(view)
+    this.emit('moveend', { originalEvent: new Event('touchend') })
+  }
+
+  /** Simulates a press outside the places. */
+  press() { this.emit('click', { originalEvent: { target: this.canvas } }) }
+
+  jumpTo(view: View) {
+    this.movements.push('jump')
+    this.move(view)
+    this.emit('moveend')
+  }
+
+  easeTo(view: View) {
+    this.movements.push('ease')
+    this.move(view)
+    this.emit('moveend')
+  }
+
+  getCenter() { return this.center }
+  getZoom() { return this.zoom }
+  getCanvas() { return this.canvas }
+  getContainer() { return this.options.container as HTMLElement }
+  project({ lat, lng }: Coordinates): Point {
+    return { x: 200 + (lng - this.center.lng) * 1000, y: 300 - (lat - this.center.lat) * 1000 }
+  }
+  unproject([x, y]: [number, number]): Coordinates {
+    return { lat: this.center.lat - (y - 300) / 1000, lng: this.center.lng + (x - 200) / 1000 }
+  }
+  setStyle(url: string) { this.styles.push(url) }
+  remove() { this.removed = true }
+}
+
+export class Marker {
+  private element: HTMLElement
+  constructor({ element }: { element: HTMLElement }) { this.element = element }
+  setLngLat([lng, lat]: [number, number]) {
+    this.element.dataset.at = `${String(lat)},${String(lng)}`
+    return this
+  }
+  addTo(map: Map) {
+    map.getContainer().append(this.element)
+    // As the real one, the presses also reach the map.
+    this.element.onclick = (originalEvent) => { map.emit('click', { originalEvent }) }
+    return this
+  }
+  remove() { this.element.remove() }
+}
+
+export const setWorkerUrl = () => undefined

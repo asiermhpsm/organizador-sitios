@@ -8,7 +8,7 @@ import { useUserLocation } from '../platform/location'
 import { CategoriesScreen } from './CategoriesScreen'
 import { CategoryFormScreen } from './CategoryFormScreen'
 import { FiltersScreen } from './FiltersScreen'
-import { Icon, ICONS } from './Icon'
+import { MapScreen, type MapState } from './MapScreen'
 import { PlaceFormScreen } from './PlaceFormScreen'
 import { PlaceScreen } from './PlaceScreen'
 import { PlacesScreen } from './PlacesScreen'
@@ -19,9 +19,12 @@ import { useLibrary } from './useLibrary'
 
 /** What is open over the tabs. */
 type Overlay =
-  | { screen: 'add' | 'map' | 'filters' | 'categories' }
+  | { screen: 'add' | 'filters' | 'categories' }
   | { screen: 'place' | 'edit'; id: string }
   | { screen: 'category'; categoryId?: string }
+
+/** The map as it opens. */
+const NEW_MAP: MapState = { selected: [] }
 
 const EMPTY_LIBRARY: Library = { places: [], categories: [] }
 
@@ -32,6 +35,8 @@ export function App() {
   const [tab, setTab] = useState<TabId>('places')
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
+  // Absent while the tab of places shows the list.
+  const [map, setMap] = useState<MapState>()
   const [requested, setOverlay] = useState<Overlay>()
   const { places, categories } = library && library !== 'error' ? library : EMPTY_LIBRARY
   const place = requested && 'id' in requested ? places.find(({ id }) => id === requested.id) : undefined
@@ -41,12 +46,13 @@ export function App() {
   const found = filterPlaces(searchPlaces(places, categories, query), categories, filters, toDay(new Date()))
 
   const openPlace = (id: string) => { setOverlay({ screen: 'place', id }) }
+  const openFilters = () => { setOverlay({ screen: 'filters' }) }
   const openCategories = () => { setOverlay({ screen: 'categories' }) }
   const showAll = () => {
     setQuery('')
     setFilters(NO_FILTERS)
   }
-  const openList = () => {
+  const openPlaces = () => {
     setOverlay(undefined)
     setTab('places')
   }
@@ -65,7 +71,7 @@ export function App() {
             if (!place) showAll()
             openPlace(id)
           }}
-          onDeleted={openList}
+          onDeleted={openPlaces}
         />
       )
     }
@@ -75,7 +81,8 @@ export function App() {
           place={place}
           categories={categories}
           position={location.position}
-          onBack={openList}
+          backLabel={map ? 'Mapa' : 'Sitios'}
+          onBack={openPlaces}
           onEdit={() => { setOverlay({ screen: 'edit', id: place.id }) }}
         />
       )
@@ -88,7 +95,7 @@ export function App() {
           filters={filters}
           onChange={setFilters}
           found={found}
-          onClose={openList}
+          onClose={openPlaces}
         />
       )
     }
@@ -115,22 +122,6 @@ export function App() {
         />
       )
     }
-    if (overlay) {
-      return (
-        <>
-          <header className="top-bar">
-            <button type="button" className="back" onClick={openList}>
-              <Icon path={ICONS.back} />
-              Sitios
-            </button>
-          </header>
-          <main className="stack">
-            <h1>Mapa</h1>
-            <p>Próximamente: tus sitios en un mapa.</p>
-          </main>
-        </>
-      )
-    }
     if (tab === 'ideas') {
       return (
         <main>
@@ -151,6 +142,23 @@ export function App() {
     if (tab === 'settings') {
       return <SettingsScreen library={library} onOpenCategories={openCategories} onRestored={showAll} />
     }
+    if (map) {
+      return (
+        <MapScreen
+          categories={categories}
+          found={found}
+          empty={places.length === 0}
+          location={location}
+          query={query}
+          filters={filters}
+          state={map}
+          onStateChange={(change) => { setMap((current) => ({ ...NEW_MAP, ...current, ...change })) }}
+          onOpenFilters={openFilters}
+          onOpenList={() => { setMap(undefined) }}
+          onOpen={openPlace}
+        />
+      )
+    }
     return (
       <PlacesScreen
         library={library}
@@ -160,9 +168,9 @@ export function App() {
         onQueryChange={setQuery}
         filters={filters}
         onFiltersChange={setFilters}
-        onOpenFilters={() => { setOverlay({ screen: 'filters' }) }}
+        onOpenFilters={openFilters}
         onOpen={openPlace}
-        onOpenMap={() => { setOverlay({ screen: 'map' }) }}
+        onOpenMap={() => { setMap(NEW_MAP) }}
       />
     )
   }

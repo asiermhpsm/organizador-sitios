@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { ALFIL, photonAnswer } from '../../fixtures/photon'
+import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
 import { openWith } from '../openWith'
 
@@ -35,6 +36,22 @@ async function searchLocation(page: Page, answer: object): Promise<void> {
   await page.getByLabel('Nombre').fill('Café Alfil')
   await button(page, 'Buscar por nombre').tap()
   await button(page, 'Buscar').tap()
+}
+
+/** Opens the map with a place alone, two in the same point and one without a location. */
+async function openMap(page: Page): Promise<void> {
+  await fakeMap(page)
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await openWith(page, [
+    { name: 'Café Alfil', categoryId: 'cafe', location: { lat: 40.41, lng: -3.7 } },
+    { name: 'Bar', visited: true, location: { lat: 40.42, lng: -3.7 } },
+    { name: 'Museo', visited: true, location: { lat: 40.42, lng: -3.7 } },
+    { name: 'Sin sitio' },
+  ])
+  await button(page, 'Mapa').tap()
+  await expect(page.getByRole('img', { name: 'Tu ubicación' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
 }
 
 async function openCategories(page: Page): Promise<void> {
@@ -140,9 +157,24 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByText(/^Elegido/)).toBeVisible()
   },
   map: async (page) => {
+    await openMap(page)
+  },
+  'map with a card': async (page) => {
+    await openMap(page)
+    await page.getByRole('button', { name: 'Café Alfil, Café, pendiente' }).tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'map with the list of a group': async (page) => {
+    await openMap(page)
+    await page.getByRole('button', { name: '2 sitios juntos' }).tap()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'map without places, permission or service': async (page) => {
+    await page.route((url) => url.hostname !== 'localhost', (route) => route.abort())
     await page.goto('./')
     await button(page, 'Mapa').tap()
-    await expect(page.getByText('Próximamente')).toBeVisible()
+    await expect(page.getByText('El mapa no responde ahora')).toBeVisible()
+    await expect(page.getByText('Sin permiso de ubicación')).toBeVisible()
   },
 }
 

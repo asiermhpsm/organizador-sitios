@@ -747,3 +747,168 @@ dd {
   background: var(--button);
   color: #ffffff;
 }
+
+/* Map */
+
+.map-screen {
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 8px) 0 0;
+  overflow: hidden;
+}
+
+.map-screen > * {
+  flex: none;
+}
+
+.list-header .filters-button {
+  padding: 0 10px;
+  font-size: 16px;
+}
+
+.map-screen .list-header {
+  padding-bottom: 8px;
+}
+
+.map-notice {
+  flex: none;
+  padding: 0 20px 8px;
+  font-size: 15px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.map-screen > .map-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.map {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* The background is what remains without connection. */
+.map-drawing {
+  height: 100%;
+  isolation: isolate;
+  background: var(--fill);
+}
+
+.pin {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin span {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #61616a;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pin.pending span {
+  background: var(--button);
+}
+
+/* The user goes under the places, and the chosen place over all of them. */
+.maplibregl-marker:has(.pin) {
+  z-index: 1;
+}
+
+.maplibregl-marker:has([aria-pressed='true']) {
+  z-index: 2;
+}
+
+.maplibregl-marker:has(.user-dot) {
+  pointer-events: none;
+}
+
+.pin[aria-pressed='true'] span {
+  width: 42px;
+  height: 42px;
+}
+
+.pin .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.user-dot {
+  width: 18px;
+  height: 18px;
+  display: block;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #0a7aff;
+  box-shadow: 0 0 4px rgb(0 0 0 / 50%);
+}
+
+/* Leaves the credits of the map in sight. */
+.map-bottom {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  left: 12px;
+  z-index: 2;
+  max-height: 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.map-bottom > * {
+  pointer-events: auto;
+}
+
+.center-button,
+.map-card {
+  background: var(--background);
+  box-shadow: 0 1px 8px rgb(0 0 0 / 25%);
+}
+
+.center-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--accent);
+}
+
+.map-card {
+  width: 100%;
+  overflow-y: auto;
+  padding-left: 16px;
+  border-radius: 14px;
+}
+
+.map-card li:last-child .row {
+  border-bottom: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* The dark drawing of the service can hardly be read. */
+  .map-drawing .maplibregl-canvas {
+    filter: brightness(2.4);
+  }
+}

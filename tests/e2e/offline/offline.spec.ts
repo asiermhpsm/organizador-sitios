@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { fakeMap } from '../fakeMap'
+import { openWith } from '../openWith'
 
 test('opens and works without connection after the first visit', async ({ page, context }) => {
   await page.goto('./')
@@ -100,4 +102,32 @@ test('creates and restores a copy without connection', async ({ page, context })
   await page.reload()
 
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
+})
+
+test('shows the places on a plain map without connection, and draws it when the connection returns', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  const calls = await fakeMap(page)
+  await openWith(page, [{ name: 'Café Alfil', location: { lat: 40.41, lng: -3.7 } }, { name: 'Museo', location: { lat: 40.42, lng: -3.7 } }])
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+  await context.setOffline(true)
+  await page.reload()
+
+  // It is the first time that the map opens.
+  await page.getByRole('button', { name: 'Mapa' }).click()
+  await expect(page.getByText('Sin conexión: el mapa no se puede cargar')).toBeVisible()
+  const cafe = page.getByRole('button', { name: 'Café Alfil, Otros, pendiente' })
+  const before = await cafe.boundingBox()
+  await page.getByRole('region', { name: 'Mapa' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await cafe.boundingBox())?.x).toBeLessThan((before?.x ?? 0) - 50)
+  await cafe.click()
+  await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtros330 mPendiente'])
+  expect(calls).toEqual([])
+
+  const callsAfter = await fakeMap(page)
+  await context.setOffline(false)
+  await expect(page.getByText('Sin conexión')).toHaveCount(0)
+  await expect.poll(() => callsAfter.some((call) => call.includes('/invented/'))).toBe(true)
 })

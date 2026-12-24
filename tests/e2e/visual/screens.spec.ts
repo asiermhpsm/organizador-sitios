@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
+import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
 import { openWith } from '../openWith'
 
@@ -25,6 +26,15 @@ async function searchLocation(page: Page, answer: object): Promise<void> {
   await page.getByLabel('Nombre').fill('Café Alfil')
   await button(page, 'Buscar por nombre').tap()
   await button(page, 'Buscar').tap()
+}
+
+/** Opens the map and waits until all its pieces are drawn. */
+async function openMap(page: Page): Promise<void> {
+  const calls = await fakeMap(page)
+  await button(page, 'Mapa').tap()
+  await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  await expect.poll(() => calls.some((call) => call.includes('/invented/'))).toBe(true)
+  await page.waitForLoadState('networkidle')
 }
 
 /** Leaves each screen ready for its picture. All of them start in the list, with the places above. */
@@ -62,6 +72,19 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Precio').tap()
     await button(page, '€').tap()
     await button(page, 'Cerrar').tap()
+  },
+  map: openMap,
+  'map-card': async (page) => {
+    await openMap(page)
+    await button(page, '2 sitios juntos').tap()
+    await page.getByRole('button', { name: 'Café Alfil, Café, visitado' }).tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'map-without-service': async (page) => {
+    await page.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+    await page.getByRole('searchbox').fill('nada')
+    await button(page, 'Mapa').tap()
+    await expect(page.getByText('El mapa no responde ahora')).toBeVisible()
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
   categories: async (page) => {

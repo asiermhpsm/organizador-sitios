@@ -1,51 +1,14 @@
-import { findCategory, type Category } from '../domain/category'
-import { PRICE_LABELS } from '../domain/describe'
-import { formatDistance, sortByDistance, type NearbyPlace } from '../domain/distance'
+import { sortByDistance } from '../domain/distance'
 import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
 import type { Library } from '../domain/library'
 import { pickRandom } from '../domain/random'
 import type { UserLocation } from '../platform/location'
-import { CategoryIcon, Icon, ICONS } from './Icon'
+import { Icon, ICONS } from './Icon'
+import { PlaceRows } from './PlaceRows'
 
 const LOCATION_PROBLEMS = {
   denied: 'Sin permiso de ubicación, la lista va por nombre. Revísalo en Ajustes > Privacidad y seguridad > Localización.',
   unavailable: 'No se encuentra tu ubicación. La lista va por nombre.',
-}
-
-interface PlaceRowsProps {
-  places: NearbyPlace[]
-  categories: Category[]
-  onOpen: (id: string) => void
-}
-
-function PlaceRows({ places, categories, onOpen }: PlaceRowsProps) {
-  return (
-    <ul>
-      {places.map(({ place: { id, name, categoryId, price, rating, visited }, distance }) => {
-        const category = findCategory(categories, categoryId)
-        const summary = [category.name, price && PRICE_LABELS[price], rating && `★ ${String(rating)}`]
-        return (
-          <li key={id}>
-            <button type="button" onClick={() => { onOpen(id) }}>
-              <CategoryIcon name={category.icon} />
-              <span className="row">
-                <span className="row-text">
-                  <strong>{name}</strong>
-                  <span>{summary.filter(Boolean).join(' · ')}</span>
-                </span>
-                <span className="row-side">
-                  {distance !== undefined && <span>{formatDistance(distance)}</span>}
-                  <span className={visited ? 'state' : 'state pending'}>
-                    {visited ? 'Visitado' : 'Pendiente'}
-                  </span>
-                </span>
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
-  )
 }
 
 interface PlacesScreenProps {

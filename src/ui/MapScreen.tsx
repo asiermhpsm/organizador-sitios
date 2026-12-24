@@ -1,0 +1,99 @@
+import { lazy, Suspense } from 'react'
+import type { Category } from '../domain/category'
+import { sortByDistance } from '../domain/distance'
+import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
+import { describeMissing, placesOnMap, type MapView } from '../domain/map'
+import type { UserLocation } from '../platform/location'
+import { Icon, ICONS } from './Icon'
+import { MapBoundary } from './MapBoundary'
+import { PlaceRows } from './PlaceRows'
+
+// The map library is large: it is only loaded when the map opens.
+const MapCanvas = lazy(() => import('./MapCanvas'))
+
+const LOCATION_PROBLEMS = {
+  denied: 'Sin permiso de ubicación no sales en el mapa. Revísalo en Ajustes > Privacidad y seguridad > Localización.',
+  unavailable: 'No se encuentra tu ubicación.',
+}
+
+/** What is remembered of the map while a place or the filters are open. */
+export interface MapState {
+  /** Where the user left it. Absent until they move it. */
+  view?: MapView
+  /** Places whose card is open. */
+  selected: string[]
+}
+
+interface MapScreenProps {
+  categories: Category[]
+  /** Places that meet the search and the filters. */
+  found: FilteredPlaces
+  /** Whether there is any place saved. */
+  empty: boolean
+  location: UserLocation
+  query: string
+  filters: Filters
+  state: MapState
+  onStateChange: (change: Partial<MapState>) => void
+  onOpenFilters: () => void
+  onOpenList: () => void
+  onOpen: (id: string) => void
+}
+
+/** The places of the list on a map. */
+export function MapScreen(props: MapScreenProps) {
+  const { categories, found, empty, location, query, filters, state, onStateChange } = props
+  const { onOpenFilters, onOpenList, onOpen } = props
+  const { position, problem, retry } = location
+  const places = placesOnMap(found)
+  const card = places.filter(({ id }) => state.selected.includes(id))
+  const chosenFilters = countFilters(filters)
+  const nothingFound = found.matching.length + found.unknown.length === 0
+  const missing = describeMissing(found)
+
+  return (
+    <main className="map-screen">
+      <div className="list-header">
+        <h1>Mapa</h1>
+        <button type="button" className="filters-button" onClick={onOpenFilters}>
+          {chosenFilters > 0 ? `Filtros (${String(chosenFilters)})` : 'Filtros'}
+        </button>
+        <button type="button" className="map-button" onClick={onOpenList}>
+          <Icon path={ICONS.list} />
+          Lista
+        </button>
+      </div>
+      {problem && (
+        <div className="location-notice">
+          <p>{LOCATION_PROBLEMS[problem]}</p>
+          <button type="button" onClick={retry}>Reintentar</button>
+        </div>
+      )}
+      {empty && <p className="map-notice">Todavía no hay sitios. Pulsa el botón + para añadir el primero.</p>}
+      {!empty && query.trim() && <p className="map-notice">Búsqueda: {query.trim()}</p>}
+      {!empty && nothingFound && <p className="map-notice">Ningún sitio coincide.</p>}
+      {missing && <p className="map-notice">{missing}</p>}
+      <div className="map-area">
+        <MapBoundary>
+          <Suspense fallback={<p className="map-notice">Abriendo el mapa...</p>}>
+            <MapCanvas
+              places={places}
+              categories={categories}
+              position={position}
+              view={state.view}
+              onViewChange={(view) => { onStateChange({ view }) }}
+              selected={state.selected}
+              onSelect={(selected) => { onStateChange({ selected }) }}
+            >
+              {card.length > 0 && (
+                <div className="map-card place-list">
+                  <PlaceRows places={sortByDistance(card, position)} categories={categories} onOpen={onOpen} arrow />
+                </div>
+              )}
+            </MapCanvas>
+          </Suspense>
+        </MapBoundary>
+      </div>
+    </main>
+  )
+}
