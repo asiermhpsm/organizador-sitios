@@ -21,7 +21,7 @@ export interface Filters {
 export const NO_FILTERS: Filters = { categories: [], prices: [], cuisines: [], routeDifficulties: [], tags: [] }
 
 /** Returns how many options are chosen. */
-export function countFilters(filters: Filters): number {
+export function countFilters(filters: object): number {
   return Object.values(filters).reduce<number>(
     (sum, value: unknown) => sum + (Array.isArray(value) ? value.length : value === undefined ? 0 : 1),
     0,
@@ -40,13 +40,14 @@ export interface FilteredPlaces {
 type Check = boolean | undefined
 
 /** Checks one filter against the data of a place. An unused filter is always met. */
-function check<F, V>(filter: F | undefined, value: V | undefined, meets: (filter: F, value: V) => boolean): Check {
+export function check<F, V>(filter: F | undefined, value: V | undefined, meets: (filter: F, value: V) => boolean): Check {
   if (filter === undefined || (Array.isArray(filter) && filter.length === 0)) return true
   return value === undefined ? undefined : meets(filter, value)
 }
 
 const includes = <T>(chosen: T[], value: T) => chosen.includes(value)
-const equals = <T>(chosen: T, value: T) => chosen === value
+/** Filter of a field with a single value. */
+export const equals = <T>(chosen: T, value: T) => chosen === value
 
 /** Separates the places that meet the filters from those without enough data. `day` is today, `YYYY-MM-DD`. */
 export function filterPlaces(places: Place[], categories: Category[], filters: Filters, day: string): FilteredPlaces {

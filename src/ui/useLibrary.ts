@@ -10,8 +10,12 @@ import type { Library } from '../domain/library'
 export function useLibrary(): Library | 'error' | undefined {
   return useLiveQuery(async () => {
     try {
-      const [places, categories] = await Promise.all([db.places.toArray(), db.categories.toArray()])
-      return { places, categories: sortCategories(categories) }
+      const [places, ideas, categories] = await Promise.all([
+        db.places.toArray(),
+        db.ideas.toArray(),
+        db.categories.toArray(),
+      ])
+      return { places, ideas, categories: sortCategories(categories) }
     } catch {
       return 'error'
     }

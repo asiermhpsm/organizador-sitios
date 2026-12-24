@@ -15,7 +15,7 @@ interface TabBarProps {
   onAdd: () => void
 }
 
-/** Bottom navigation bar, with the button to add a place. */
+/** Bottom navigation bar, with the button to add an idea from their tab and a place from the others. */
 export function TabBar({ current, onChange, onAdd }: TabBarProps) {
   return (
     <nav className="tab-bar" aria-label="Principal">
@@ -30,7 +30,12 @@ export function TabBar({ current, onChange, onAdd }: TabBarProps) {
           {label}
         </button>
       ))}
-      <button type="button" className="add" aria-label="Añadir sitio" onClick={onAdd}>
+      <button
+        type="button"
+        className="add"
+        aria-label={current === 'ideas' ? 'Añadir idea' : 'Añadir sitio'}
+        onClick={onAdd}
+      >
         <Icon path={ICONS.add} />
       </button>
     </nav>

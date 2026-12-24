@@ -1,7 +1,8 @@
+import type { Category } from '../domain/category'
 import { sortByDistance } from '../domain/distance'
-import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
-import type { Library } from '../domain/library'
+import { countFilters, type Filters } from '../domain/filters'
 import { pickRandom } from '../domain/random'
+import type { Found, Spot } from '../domain/spot'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
 import { PlaceRows } from './PlaceRows'
@@ -12,39 +13,41 @@ const LOCATION_PROBLEMS = {
 }
 
 interface PlacesScreenProps {
-  library: Library
-  /** Places that meet the search and the filters. */
-  found: FilteredPlaces
+  categories: Category[]
+  /** Places and ideas that meet the search and the filters. */
+  found: Found
+  /** Whether there is nothing to show, not even without search or filters. */
+  empty: boolean
   location: UserLocation
   query: string
   onQueryChange: (query: string) => void
   filters: Filters
   onFiltersChange: (filters: Filters) => void
   onOpenFilters: () => void
-  onOpen: (id: string) => void
+  onOpen: (spot: Spot) => void
   onOpenMap: () => void
 }
 
-/** List of saved places, the nearest first. */
+/** List of saved places, with the ideas that have a shop, the nearest first. */
 export function PlacesScreen(props: PlacesScreenProps) {
-  const { library: { places, categories }, found, location, onOpen, onOpenMap } = props
+  const { categories, found, empty, location, onOpen, onOpenMap } = props
   const { query, onQueryChange, filters, onFiltersChange, onOpenFilters } = props
   const { position, problem, retry } = location
-  const matching = sortByDistance(found.matching, position)
+  const matching = sortByDistance<Spot>([...found.matching, ...found.ideas], position)
   const unknown = sortByDistance(found.unknown, position)
   const chosenFilters = countFilters(filters)
   const onlyPending = filters.visited === false
 
   const surprise = () => {
-    const chosen = pickRandom(matching)
-    if (chosen) onOpen(chosen.place.id)
+    const chosen = pickRandom(sortByDistance(found.matching, position))
+    if (chosen) onOpen(chosen.place)
   }
 
   return (
     <main className="list-screen">
       <div className="list-header">
         <h1>{position ? 'Cerca de ti' : 'Sitios'}</h1>
-        <button type="button" aria-label="Sorpréndeme" disabled={matching.length === 0} onClick={surprise}>
+        <button type="button" aria-label="Sorpréndeme" disabled={found.matching.length === 0} onClick={surprise}>
           <Icon path={ICONS.surprise} />
         </button>
         <button type="button" className="map-button" onClick={onOpenMap}>
@@ -52,7 +55,7 @@ export function PlacesScreen(props: PlacesScreenProps) {
           Mapa
         </button>
       </div>
-      {places.length === 0 ? (
+      {empty ? (
         <p className="empty">Todavía no hay sitios. Pulsa el botón + para añadir el primero.</p>
       ) : (
         <>

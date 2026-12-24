@@ -4,14 +4,11 @@ import type { FoundPlace } from '../domain/geocoding'
 import type { Coordinates } from '../domain/place'
 import { findPlaces, type SearchResult } from '../platform/geocoder'
 
-const PROBLEMS = {
-  offline: 'Para buscar hace falta conexión. Puedes guardar el sitio sin ubicación y añadirla más tarde.',
-  unavailable: 'El buscador no responde. Inténtalo más tarde o pega las coordenadas.',
-}
-
 interface PlaceSearchScreenProps {
   /** Text to start with. */
   initialText: string
+  /** What can still be saved without a location. */
+  saving: 'el sitio' | 'la idea'
   /** Where the user is, if known. */
   position?: Coordinates
   onChoose: (place: FoundPlace) => void
@@ -19,7 +16,8 @@ interface PlaceSearchScreenProps {
 }
 
 /** Looks for the location of a place by its name. It only searches when the user asks. */
-export function PlaceSearchScreen({ initialText, position, onChoose, onCancel }: PlaceSearchScreenProps) {
+export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
+  const { initialText, saving, position, onChoose, onCancel } = props
   const [text, setText] = useState(initialText)
   const [result, setResult] = useState<SearchResult>()
   const [searching, setSearching] = useState(false)
@@ -52,7 +50,11 @@ export function PlaceSearchScreen({ initialText, position, onChoose, onCancel }:
   const describe = () => {
     if (searching) return 'Buscando...'
     if (!result) return ''
-    if ('problem' in result) return PROBLEMS[result.problem]
+    if ('problem' in result) {
+      return result.problem === 'offline'
+        ? `Para buscar hace falta conexión. Puedes guardar ${saving} sin ubicación y añadirla más tarde.`
+        : 'El buscador no responde. Inténtalo más tarde o pega las coordenadas.'
+    }
     return places.length > 0 ? '' : 'No hay resultados. Prueba con menos palabras o añade la ciudad.'
   }
 

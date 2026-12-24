@@ -53,8 +53,8 @@ test('starts with an empty list that explains how to add a place', async () => {
 })
 
 test.each([
-  ['Ideas', 'Próximamente: regalos y webs que quieras recordar.'],
-  ['Ajustes', /Tus sitios solo están en este dispositivo/],
+  ['Ideas', 'Todavía no hay ideas. Pulsa el botón + para apuntar un regalo o una web.'],
+  ['Ajustes', /Tus sitios y tus ideas solo están en este dispositivo/],
 ])('shows the %s screen, marks only its tab and returns to the places', async (name, text) => {
   await openWith()
 

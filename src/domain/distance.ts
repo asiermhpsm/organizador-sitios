@@ -1,4 +1,4 @@
-import { sortByName, type Coordinates, type Place } from './place'
+import { sortByName, type Coordinates } from './place'
 
 const EARTH_RADIUS_METRES = 6_371_009
 
@@ -22,9 +22,9 @@ export function formatDistance(metres: number): string {
   return `${km.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} km`
 }
 
-/** Place with its distance in metres, absent when it cannot be known. */
-export interface NearbyPlace {
-  place: Place
+/** Place, or idea with a shop, with its distance in metres, absent when it cannot be known. */
+export interface NearbyPlace<T> {
+  place: T
   distance?: number
 }
 
@@ -32,7 +32,10 @@ export interface NearbyPlace {
  * Returns the places from nearest to farthest. Those without a location go last, by name,
  * and so do all of them when the position is unknown.
  */
-export function sortByDistance(places: Place[], position: Coordinates | undefined): NearbyPlace[] {
+export function sortByDistance<T extends { name: string; location?: Coordinates }>(
+  places: T[],
+  position: Coordinates | undefined,
+): NearbyPlace<T>[] {
   return sortByName(places)
     .map((place) => ({
       place,

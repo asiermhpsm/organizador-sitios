@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fakeDarkMode } from '../../tests/fixtures/darkMode'
 import { changeVisibility, fakeGeolocation, type DeviceAnswer } from '../../tests/fixtures/geolocation'
 import { maps, resetMaps } from '../../tests/fixtures/maplibre'
+import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import { db } from '../data/database'
 import { useAppUpdate } from '../platform/appUpdate'
@@ -343,4 +344,41 @@ test('the rest of the app works when the map cannot be drawn', async () => {
 
   await press('Lista')
   expect(rows()).toHaveLength(1)
+})
+
+test('the ideas with a shop are on the map, red until they are bought, and lead back to it', async () => {
+  await db.ideas.bulkAdd([
+    sampleIdea({ name: 'Libro', price: 25, recipients: ['Marta'], location: CAFE.location }),
+    sampleIdea({ name: 'Taza', bought: true, location: BAR.location }),
+    sampleIdea({ name: 'Solo web' }),
+  ])
+  await openMap()
+  const idea = (name: string) => button(new RegExp(`^${name}, Idea,`))
+  expect(idea('Libro')).toHaveAccessibleName('Libro, Idea, por comprar')
+  expect(idea('Libro')).toHaveClass('pending')
+  expect(idea('Taza')).toHaveAccessibleName('Taza, Idea, comprada')
+  expect(idea('Taza')).not.toHaveClass('pending')
+  // The ones without a shop are not missing from the map.
+  expect(screen.queryByText(/Fuera del mapa|Todavía no hay|coincide/)).not.toBeInTheDocument()
+
+  await userEvent.click(idea('Libro'))
+  expect(rows()).toEqual(['LibroIdea · Para Marta · 25 €Por comprar'])
+  await userEvent.click(within(screen.getByRole('listitem')).getByRole('button'))
+  expect(heading()).toHaveTextContent('Libro')
+  await press('Mapa')
+
+  expect(heading()).toHaveTextContent('Mapa')
+  expect(rows()).toHaveLength(1)
+})
+
+test.each([
+  [1, 1, '1 sitio y 1 idea juntos'], [0, 2, '2 ideas juntas'], [2, 1, '2 sitios y 1 idea juntos'],
+])('names a group of %i places and %i ideas', async (places, ideas, name) => {
+  const { location } = CAFE
+  await db.ideas.bulkAdd(Array.from({ length: ideas }, () => sampleIdea({ location })))
+  await openMap(...Array.from({ length: places }, () => CAFE))
+
+  await press(name)
+
+  expect(rows()).toHaveLength(places + ideas)
 })

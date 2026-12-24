@@ -1,4 +1,5 @@
 import { OTHER_CATEGORY_ID, type Category } from './category'
+import type { Idea } from './idea'
 import type { Library } from './library'
 import type { Coordinates, Place, PlaceDates } from './place'
 
@@ -6,7 +7,7 @@ import type { Coordinates, Place, PlaceDates } from './place'
  * Format of the file. A change adds 1, converts the old copies in `parseBackup` and keeps a sample of
  * the previous one in `tests/fixtures`.
  */
-const FORMAT = 1
+const FORMAT = 2
 
 /** Copy of everything saved. */
 export interface Backup extends Library {
@@ -18,8 +19,8 @@ export interface Backup extends Library {
 export type BackupProblem = 'invalid' | 'newer'
 
 /** Writes the contents of the backup file. */
-export function createBackup({ places, categories }: Library, createdAt: number): string {
-  return JSON.stringify({ app: 'rincones', format: FORMAT, createdAt, places, categories })
+export function createBackup({ places, ideas, categories }: Library, createdAt: number): string {
+  return JSON.stringify({ app: 'rincones', format: FORMAT, createdAt, places, ideas, categories })
 }
 
 type Check = (value: unknown) => boolean
@@ -45,6 +46,8 @@ const hasFields = <T>(checks: Record<keyof T, Check>): Check => (value) => {
     && Object.entries<Check>(checks).every(([name, check]) => check(fields[name]))
 }
 
+const isLocation = hasFields<Coordinates>({ lat: isBetween(-90, 90), lng: isBetween(-180, 180) })
+
 const isPlace = hasFields<Place>({
   id: isFilled,
   name: isFilled,
@@ -53,7 +56,7 @@ const isPlace = hasFields<Place>({
   visited: isFlag,
   createdAt: isTime,
   updatedAt: isTime,
-  location: optional(hasFields<Coordinates>({ lat: isBetween(-90, 90), lng: isBetween(-180, 180) })),
+  location: optional(isLocation),
   price: optional(isOneOf(1, 2, 3, 4)),
   rating: optional(isOneOf(1, 2, 3, 4, 5)),
   setting: optional(isOneOf('indoor', 'outdoor')),
@@ -66,9 +69,28 @@ const isPlace = hasFields<Place>({
   notes: optional(isFilled),
 })
 
+const isIdea = hasFields<Idea>({
+  id: isFilled,
+  name: isFilled,
+  recipients: isListOf(isFilled),
+  occasions: isListOf(isFilled),
+  bought: isFlag,
+  createdAt: isTime,
+  updatedAt: isTime,
+  price: optional(isBetween(0, 999999.99)),
+  website: optional(isWebsite),
+  shop: optional(isFilled),
+  location: optional(isLocation),
+  notes: optional(isFilled),
+})
+
 const isCategory = hasFields<Category>({ id: isFilled, name: isFilled, icon: isFilled, order: Number.isFinite })
 
 const hasUniqueIds = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id)).size === rows.length
+
+/** Format 1 had no ideas. */
+const convertOld = (file: object) =>
+  'format' in file && file.format === 1 && !('ideas' in file) ? { ...file, format: 2, ideas: [] } : file
 
 /** Reads a backup file and checks all of it, so that a damaged one is never restored in part. */
 export function parseBackup(text: string): { backup: Backup } | { problem: BackupProblem } {
@@ -88,12 +110,14 @@ export function parseBackup(text: string): { backup: Backup } | { problem: Backu
     format: isOneOf(FORMAT),
     createdAt: isTime,
     places: isListOf(isPlace),
+    ideas: isListOf(isIdea),
     categories: isListOf(isCategory),
   })
-  if (!isBackup(file)) return { problem: 'invalid' }
+  const current = convertOld(file)
+  if (!isBackup(current)) return { problem: 'invalid' }
 
-  const { createdAt, places, categories } = file as unknown as Backup
-  const isComplete = hasUniqueIds(places) && hasUniqueIds(categories)
+  const { createdAt, places, ideas, categories } = current as Backup
+  const isComplete = hasUniqueIds(places) && hasUniqueIds(ideas) && hasUniqueIds(categories)
     && categories.some(({ id }) => id === OTHER_CATEGORY_ID)
-  return isComplete ? { backup: { createdAt, places, categories } } : { problem: 'invalid' }
+  return isComplete ? { backup: { createdAt, places, ideas, categories } } : { problem: 'invalid' }
 }

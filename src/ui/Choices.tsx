@@ -70,32 +70,72 @@ export function MultiChoices<T extends string | number>({ values, onChange, ...g
   )
 }
 
-const VISITED_OPTIONS = [
-  { visited: false, label: 'Pendiente' },
-  { visited: true, label: 'Visitado' },
-]
+interface AnyOrOneProps<T> {
+  label: string
+  options: { value: T; label: string }[]
+  value: T | undefined
+  onChange: (value: T | undefined) => void
+  /** Name of the option that chooses all of them. */
+  anyLabel?: string
+}
+
+/** One option or all of them. */
+export function AnyOrOne<T extends string | boolean>(props: AnyOrOneProps<T>) {
+  const { label, options, value, onChange, anyLabel = 'Todos' } = props
+  return (
+    <Choices<T | 'any'>
+      label={label}
+      look="segments"
+      options={[{ value: 'any', label: anyLabel }, ...options]}
+      value={value ?? 'any'}
+      onChange={(chosen) => { onChange(chosen === 'any' ? undefined : chosen) }}
+    />
+  )
+}
+
+interface StateChoiceProps {
+  /** Names of the state before and after. */
+  labels: [string, string]
+  done: boolean
+  onChange: (done: boolean) => void
+}
+
+/** Two states, one of which is always chosen. */
+function StateChoice({ labels, done, onChange }: StateChoiceProps) {
+  return (
+    <div className="segments" role="group" aria-label="Estado">
+      {labels.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={done === (i === 1)}
+          onClick={() => { onChange(i === 1) }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 interface VisitedChoiceProps {
   visited: boolean
   onChange: (visited: boolean) => void
 }
 
-/** Pending or visited. One of them is always chosen. */
+/** Whether a place is pending or visited. */
 export function VisitedChoice({ visited, onChange }: VisitedChoiceProps) {
-  return (
-    <div className="segments" role="group" aria-label="Estado">
-      {VISITED_OPTIONS.map((option) => (
-        <button
-          key={option.label}
-          type="button"
-          aria-pressed={option.visited === visited}
-          onClick={() => { onChange(option.visited) }}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
+  return <StateChoice labels={['Pendiente', 'Visitado']} done={visited} onChange={onChange} />
+}
+
+interface BoughtChoiceProps {
+  bought: boolean
+  onChange: (bought: boolean) => void
+}
+
+/** Whether an idea is still to buy or bought. */
+export function BoughtChoice({ bought, onChange }: BoughtChoiceProps) {
+  return <StateChoice labels={['Por comprar', 'Comprada']} done={bought} onChange={onChange} />
 }
 
 const RATINGS: Rating[] = [1, 2, 3, 4, 5]

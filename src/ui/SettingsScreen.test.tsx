@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent as events } from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import oldBackup from '../../tests/fixtures/backup-v1.json'
 import { fakeGeolocation } from '../../tests/fixtures/geolocation'
+import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import { db } from '../data/database'
 import { createBackup, parseBackup } from '../domain/backup'
@@ -52,7 +54,7 @@ const chooseFile = (content: string) =>
 
 /** Contents of a backup with these places. */
 const backupOf = (...places: Partial<Place>[]) =>
-  createBackup({ places: places.map(samplePlace), categories: INITIAL_CATEGORIES }, Date.parse('2026-12-20T18:30:00'))
+  createBackup({ places: places.map(samplePlace), ideas: [], categories: INITIAL_CATEGORIES }, Date.parse('2026-12-20T18:30:00'))
 
 test('lists the categories and returns to the settings', async () => {
   await openCategories()
@@ -218,6 +220,7 @@ test('creates a copy of everything, named with the date', async () => {
     backup: {
       createdAt: new Date('2026-12-22T09:00:00').getTime(),
       places: await db.places.toArray(),
+      ideas: [],
       categories: INITIAL_CATEGORIES,
     },
   })
@@ -261,6 +264,47 @@ test('shows what the copy has and does nothing if it is cancelled', async () => 
   await press('Cancelar')
   expect(await heading('Ajustes')).toBeInTheDocument()
   expect((await db.places.toArray()).map(({ name }) => name)).toEqual(['Mío'])
+})
+
+test('counts the ideas of both sides as soon as one has any', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await db.ideas.bulkAdd([sampleIdea(), sampleIdea()])
+  await openSettings({ name: 'Mío' })
+
+  vi.mocked(saveFile).mockResolvedValue(true)
+  await press('Crear una copia')
+  expect(await screen.findByText('Copia creada con 1 sitio y 2 ideas.')).toBeInTheDocument()
+
+  await chooseFile(backupOf({ name: 'Uno' }))
+  await heading('Restaurar una copia')
+  expect(screen.getAllByRole('definition').slice(1).map((value) => value.textContent)).toEqual([
+    '1 sitio y 0 ideas', '1 sitio y 2 ideas',
+  ])
+  await press('Reemplazar todo')
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(
+    '¿Reemplazar todo? Se borrará lo que tienes ahora (1 sitio y 2 ideas). No se puede deshacer.',
+  )
+})
+
+test('restores the ideas and shows them all, without search or filters', async () => {
+  await db.ideas.add(sampleIdea({ name: 'Mía', createdAt: 2 }))
+  await openSettings()
+  await press('Ideas')
+  await userEvent.type(screen.getByRole('searchbox'), 'mia')
+  await press('Filtros')
+  await press('Por comprar')
+  await press('Cerrar')
+  await press('Ajustes')
+  await chooseFile(createBackup(
+    { places: [], ideas: [sampleIdea({ name: 'Copiada', bought: true })], categories: INITIAL_CATEGORIES }, 1,
+  ))
+  await heading('Restaurar una copia')
+
+  await press('Mezclar con lo que tengo')
+
+  expect(await screen.findByText('Copia restaurada.')).toBeInTheDocument()
+  await press('Ideas')
+  expect(rows()).toEqual(['Mía', 'Copiada'])
 })
 
 test('merges the copy and shows every place, without search or filters', async () => {
@@ -326,6 +370,19 @@ test.each([
   await chooseFile(backupOf())
   expect(await heading('Restaurar una copia')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a copy made before the ideas existed leaves them as they are when it is merged', async () => {
+  await db.ideas.add(sampleIdea({ name: 'Mía' }))
+  await openSettings()
+
+  await chooseFile(JSON.stringify(oldBackup))
+  await heading('Restaurar una copia')
+  await press('Mezclar con lo que tengo')
+
+  await heading('Ajustes')
+  expect((await db.ideas.toArray()).map(({ name }) => name)).toEqual(['Mía'])
+  expect(await db.places.toArray()).toEqual(oldBackup.places)
 })
 
 test('warns when the file cannot be read', async () => {

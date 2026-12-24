@@ -1,15 +1,19 @@
-import type { Place } from './place'
 import { normalizeText } from './text'
 
 const MAX_SUGGESTIONS = 8
 
 const isSameTag = (a: string) => (b: string) => normalizeText(a) === normalizeText(b)
 
-/** Returns every tag in use, the most used first. */
-export function knownTags(places: Place[]): string[] {
+/** Returns each text once, the most used first. */
+export function sortByUse(texts: string[]): string[] {
   const uses = new Map<string, number>()
-  for (const tag of places.flatMap((place) => place.tags)) uses.set(tag, (uses.get(tag) ?? 0) + 1)
-  return [...uses].sort(([a, m], [b, n]) => n - m || a.localeCompare(b, 'es')).map(([tag]) => tag)
+  for (const text of texts) uses.set(text, (uses.get(text) ?? 0) + 1)
+  return [...uses].sort(([a, m], [b, n]) => n - m || a.localeCompare(b, 'es')).map(([text]) => text)
+}
+
+/** Returns every tag in use, the most used first. */
+export function knownTags(places: { tags: string[] }[]): string[] {
+  return sortByUse(places.flatMap(({ tags }) => tags))
 }
 
 /**

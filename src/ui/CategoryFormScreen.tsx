@@ -9,7 +9,7 @@ import { useAction } from './useAction'
 interface CategoryFormScreenProps {
   /** Category to edit; without it, a new one is added. */
   category?: Category
-  library: Library
+  library: Pick<Library, 'places' | 'categories'>
   onClose: () => void
   onDeleted: (id: string) => void
 }

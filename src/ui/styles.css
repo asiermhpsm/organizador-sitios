@@ -164,6 +164,11 @@ main .error {
   color: var(--muted);
 }
 
+/* At the end of the header it lines up with the rows. */
+.list-header .filters-button:last-child {
+  margin-right: -10px;
+}
+
 .list-header .map-button {
   gap: 6px;
   padding: 0 15px 0 12px;
@@ -762,6 +767,7 @@ dd {
 }
 
 .list-header .filters-button {
+  gap: 6px;
   padding: 0 10px;
   font-size: 16px;
 }

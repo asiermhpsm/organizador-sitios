@@ -84,6 +84,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     return (
       <PlaceSearchScreen
         initialText={form.name.trim()}
+        saving="el sitio"
         position={position}
         onChoose={choose}
         onCancel={() => { setSearching(false) }}
@@ -188,6 +189,11 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
               onChange={(needsBooking) => { change({ needsBooking }) }}
             />
             <TagInput
+              label="Etiquetas"
+              noun="etiqueta"
+              placeholder="Escribe una y pulsa Añadir"
+              autoCapitalize="none"
+              suggestionsLabel="Etiquetas que ya usas"
               tags={form.tags}
               onChange={(tags) => { change({ tags }) }}
               text={tagText}

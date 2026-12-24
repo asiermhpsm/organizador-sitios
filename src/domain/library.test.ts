@@ -1,11 +1,13 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
+import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import { INITIAL_CATEGORIES, OTHER_CATEGORY_ID } from './category'
 import { mergeLibraries, type Library } from './library'
 
 const OTHER = { id: OTHER_CATEGORY_ID, name: 'Otros', icon: 'other', order: 11 }
-const library = (places: Library['places'], categories = [OTHER]): Library => ({ places, categories })
+const library = (places: Library['places'], categories = [OTHER], ideas: Library['ideas'] = []): Library =>
+  ({ places, ideas, categories })
 
 test('adds what only the copy has and keeps what only the phone has', () => {
   const mine = samplePlace({ name: 'Mío' })
@@ -23,6 +25,18 @@ test.each([
   const other = library([samplePlace({ id: 'same', name: 'Copia', updatedAt: copy })])
 
   expect(mergeLibraries(current, other).places.map(({ name }) => name)).toEqual([expected])
+})
+
+test('the ideas are joined with the same rules', () => {
+  const mine = sampleIdea({ name: 'Mía' })
+  const copied = sampleIdea({ name: 'De la copia' })
+  const versions = [1, 2].map((updatedAt) => sampleIdea({ id: 'same', name: String(updatedAt), updatedAt }))
+  const merge = (current: Library['ideas'], copy: Library['ideas']) =>
+    mergeLibraries(library([], [OTHER], current), library([], [OTHER], copy)).ideas
+
+  expect(merge([mine], [copied])).toEqual([mine, copied])
+  expect(merge([versions[0]], [versions[1]])).toEqual([versions[1]])
+  expect(merge([versions[1]], [versions[0]])).toEqual([versions[1]])
 })
 
 test('adds the missing categories at the end, in their order, and keeps the current ones', () => {

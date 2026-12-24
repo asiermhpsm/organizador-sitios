@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { toDay } from '../domain/dates'
 import { filterPlaces, NO_FILTERS } from '../domain/filters'
+import { searchIdeas } from '../domain/idea'
+import { filterIdeas, NO_IDEA_FILTERS } from '../domain/ideaFilters'
 import type { Library } from '../domain/library'
 import { searchPlaces } from '../domain/search'
-import { knownTags } from '../domain/tags'
+import { ideasAmongPlaces, isIdea, type Found, type Spot } from '../domain/spot'
+import { knownTags, sortByUse } from '../domain/tags'
 import { useUserLocation } from '../platform/location'
 import { CategoriesScreen } from './CategoriesScreen'
 import { CategoryFormScreen } from './CategoryFormScreen'
 import { FiltersScreen } from './FiltersScreen'
+import { IdeaFiltersScreen } from './IdeaFiltersScreen'
+import { IdeaFormScreen } from './IdeaFormScreen'
+import { IdeaScreen } from './IdeaScreen'
+import { IdeasScreen } from './IdeasScreen'
 import { MapScreen, type MapState } from './MapScreen'
 import { PlaceFormScreen } from './PlaceFormScreen'
 import { PlaceScreen } from './PlaceScreen'
@@ -19,14 +26,16 @@ import { useLibrary } from './useLibrary'
 
 /** What is open over the tabs. */
 type Overlay =
-  | { screen: 'add' | 'filters' | 'categories' }
-  | { screen: 'place' | 'edit'; id: string }
+  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' }
+  | { screen: 'place' | 'edit' | 'idea' | 'editIdea'; id: string }
   | { screen: 'category'; categoryId?: string }
 
 /** The map as it opens. */
 const NEW_MAP: MapState = { selected: [] }
 
-const EMPTY_LIBRARY: Library = { places: [], categories: [] }
+const TITLES: Record<TabId, string> = { places: 'Sitios', ideas: 'Ideas', settings: 'Ajustes' }
+
+const EMPTY_LIBRARY: Library = { places: [], ideas: [], categories: [] }
 
 /** Application shell: decides which screen is shown. */
 export function App() {
@@ -35,23 +44,43 @@ export function App() {
   const [tab, setTab] = useState<TabId>('places')
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
+  const [ideaQuery, setIdeaQuery] = useState('')
+  const [ideaFilters, setIdeaFilters] = useState(NO_IDEA_FILTERS)
   // Absent while the tab of places shows the list.
   const [map, setMap] = useState<MapState>()
   const [requested, setOverlay] = useState<Overlay>()
-  const { places, categories } = library && library !== 'error' ? library : EMPTY_LIBRARY
-  const place = requested && 'id' in requested ? places.find(({ id }) => id === requested.id) : undefined
-  // A place that no longer exists shows the tabs instead.
-  const overlay = place || (requested && !('id' in requested)) ? requested : undefined
+  const { places, ideas, categories } = library && library !== 'error' ? library : EMPTY_LIBRARY
+  const openId = requested && 'id' in requested ? requested.id : undefined
+  const place = places.find(({ id }) => id === openId)
+  const idea = ideas.find(({ id }) => id === openId)
+  // A place or an idea that no longer exists shows the tabs instead.
+  const overlay = place || idea || (requested && !('id' in requested)) ? requested : undefined
 
-  const found = filterPlaces(searchPlaces(places, categories, query), categories, filters, toDay(new Date()))
+  const found: Found = {
+    ...filterPlaces(searchPlaces(places, categories, query), categories, filters, toDay(new Date())),
+    ideas: ideasAmongPlaces(searchIdeas(ideas, query), filters),
+  }
+  const foundIdeas = filterIdeas(searchIdeas(ideas, ideaQuery), ideaFilters)
+  const nothingToPlace = places.length === 0 && !ideas.some((saved) => saved.location)
 
   const openPlace = (id: string) => { setOverlay({ screen: 'place', id }) }
+  const openIdea = (id: string) => { setOverlay({ screen: 'idea', id }) }
+  const openSpot = (spot: Spot) => { if (isIdea(spot)) openIdea(spot.id); else openPlace(spot.id) }
   const openFilters = () => { setOverlay({ screen: 'filters' }) }
   const openCategories = () => { setOverlay({ screen: 'categories' }) }
   const showAll = () => {
     setQuery('')
     setFilters(NO_FILTERS)
   }
+  const showAllIdeas = () => {
+    setIdeaQuery('')
+    setIdeaFilters(NO_IDEA_FILTERS)
+  }
+  const showEverything = () => {
+    showAll()
+    showAllIdeas()
+  }
+  const closeOverlay = () => { setOverlay(undefined) }
   const openPlaces = () => {
     setOverlay(undefined)
     setTab('places')
@@ -87,6 +116,45 @@ export function App() {
         />
       )
     }
+    if (overlay?.screen === 'addIdea' || overlay?.screen === 'editIdea') {
+      return (
+        <IdeaFormScreen
+          idea={idea}
+          knownRecipients={sortByUse(ideas.flatMap(({ recipients }) => recipients))}
+          knownOccasions={sortByUse(ideas.flatMap(({ occasions }) => occasions))}
+          position={location.position}
+          onCancel={() => { if (idea) openIdea(idea.id); else closeOverlay() }}
+          onSaved={(id) => {
+            // Otherwise the search or the filters could hide the new idea.
+            if (!idea) showAllIdeas()
+            openIdea(id)
+          }}
+          onDeleted={closeOverlay}
+        />
+      )
+    }
+    if (idea) {
+      return (
+        <IdeaScreen
+          idea={idea}
+          position={location.position}
+          backLabel={tab === 'ideas' ? 'Ideas' : map ? 'Mapa' : 'Sitios'}
+          onBack={closeOverlay}
+          onEdit={() => { setOverlay({ screen: 'editIdea', id: idea.id }) }}
+        />
+      )
+    }
+    if (overlay?.screen === 'ideaFilters') {
+      return (
+        <IdeaFiltersScreen
+          ideas={ideas}
+          filters={ideaFilters}
+          onChange={setIdeaFilters}
+          found={foundIdeas}
+          onClose={closeOverlay}
+        />
+      )
+    }
     if (overlay?.screen === 'filters') {
       return (
         <FiltersScreen
@@ -103,7 +171,7 @@ export function App() {
       return (
         <CategoriesScreen
           categories={categories}
-          onBack={() => { setOverlay(undefined) }}
+          onBack={closeOverlay}
           onAdd={() => { setOverlay({ screen: 'category' }) }}
           onOpen={(categoryId) => { setOverlay({ screen: 'category', categoryId }) }}
         />
@@ -122,32 +190,40 @@ export function App() {
         />
       )
     }
-    if (tab === 'ideas') {
-      return (
-        <main>
-          <h1>Ideas</h1>
-          <p>Próximamente: regalos y webs que quieras recordar.</p>
-        </main>
-      )
-    }
     if (library === 'error') {
       return (
         <main>
-          <h1>{tab === 'settings' ? 'Ajustes' : 'Sitios'}</h1>
-          <p role="alert">No se han podido leer tus sitios. Cierra la app y vuelve a abrirla.</p>
+          <h1>{TITLES[tab]}</h1>
+          <p role="alert">
+            {`No se han podido leer tus ${tab === 'ideas' ? 'ideas' : 'sitios'}. Cierra la app y vuelve a abrirla.`}
+          </p>
         </main>
       )
     }
     if (!library) return undefined
     if (tab === 'settings') {
-      return <SettingsScreen library={library} onOpenCategories={openCategories} onRestored={showAll} />
+      return <SettingsScreen library={library} onOpenCategories={openCategories} onRestored={showEverything} />
+    }
+    if (tab === 'ideas') {
+      return (
+        <IdeasScreen
+          empty={ideas.length === 0}
+          found={foundIdeas}
+          position={location.position}
+          query={ideaQuery}
+          onQueryChange={setIdeaQuery}
+          filters={ideaFilters}
+          onOpenFilters={() => { setOverlay({ screen: 'ideaFilters' }) }}
+          onOpen={({ id }) => { openIdea(id) }}
+        />
+      )
     }
     if (map) {
       return (
         <MapScreen
           categories={categories}
           found={found}
-          empty={places.length === 0}
+          empty={nothingToPlace}
           location={location}
           query={query}
           filters={filters}
@@ -155,32 +231,39 @@ export function App() {
           onStateChange={(change) => { setMap((current) => ({ ...NEW_MAP, ...current, ...change })) }}
           onOpenFilters={openFilters}
           onOpenList={() => { setMap(undefined) }}
-          onOpen={openPlace}
+          onOpen={openSpot}
         />
       )
     }
     return (
       <PlacesScreen
-        library={library}
+        categories={categories}
         found={found}
+        empty={nothingToPlace}
         location={location}
         query={query}
         onQueryChange={setQuery}
         filters={filters}
         onFiltersChange={setFilters}
         onOpenFilters={openFilters}
-        onOpen={openPlace}
+        onOpen={openSpot}
         onOpenMap={() => { setMap(NEW_MAP) }}
       />
     )
   }
 
-  const writing = overlay?.screen === 'add' || overlay?.screen === 'edit' || overlay?.screen === 'category'
+  const writing = overlay && ['add', 'edit', 'addIdea', 'editIdea', 'category'].includes(overlay.screen)
   return (
     <div className="app">
       <div className="screen">{renderScreen()}</div>
-      <UpdateNotice busy={writing} />
-      {!overlay && <TabBar current={tab} onChange={setTab} onAdd={() => { setOverlay({ screen: 'add' }) }} />}
+      <UpdateNotice busy={writing ?? false} />
+      {!overlay && (
+        <TabBar
+          current={tab}
+          onChange={setTab}
+          onAdd={() => { setOverlay({ screen: tab === 'ideas' ? 'addIdea' : 'add' }) }}
+        />
+      )}
     </div>
   )
 }

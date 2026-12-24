@@ -44,7 +44,7 @@ export interface Place extends PlaceData {
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
 
-/** Returns the places in alphabetical order. */
-export function sortByName(places: Place[]): Place[] {
+/** Returns the places, or anything with a name, in alphabetical order. */
+export function sortByName<T extends { name: string }>(places: T[]): T[] {
   return [...places].sort((a, b) => collator.compare(a.name, b.name))
 }

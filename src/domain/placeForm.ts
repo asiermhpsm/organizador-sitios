@@ -30,6 +30,9 @@ export type PlaceFormErrors = Partial<
 
 export type PlaceFormResult = { data: PlaceData } | { errors: PlaceFormErrors }
 
+export const WRONG_COORDINATES = 'No reconozco estas coordenadas. Ejemplo: 40.41, -3.70'
+export const WRONG_WEBSITE = 'Esta dirección web no es válida.'
+
 /** Form of a new place. */
 export const EMPTY_FORM: PlaceForm = {
   name: '',
@@ -75,7 +78,7 @@ function parseKm(text: string): number | undefined {
 }
 
 /** Completes the address with https. Only web addresses are valid. */
-function parseWebsite(text: string): string | undefined {
+export function parseWebsite(text: string): string | undefined {
   const address = /^https?:\/\//i.test(text) ? text : `https://${text}`
   if (!URL.canParse(address)) return undefined
   const url = new URL(address)
@@ -92,7 +95,7 @@ function parseDates({ start, end, yearly }: PlaceForm): { dates?: PlaceDates; er
 }
 
 /** Removes the fields without data, so that "no data" is always an absent field. */
-function withoutEmpty<T extends object>(value: T): T {
+export function withoutEmpty<T extends object>(value: T): T {
   return Object.fromEntries(
     Object.entries(value).filter(([, field]) => field !== undefined && field !== ''),
   ) as T
@@ -112,9 +115,9 @@ export function parseForm(form: PlaceForm): PlaceFormResult {
 
   const errors: PlaceFormErrors = {
     ...(!name && { name: 'Escribe un nombre.' }),
-    ...(coordinates && !location && { coordinates: 'No reconozco estas coordenadas. Ejemplo: 40.41, -3.70' }),
+    ...(coordinates && !location && { coordinates: WRONG_COORDINATES }),
     ...(km && !routeKm && { routeKm: 'Escribe solo los kilómetros. Ejemplo: 9,5' }),
-    ...(web && !website && { website: 'Esta dirección web no es válida.' }),
+    ...(web && !website && { website: WRONG_WEBSITE }),
     ...(error && { dates: error }),
   }
   if (Object.keys(errors).length > 0) return { errors }

@@ -3,15 +3,17 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { findCategory, type Category } from '../domain/category'
-import { countPlaces } from '../domain/describe'
+import type { Category } from '../domain/category'
+import { countSpots } from '../domain/describe'
 import {
   groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, viewToSeparate, type LocatedPlace, type MapView,
   type PlaceGroup,
 } from '../domain/map'
 import type { Coordinates } from '../domain/place'
+import { describeSpot, isIdea } from '../domain/spot'
 import { useDarkMode } from '../platform/darkMode'
-import { CategoryIcon, Icon, ICONS } from './Icon'
+import { Icon, ICONS } from './Icon'
+import { SpotIcon } from './SpotIcon'
 
 setWorkerUrl(workerUrl)
 
@@ -36,6 +38,17 @@ const DRAWN_SCREENS = 1.5
 const REDRAW_SCREENS = 0.5
 
 const sizeOf = ({ clientWidth, clientHeight }: HTMLElement) => ({ width: clientWidth, height: clientHeight })
+
+/** Name of a circle for screen readers. */
+function describeGroup({ places }: PlaceGroup, categories: Category[]): string {
+  if (places.length === 1) {
+    const { kind, state } = describeSpot(places[0], categories)
+    return `${places[0].name}, ${kind}, ${state.toLowerCase()}`
+  }
+  const ideas = places.filter(isIdea).length
+  const count = countSpots(places.length - ideas, ideas)
+  return `${count} ${ideas === places.length ? 'juntas' : 'juntos'}`
+}
 
 /** Puts something in a point of the map. */
 function OnMap({ map, at: { lat, lng }, children }: {
@@ -171,22 +184,22 @@ export default function MapCanvas(props: MapCanvasProps) {
             {groupPlaces(places, area.zoom).map((group) => {
               if (!isNear(group.center, area, sizeOf(map.getContainer()), DRAWN_SCREENS)) return undefined
               const [first] = group.places
-              const category = findCategory(categories, first.categoryId)
-              const alone = group.places.length === 1
               const chosen = group.places.length === selected.length
                 && group.places.every(({ id }) => selected.includes(id))
               return (
                 <OnMap key={first.id} map={map} at={group.center}>
                   <button
                     type="button"
-                    className={group.places.every(({ visited }) => visited) ? 'pin' : 'pin pending'}
-                    aria-label={alone
-                      ? `${first.name}, ${category.name}, ${first.visited ? 'visitado' : 'pendiente'}`
-                      : `${countPlaces(group.places.length)} juntos`}
+                    className={group.places.every((place) => describeSpot(place, categories).done) ? 'pin' : 'pin pending'}
+                    aria-label={describeGroup(group, categories)}
                     aria-pressed={chosen}
                     onClick={() => { select(map, group) }}
                   >
-                    <span>{alone ? <CategoryIcon name={category.icon} /> : group.places.length}</span>
+                    <span>
+                      {group.places.length === 1
+                        ? <SpotIcon spot={first} categories={categories} />
+                        : group.places.length}
+                    </span>
                   </button>
                 </OnMap>
               )

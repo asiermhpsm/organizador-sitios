@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react'
 import type { Category } from '../domain/category'
 import { sortByDistance } from '../domain/distance'
-import { countFilters, type FilteredPlaces, type Filters } from '../domain/filters'
+import { countFilters, type Filters } from '../domain/filters'
 import { describeMissing, placesOnMap, type MapView } from '../domain/map'
+import type { Found, Spot } from '../domain/spot'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
 import { MapBoundary } from './MapBoundary'
@@ -26,9 +27,9 @@ export interface MapState {
 
 interface MapScreenProps {
   categories: Category[]
-  /** Places that meet the search and the filters. */
-  found: FilteredPlaces
-  /** Whether there is any place saved. */
+  /** Places and ideas that meet the search and the filters. */
+  found: Found
+  /** Whether there is nothing to show, not even without search or filters. */
   empty: boolean
   location: UserLocation
   query: string
@@ -37,7 +38,7 @@ interface MapScreenProps {
   onStateChange: (change: Partial<MapState>) => void
   onOpenFilters: () => void
   onOpenList: () => void
-  onOpen: (id: string) => void
+  onOpen: (spot: Spot) => void
 }
 
 /** The places of the list on a map. */
@@ -48,7 +49,7 @@ export function MapScreen(props: MapScreenProps) {
   const places = placesOnMap(found)
   const card = places.filter(({ id }) => state.selected.includes(id))
   const chosenFilters = countFilters(filters)
-  const nothingFound = found.matching.length + found.unknown.length === 0
+  const nothingFound = found.matching.length + found.unknown.length + found.ideas.length === 0
   const missing = describeMissing(found)
 
   return (

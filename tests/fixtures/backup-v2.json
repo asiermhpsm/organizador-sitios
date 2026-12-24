@@ -1,0 +1,99 @@
+{
+  "app": "rincones",
+  "format": 2,
+  "createdAt": 1766000000003,
+  "places": [
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000001",
+      "name": "Mercadillo del Río",
+      "categoryId": "market",
+      "tags": [
+        "navidad",
+        "artesanía"
+      ],
+      "visited": true,
+      "location": {
+        "lat": 40.41,
+        "lng": -3.7
+      },
+      "price": 2,
+      "rating": 4,
+      "setting": "outdoor",
+      "needsBooking": false,
+      "cuisine": "Española",
+      "routeKm": 9.5,
+      "routeDifficulty": "moderate",
+      "dates": {
+        "start": "2026-12-01",
+        "end": "2027-01-06",
+        "yearly": true
+      },
+      "website": "https://mercadillo.example/puestos",
+      "notes": "Llevar efectivo",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000001
+    },
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000002",
+      "name": "Café Alfil",
+      "categoryId": "own-category",
+      "tags": [],
+      "visited": false,
+      "createdAt": 1766000000002,
+      "updatedAt": 1766000000002
+    }
+  ],
+  "ideas": [
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000011",
+      "name": "Libro de aperturas",
+      "recipients": [
+        "Marta",
+        "Luis"
+      ],
+      "occasions": [
+        "Cumpleaños"
+      ],
+      "bought": true,
+      "price": 24.95,
+      "website": "https://libreria.example/aperturas",
+      "shop": "Librería El Peón",
+      "location": {
+        "lat": 40.42,
+        "lng": -3.71
+      },
+      "notes": "Tapa dura",
+      "createdAt": 1766000000004,
+      "updatedAt": 1766000000005
+    },
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000012",
+      "name": "Web de barajas",
+      "recipients": [],
+      "occasions": [],
+      "bought": false,
+      "createdAt": 1766000000006,
+      "updatedAt": 1766000000006
+    }
+  ],
+  "categories": [
+    {
+      "id": "own-category",
+      "name": "Categoría propia",
+      "icon": "cafe",
+      "order": 0
+    },
+    {
+      "id": "market",
+      "name": "Mercadillo",
+      "icon": "market",
+      "order": 1
+    },
+    {
+      "id": "other",
+      "name": "Otros",
+      "icon": "other",
+      "order": 2
+    }
+  ]
+}

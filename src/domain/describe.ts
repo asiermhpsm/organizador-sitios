@@ -1,3 +1,4 @@
+import type { IdeaData } from './idea'
 import type { PlaceData, PlaceDates, Price, RouteDifficulty, Setting } from './place'
 
 /** Names shown for each option. */
@@ -14,6 +15,35 @@ export function countPlaces(count: number): string {
   return `${String(count)} ${count === 1 ? 'sitio' : 'sitios'}`
 }
 
+/** Writes a number of ideas, for example "1 idea". */
+export function countIdeas(count: number): string {
+  return `${String(count)} ${count === 1 ? 'idea' : 'ideas'}`
+}
+
+/** Writes a list, for example "a, b y c". */
+export function joinWords(words: string[]): string {
+  return new Intl.ListFormat('es').format(words)
+}
+
+/** Writes how many places and ideas there are, without the ideas when there are none. */
+export function countSpots(places: number, ideas: number): string {
+  return joinWords([
+    ...(places > 0 || ideas === 0 ? [countPlaces(places)] : []),
+    ...(ideas > 0 ? [countIdeas(ideas)] : []),
+  ])
+}
+
+/** Writes a price, for example "25 €" or "24,50 €". */
+export function formatEuros(price: number): string {
+  const decimals = Number.isInteger(price) ? 0 : 2
+  return `${price.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`
+}
+
+/** Writes who an idea is for, for example "Para Ana, Luis". It is empty when it is not known. */
+export function describeRecipients({ recipients }: IdeaData): string {
+  return recipients.length > 0 ? `Para ${recipients.join(', ')}` : ''
+}
+
 /** Writes a period, for example "Del 1 de diciembre al 6 de enero, cada año". */
 export function describeDates({ start, end, yearly }: PlaceDates): string {
   const format = new Intl.DateTimeFormat('es', {
@@ -28,8 +58,13 @@ export function describeDates({ start, end, yearly }: PlaceDates): string {
   return yearly ? `${period}, cada año` : period
 }
 
+interface Detail {
+  label: string
+  value: string
+}
+
 /** Returns the filled optional details of a place, ready to show. */
-export function describeDetails(place: PlaceData): { label: string; value: string }[] {
+export function describeDetails(place: PlaceData): Detail[] {
   const { price, cuisine, routeKm, routeDifficulty, setting, needsBooking, dates, tags } = place
   return [
     { label: 'Precio', value: price && PRICE_LABELS[price] },
@@ -40,5 +75,15 @@ export function describeDetails(place: PlaceData): { label: string; value: strin
     { label: 'Hay que reservar', value: needsBooking === undefined ? undefined : needsBooking ? 'Sí' : 'No' },
     { label: 'Fechas', value: dates && describeDates(dates) },
     { label: 'Etiquetas', value: tags.join(', ') },
-  ].filter((detail): detail is { label: string; value: string } => Boolean(detail.value))
+  ].filter((detail): detail is Detail => Boolean(detail.value))
+}
+
+/** Returns the filled details of an idea, ready to show. */
+export function describeIdeaDetails({ recipients, occasions, price, shop }: IdeaData): Detail[] {
+  return [
+    { label: 'Para quién', value: recipients.join(', ') },
+    { label: 'Ocasión', value: occasions.join(', ') },
+    { label: 'Precio', value: price === undefined ? '' : formatEuros(price) },
+    { label: 'Tienda', value: shop ?? '' },
+  ].filter(({ value }) => value)
 }

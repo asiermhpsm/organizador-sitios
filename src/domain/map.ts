@@ -1,7 +1,8 @@
 import { countPlaces } from './describe'
 import { sortByDistance } from './distance'
 import type { FilteredPlaces } from './filters'
-import type { Coordinates, Place } from './place'
+import type { Coordinates } from './place'
+import type { Found, Spot } from './spot'
 
 /** The map cannot be zoomed in more than this. */
 export const MAX_ZOOM = 18
@@ -23,7 +24,8 @@ const NEAREST_COUNT = 5
 /** Spain, for when there is nothing to show. */
 const EMPTY_VIEW: MapView = { center: { lat: 40, lng: -3.7 }, zoom: 4.5 }
 
-export type LocatedPlace = Place & { location: Coordinates }
+/** Place, or idea with a shop, that can be drawn. */
+export type LocatedPlace = Spot & { location: Coordinates }
 
 /** Part of the world that is seen. */
 export interface MapView {
@@ -43,11 +45,11 @@ export interface PlaceGroup {
   center: Coordinates
 }
 
-const isLocated = (place: Place): place is LocatedPlace => place.location !== undefined
+const isLocated = (place: Spot): place is LocatedPlace => place.location !== undefined
 
-/** Returns the places that can be drawn. */
-export function placesOnMap({ matching }: FilteredPlaces): LocatedPlace[] {
-  return matching.filter(isLocated)
+/** Returns the places and the ideas that can be drawn. */
+export function placesOnMap({ matching, ideas }: Found): LocatedPlace[] {
+  return [...matching, ...ideas].filter(isLocated)
 }
 
 /** Says how many places found are not drawn and why, or nothing when all of them are. */

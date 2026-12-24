@@ -1,13 +1,15 @@
 import * as fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
+import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import {
   describeMissing, groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, PIN_SIZE, placesOnMap, viewToSeparate,
   type LocatedPlace, type MapView,
 } from './map'
-import type { Coordinates } from './place'
+import type { Coordinates, Place } from './place'
 
-const at = (lat: number, lng: number, name = 'Sitio') => samplePlace({ name, location: { lat, lng } }) as LocatedPlace
+const at = (lat: number, lng: number, name = 'Sitio') =>
+  samplePlace({ name, location: { lat, lng } }) as Place & { location: Coordinates }
 const names = (places: LocatedPlace[]) => places.map(({ name }) => name)
 
 const SCREEN = { width: 390, height: 540 }
@@ -34,8 +36,11 @@ describe('placesOnMap and describeMissing', () => {
   const located = at(40, -3)
   const lost = samplePlace()
 
-  test('only the places that meet the filters and have a location are drawn', () => {
-    expect(placesOnMap({ matching: [lost, located], unknown: [at(41, -3)] })).toEqual([located])
+  test('only the places and ideas that meet the filters and have a location are drawn', () => {
+    const idea = sampleIdea({ location: { lat: 42, lng: -3 } })
+
+    expect(placesOnMap({ matching: [lost, located], unknown: [at(41, -3)], ideas: [sampleIdea(), idea] }))
+      .toEqual([located, idea])
   })
 
   test.each([

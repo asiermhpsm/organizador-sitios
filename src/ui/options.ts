@@ -7,3 +7,7 @@ export const DIFFICULTY_OPTIONS = (['easy', 'moderate', 'hard'] as const).map((v
   value,
   label: DIFFICULTY_LABELS[value],
 }))
+
+/** Options for free text: those in use, and the chosen ones even if nothing has them any more. */
+export const textOptions = (inUse: string[], chosen: string[]) =>
+  [...new Set([...inUse, ...chosen])].map((value) => ({ value, label: value }))

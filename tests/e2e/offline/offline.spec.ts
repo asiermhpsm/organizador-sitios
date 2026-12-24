@@ -42,6 +42,24 @@ test('saves a place without connection', async ({ page, context }) => {
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
 })
 
+test('saves an idea with a shop without connection, and it is there with the places', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Ideas' }).click()
+  await page.getByRole('button', { name: 'Añadir idea' }).click()
+  await page.getByLabel('Nombre').fill('Libro')
+  await page.getByRole('button', { name: 'Más detalles' }).click()
+  await page.getByLabel('Ubicación').fill('40.41, -3.70')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Libro')
+  await page.reload()
+
+  await expect(page.getByRole('listitem')).toHaveText(['LibroIdeaPor comprar'])
+})
+
 test('explains that searching by name needs a connection, and saves the place anyway', async ({ page, context }) => {
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)

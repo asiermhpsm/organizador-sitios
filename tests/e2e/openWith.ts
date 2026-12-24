@@ -1,17 +1,27 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Saves invented places directly in the database and opens the app with them. */
-export async function openWith(page: Page, places: object[]): Promise<void> {
+/** Saves invented places and ideas directly in the database and opens the app with them. */
+export async function openWith(page: Page, places: object[], ideas: object[] = []): Promise<void> {
   await page.goto('./')
   await expect(page.getByText('Todavía no hay sitios.')).toBeVisible()
-  await page.evaluate((all) => new Promise<void>((resolve, reject) => {
+  await saveDirectly(page, places, ideas)
+}
+
+/** Adds invented places and ideas to those of the app that is open, and opens it again. */
+export async function saveDirectly(page: Page, places: object[], ideas: object[]): Promise<void> {
+  await page.evaluate((saved) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('rincones')
     request.onerror = () => { reject(new Error('The database did not open')) }
     request.onsuccess = () => {
-      const transaction = request.result.transaction('places', 'readwrite')
-      all.forEach((place, i) => {
+      const transaction = request.result.transaction(['places', 'ideas'], 'readwrite')
+      saved.places.forEach((place, i) => {
         transaction.objectStore('places').add({
           id: String(i), categoryId: 'other', tags: [], visited: false, createdAt: 1, updatedAt: 1, ...place,
+        })
+      })
+      saved.ideas.forEach((idea, i) => {
+        transaction.objectStore('ideas').add({
+          id: `idea-${String(i)}`, recipients: [], occasions: [], bought: false, createdAt: 1000 - i, updatedAt: 1, ...idea,
         })
       })
       transaction.oncomplete = () => {
@@ -19,6 +29,6 @@ export async function openWith(page: Page, places: object[]): Promise<void> {
         resolve()
       }
     }
-  }), places)
+  }), { places, ideas })
   await page.reload()
 }

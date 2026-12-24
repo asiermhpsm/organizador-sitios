@@ -1,44 +1,21 @@
 import type { Category } from '../domain/category'
-import { countPlaces } from '../domain/describe'
-import { knownCuisines, NO_FILTERS, type FilteredPlaces, type Filters } from '../domain/filters'
+import { countIdeas, countPlaces, joinWords } from '../domain/describe'
+import { knownCuisines, NO_FILTERS, type Filters } from '../domain/filters'
 import type { Place } from '../domain/place'
+import type { Found } from '../domain/spot'
 import { knownTags } from '../domain/tags'
-import { Choices, MultiChoices, Stars } from './Choices'
-import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
+import { AnyOrOne, Choices, MultiChoices, Stars } from './Choices'
+import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS, textOptions } from './options'
 
 const KM_OPTIONS = [5, 10, 20].map((value) => ({ value, label: `Hasta ${String(value)} km` }))
-
-interface AnyOrOneProps<T> {
-  label: string
-  options: { value: T; label: string }[]
-  value: T | undefined
-  onChange: (value: T | undefined) => void
-}
-
-/** One option or all of them. */
-function AnyOrOne<T extends string | boolean>({ label, options, value, onChange }: AnyOrOneProps<T>) {
-  return (
-    <Choices<T | 'any'>
-      label={label}
-      look="segments"
-      options={[{ value: 'any', label: 'Todos' }, ...options]}
-      value={value ?? 'any'}
-      onChange={(chosen) => { onChange(chosen === 'any' ? undefined : chosen) }}
-    />
-  )
-}
-
-/** Options for free text: those in use, and the chosen ones even if no place has them any more. */
-const textOptions = (inUse: string[], chosen: string[]) =>
-  [...new Set([...inUse, ...chosen])].map((value) => ({ value, label: value }))
 
 interface FiltersScreenProps {
   places: Place[]
   categories: Category[]
   filters: Filters
   onChange: (filters: Filters) => void
-  /** Places that meet the current search and filters. */
-  found: FilteredPlaces
+  /** Places and ideas that meet the current search and filters. */
+  found: Found
   onClose: () => void
 }
 
@@ -49,7 +26,11 @@ export function FiltersScreen({ places, categories, filters, onChange, found, on
   const tags = textOptions(knownTags(places), filters.tags)
   const showRoutes = filters.routeDifficulties.length > 0 || filters.maxRouteKm !== undefined
     || places.some(({ routeKm, routeDifficulty }) => routeKm !== undefined || routeDifficulty !== undefined)
-  const matching = `Ver ${countPlaces(found.matching.length)}`
+  const counts = [
+    countPlaces(found.matching.length),
+    ...(found.ideas.length > 0 ? [countIdeas(found.ideas.length)] : []),
+    ...(found.unknown.length > 0 ? [`${String(found.unknown.length)} sin dato`] : []),
+  ]
 
   return (
     <>
@@ -137,7 +118,7 @@ export function FiltersScreen({ places, categories, filters, onChange, found, on
       </main>
       <div className="bottom-bar">
         <button type="button" className="primary" onClick={onClose}>
-          {found.unknown.length > 0 ? `${matching} y ${String(found.unknown.length)} sin dato` : matching}
+          {`Ver ${joinWords(counts)}`}
         </button>
       </div>
     </>

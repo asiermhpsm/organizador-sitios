@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { restoreLibrary } from '../data/library'
 import { createBackup, parseBackup, type Backup, type BackupProblem } from '../domain/backup'
 import { toDay } from '../domain/dates'
-import { countPlaces } from '../domain/describe'
+import { countSpots } from '../domain/describe'
 import type { Library } from '../domain/library'
 import { saveFile } from '../platform/files'
 import { Icon, ICONS } from './Icon'
@@ -42,7 +42,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
       { type: 'application/json' },
     )
     start(async () => {
-      if (await saveFile(file)) setMessage(`Copia creada con ${countPlaces(library.places.length)}.`)
+      if (await saveFile(file)) setMessage(`Copia creada con ${countSpots(library.places.length, library.ideas.length)}.`)
     }, 'No se ha podido crear la copia. Inténtalo de nuevo.')
   }
 
@@ -67,7 +67,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
     return (
       <RestoreScreen
         backup={backup}
-        currentPlaces={library.places.length}
+        current={library}
         working={working}
         failure={failure}
         onRestore={(mode) => { restore(backup, mode) }}
@@ -87,8 +87,8 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
       <section className="field">
         <h2>Copia de seguridad</h2>
         <p className="hint">
-          Tus sitios solo están en este dispositivo: si borras la app, se pierden. Guarda la copia en un lugar
-          seguro, porque no va cifrada.
+          Tus sitios y tus ideas solo están en este dispositivo: si borras la app, se pierden. Guarda la copia en
+          un lugar seguro, porque no va cifrada.
         </p>
         <button type="button" className="primary" onClick={save}>Crear una copia</button>
         <button type="button" className="secondary" onClick={() => { fileInput.current?.click() }}>

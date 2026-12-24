@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
-import { openWith } from '../openWith'
+import { openWith, saveDirectly } from '../openWith'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -18,6 +18,24 @@ const PLACES = [
   { name: 'Mercadillo del Río', categoryId: 'market', dates: { start: '2026-12-01', end: '2027-01-06', yearly: true } },
   { name: 'Senda del Hayedo', categoryId: 'route', rating: 5, routeKm: 9, location: { lat: 40.9, lng: -3.9 } },
 ]
+
+const IDEAS = [
+  {
+    name: 'Libro de aperturas de ajedrez', recipients: ['Marta'], occasions: ['Cumpleaños'], price: 25,
+    shop: 'Librería El Peón', website: 'https://libreria.example/', location: { lat: 40.409, lng: -3.7 },
+    notes: 'Mejor la edición de tapa dura.',
+  },
+  { name: 'Dado personalizado', recipients: ['Luis', 'Marta'], occasions: ['Navidad'], price: 12.5 },
+  { name: 'Tienda de espadas', location: { lat: 40.42, lng: -3.72 } },
+  { name: 'Taza de cerámica', recipients: ['Elena'], price: 15, bought: true, location: { lat: 40.45, lng: -3.7 } },
+]
+
+/** Saves the ideas as well and opens their tab. */
+async function openIdeas(page: Page): Promise<void> {
+  await saveDirectly(page, [], IDEAS)
+  await expect(page.getByText('330 m')).toBeVisible()
+  await button(page, 'Ideas').tap()
+}
 
 /** Searches the location of a new place, with this answer. */
 async function searchLocation(page: Page, answer: object): Promise<void> {
@@ -85,6 +103,40 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('searchbox').fill('nada')
     await button(page, 'Mapa').tap()
     await expect(page.getByText('El mapa no responde ahora')).toBeVisible()
+  },
+  'no-ideas': async (page) => { await button(page, 'Ideas').tap() },
+  ideas: openIdeas,
+  idea: async (page) => {
+    await openIdeas(page)
+    await page.getByText('Libro de aperturas').tap()
+  },
+  'idea-form': async (page) => {
+    await openIdeas(page)
+    await page.getByText('Libro de aperturas').tap()
+    await button(page, 'Editar').tap()
+  },
+  'idea-filters': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Filtros').tap()
+    await button(page, 'Marta').tap()
+    await expect(button(page, 'Ver 2 ideas y 1 sin dato')).toBeVisible()
+  },
+  'filtered-ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Filtros').tap()
+    await button(page, 'Marta').tap()
+    await button(page, 'Cerrar').tap()
+  },
+  'list-with-ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Sitios').tap()
+  },
+  'map-with-ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Sitios').tap()
+    await openMap(page)
+    await page.getByRole('button', { name: 'Tienda de espadas, Idea, por comprar' }).tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
   categories: async (page) => {

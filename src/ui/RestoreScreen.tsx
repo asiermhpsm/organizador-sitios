@@ -1,10 +1,11 @@
 import type { Backup } from '../domain/backup'
-import { countPlaces } from '../domain/describe'
+import { countIdeas, countPlaces, countSpots } from '../domain/describe'
+import type { Library } from '../domain/library'
 
 interface RestoreScreenProps {
   backup: Backup
-  /** Number of places saved now. */
-  currentPlaces: number
+  /** What is saved now. */
+  current: Library
   working: boolean
   failure: string
   onRestore: (mode: 'replace' | 'merge') => void
@@ -13,11 +14,17 @@ interface RestoreScreenProps {
 
 /** Shows what a backup contains and asks how to restore it. */
 export function RestoreScreen(props: RestoreScreenProps) {
-  const { backup, currentPlaces, working, failure, onRestore, onCancel } = props
+  const { backup, current, working, failure, onRestore, onCancel } = props
   const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short' }).format(backup.createdAt)
 
+  // If only one side has ideas, the other one says that it has none.
+  const hasIdeas = backup.ideas.length + current.ideas.length > 0
+  const describe = ({ places, ideas }: Library) => hasIdeas
+    ? `${countPlaces(places.length)} y ${countIdeas(ideas.length)}`
+    : countPlaces(places.length)
+
   const replace = () => {
-    const lost = countPlaces(currentPlaces)
+    const lost = countSpots(current.places.length, current.ideas.length)
     if (window.confirm(`¿Reemplazar todo? Se borrará lo que tienes ahora (${lost}). No se puede deshacer.`)) {
       onRestore('replace')
     }
@@ -28,15 +35,15 @@ export function RestoreScreen(props: RestoreScreenProps) {
       <h1>Restaurar una copia</h1>
       <dl>
         <div><dt>Fecha</dt><dd>{date}</dd></div>
-        <div><dt>En la copia</dt><dd>{countPlaces(backup.places.length)}</dd></div>
-        <div><dt>Ahora tienes</dt><dd>{countPlaces(currentPlaces)}</dd></div>
+        <div><dt>En la copia</dt><dd>{describe(backup)}</dd></div>
+        <div><dt>Ahora tienes</dt><dd>{describe(current)}</dd></div>
       </dl>
       {failure && <p role="alert" className="error">{failure}</p>}
       <section className="field">
         <h2>Mezclar</h2>
         <p className="hint">
-          Añade lo que te falte. Si un sitio está en los dos lados, queda el modificado más recientemente. Lo que
-          hayas borrado después de hacer la copia volverá a aparecer.
+          Añade lo que te falte. Si un sitio o una idea está en los dos lados, queda lo modificado más recientemente.
+          Lo que hayas borrado después de hacer la copia volverá a aparecer.
         </p>
         <button type="button" className="secondary" disabled={working} onClick={() => { onRestore('merge') }}>
           Mezclar con lo que tengo

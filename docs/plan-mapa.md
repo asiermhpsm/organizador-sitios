@@ -1,6 +1,6 @@
 # Plan: mapa
 
-Estado: aprobado y programado el 2026-12-24. Falta probarlo en el iPhone.
+Estado: programado y aprobado por el usuario en el iPhone el 2026-12-24.
 
 ## Objetivo
 Ver los sitios guardados sobre un mapa, saber cuáles están cerca y abrir su ficha.

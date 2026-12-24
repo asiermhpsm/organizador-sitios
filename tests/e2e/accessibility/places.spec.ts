@@ -60,6 +60,24 @@ async function openCategories(page: Page): Promise<void> {
   await button(page, 'Categorías').tap()
 }
 
+const IDEAS = [
+  {
+    name: 'Libro', recipients: ['Marta'], occasions: ['Navidad'], price: 25, shop: 'El Peón',
+    website: 'https://libreria.example/', location: { lat: 40.41, lng: -3.7 }, notes: 'Tapa dura',
+  },
+  { name: 'Dado', recipients: ['Luis'] },
+  { name: 'Taza', bought: true, price: 10, location: { lat: 40.42, lng: -3.7 } },
+]
+
+/** Opens the tab of the ideas with some of them saved. */
+async function openIdeas(page: Page): Promise<void> {
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await openWith(page, [], IDEAS)
+  await expect(page.getByText('330 m')).toBeVisible()
+  await button(page, 'Ideas').tap()
+}
+
 /** Opens each screen as the user would. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'empty form': async (page) => {
@@ -168,6 +186,51 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openMap(page)
     await page.getByRole('button', { name: '2 sitios juntos' }).tap()
     await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  ideas: async (page) => {
+    await openIdeas(page)
+    await expect(page.getByText('Compradas')).toBeVisible()
+  },
+  'filtered ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Filtros').tap()
+    await button(page, 'Hasta 20 €').tap()
+    await button(page, 'Ver 1 idea y 1 sin dato').tap()
+    await expect(page.getByText('Sin dato para este filtro')).toBeVisible()
+  },
+  'filters of the ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Filtros').tap()
+    await button(page, 'Marta').tap()
+    await expect(button(page, 'Ver 1 idea y 1 sin dato')).toBeVisible()
+  },
+  'details of an idea': async (page) => {
+    await openIdeas(page)
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await expect(page.getByText('Tapa dura')).toBeVisible()
+  },
+  'form of an idea with an error': async (page) => {
+    await openIdeas(page)
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await button(page, 'Editar').tap()
+    await page.getByLabel('Precio aproximado (€)').fill('barato')
+    await page.getByLabel('Para quién').fill('Lu')
+    await button(page, 'Guardar').tap()
+    await expect(page.getByText('Escribe solo los euros')).toBeVisible()
+  },
+  'places and ideas': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Sitios').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'map with ideas': async (page) => {
+    await fakeMap(page)
+    await openIdeas(page)
+    await button(page, 'Sitios').tap()
+    await button(page, 'Mapa').tap()
+    await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+    await page.getByRole('button', { name: 'Libro, Idea, por comprar' }).tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
   },
   'map without places, permission or service': async (page) => {
     await page.route((url) => url.hostname !== 'localhost', (route) => route.abort())
