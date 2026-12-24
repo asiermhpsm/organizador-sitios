@@ -18,7 +18,8 @@ const style = (background: string) => ({
 /** Answers with an invented map instead of the real service. Returns every address called outside the app. */
 export async function fakeMap(page: Page): Promise<string[]> {
   const calls: string[] = []
-  await page.route((url) => url.hostname !== 'localhost', async (route) => {
+  // The photos have an address of their own, in the memory of the phone.
+  await page.route((url) => url.hostname !== 'localhost' && url.protocol !== 'blob:', async (route) => {
     const url = route.request().url()
     calls.push(url)
     if (url.endsWith('/styles/bright')) await route.fulfill({ json: style('#f2efe9') })

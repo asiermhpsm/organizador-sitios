@@ -9,10 +9,12 @@ import { addTag } from '../domain/tags'
 import { BoughtChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationField } from './LocationField'
+import { PhotoField } from './PhotoField'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
+import { usePhotoDraft } from './usePhotoDraft'
 
 interface IdeaFormScreenProps {
   /** Idea to edit; without it, a new one is added. */
@@ -35,6 +37,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
   const [occasionText, setOccasionText] = useState('')
   const [expanded, setExpanded] = useState(idea !== undefined)
   const [errors, setErrors] = useState<IdeaFormErrors>({})
+  const photos = usePhotoDraft(idea?.photos)
   const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
@@ -61,8 +64,8 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
       return
     }
     void run(async () => {
-      if (idea) await updateIdea(idea.id, result.data)
-      onSaved(idea ? idea.id : await addIdea(result.data))
+      if (idea) await updateIdea(idea.id, result.data, photos.change)
+      onSaved(idea ? idea.id : await addIdea(result.data, photos.change))
     }, 'No se ha podido guardar. Inténtalo de nuevo.')
   }
 
@@ -99,7 +102,13 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
       <header className="top-bar form-bar">
         <button type="button" onClick={onCancel}>Cancelar</button>
         <h1>{idea ? 'Editar idea' : 'Nueva idea'}</h1>
-        <button type="button" disabled={!form.name.trim() || working || locating} onClick={save}>Guardar</button>
+        <button
+          type="button"
+          disabled={!form.name.trim() || working || locating || photos.preparing}
+          onClick={save}
+        >
+          Guardar
+        </button>
       </header>
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
@@ -140,6 +149,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
           error={errors.website}
           onChange={(website) => { change({ website }) }}
         />
+        <PhotoField draft={photos} />
         <button
           type="button"
           className="disclosure"

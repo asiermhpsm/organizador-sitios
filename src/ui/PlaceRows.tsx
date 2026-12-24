@@ -3,6 +3,7 @@ import { formatDistance, type NearbyPlace } from '../domain/distance'
 import { describeSpot, type Spot } from '../domain/spot'
 import { Icon, ICONS } from './Icon'
 import { SpotIcon } from './SpotIcon'
+import { Thumbnail } from './Thumbnail'
 
 interface PlaceRowsProps {
   places: NearbyPlace<Spot>[]
@@ -31,6 +32,7 @@ export function PlaceRows({ places, categories, onOpen, arrow }: PlaceRowsProps)
                   {distance !== undefined && <span>{formatDistance(distance)}</span>}
                   <span className={done ? 'state' : 'state pending'}>{state}</span>
                 </span>
+                <Thumbnail photos={place.photos} />
                 {arrow && <Icon path={ICONS.forward} />}
               </span>
             </button>

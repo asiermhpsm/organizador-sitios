@@ -1,19 +1,23 @@
+import type { PhotoChange } from '../domain/photo'
 import type { Place, PlaceData, Rating } from '../domain/place'
 import { db } from './database'
+import { deletePhotos, savePhotos } from './photos'
 
-/** Saves a new place and returns its id. */
-export async function addPlace(data: PlaceData): Promise<string> {
+/** Saves a new place with its photos and returns its id. */
+export async function addPlace(data: PlaceData, photos?: PhotoChange): Promise<string> {
   const now = Date.now()
-  const place: Place = { ...data, id: crypto.randomUUID(), createdAt: now, updatedAt: now }
-  await db.places.add(place)
-  return place.id
+  const id = crypto.randomUUID()
+  await db.transaction('rw', db.places, db.photos, db.thumbnails, async () => {
+    await db.places.add({ ...data, id, createdAt: now, updatedAt: now, ...await savePhotos([], photos) })
+  })
+  return id
 }
 
-/** Replaces everything the user wrote about a place. */
-export async function updatePlace(id: string, data: PlaceData): Promise<void> {
-  await db.transaction('rw', db.places, async () => {
-    const saved = await getPlace(id)
-    await db.places.put({ ...data, id, createdAt: saved.createdAt, updatedAt: Date.now() })
+/** Replaces everything the user wrote about a place. Its photos only change if they are given. */
+export async function updatePlace(id: string, data: PlaceData, photos?: PhotoChange): Promise<void> {
+  await db.transaction('rw', db.places, db.photos, db.thumbnails, async () => {
+    const { createdAt, photos: saved = [] } = await getPlace(id)
+    await db.places.put({ ...data, id, createdAt, updatedAt: Date.now(), ...await savePhotos(saved, photos) })
   })
 }
 
@@ -27,9 +31,12 @@ export async function setRating(id: string, rating: Rating | undefined): Promise
   await change(id, { rating })
 }
 
-/** Deletes a place for good. */
+/** Deletes a place and its photos for good. */
 export async function deletePlace(id: string): Promise<void> {
-  await db.places.delete(id)
+  await db.transaction('rw', db.places, db.photos, db.thumbnails, async () => {
+    await deletePhotos((await db.places.get(id))?.photos)
+    await db.places.delete(id)
+  })
 }
 
 async function getPlace(id: string): Promise<Place> {

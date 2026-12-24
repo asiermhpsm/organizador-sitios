@@ -40,7 +40,9 @@ test('fills in the current position with its margin and saves it', async () => {
 
   await press('Guardar')
   await waitFor(() => {
-    expect(addPlace).toHaveBeenCalledWith(expect.objectContaining({ location: { lat: 40.416775, lng: -3.70379 } }))
+    expect(addPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ location: { lat: 40.416775, lng: -3.70379 } }), { ids: [], added: [] },
+    )
   })
 })
 

@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { ALFIL, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
-import { openWith } from '../openWith'
+import { openWith, saveDirectly } from '../openWith'
+import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -76,6 +77,21 @@ async function openIdeas(page: Page): Promise<void> {
   await openWith(page, [], IDEAS)
   await expect(page.getByText('330 m')).toBeVisible()
   await button(page, 'Ideas').tap()
+}
+
+/** Opens the list with a place with two photos and an idea with another one. */
+async function openWithPhotos(page: Page): Promise<void> {
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await openWith(page, [])
+  await savePhotosDirectly(page, [SUNSET, MEADOW, { ...MEADOW, id: 'idea' }])
+  await saveDirectly(
+    page,
+    [{ name: 'Café Alfil', location: { lat: 40.41, lng: -3.7 }, photos: [SUNSET.id, MEADOW.id] }],
+    [{ name: 'Libro', location: { lat: 40.42, lng: -3.7 }, photos: ['idea'] }],
+  )
+  await expect(page.locator('.thumbnail img')).toHaveCount(2)
+  await expect(page.getByText('330 m')).toBeVisible()
 }
 
 /** Opens each screen as the user would. */
@@ -231,6 +247,62 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
     await page.getByRole('button', { name: 'Libro, Idea, por comprar' }).tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'list with photos': openWithPhotos,
+  'ideas with photos': async (page) => {
+    await openWithPhotos(page)
+    await button(page, 'Ideas').tap()
+    await expect(page.locator('.thumbnail img')).toHaveCount(1)
+  },
+  'details with photos': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Café Alfil').tap()
+    await expect(button(page, 'Ver foto 2 a pantalla completa')).toBeVisible()
+  },
+  'two photos in full screen': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Café Alfil').tap()
+    await button(page, 'Ver foto 2 a pantalla completa').tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 de 2')
+  },
+  'a photo in full screen': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Libro').tap()
+    await button(page, 'Ver foto a pantalla completa').tap()
+    await expect(page.getByAltText('Foto 1 de Libro')).toBeVisible()
+  },
+  'form with photos': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Café Alfil').tap()
+    await button(page, 'Editar').tap()
+    await expect(button(page, 'Quitar foto 2')).toBeVisible()
+  },
+  'form with a file that is not a photo': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Libro').tap()
+    await button(page, 'Editar').tap()
+    await page.getByLabel('Archivo de la foto').setInputFiles({
+      name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nada'),
+    })
+    await expect(page.getByRole('alert')).toBeVisible()
+  },
+  'copy ready to be saved': async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'canShare', { value: () => true })
+      Object.defineProperty(Navigator.prototype, 'share', {
+        value: () => Promise.reject(new DOMException('Too late', 'NotAllowedError')),
+      })
+    })
+    await openWithPhotos(page)
+    await button(page, 'Ajustes').tap()
+    await button(page, 'Crear una copia').tap()
+    await expect(button(page, 'Guardar la copia')).toBeVisible()
+  },
+  'restore a copy without photos': async (page) => {
+    await openWithPhotos(page)
+    await button(page, 'Ajustes').tap()
+    await page.getByLabel('Archivo de la copia').setInputFiles('tests/fixtures/backup-v1.json')
+    await expect(page.getByText('La copia no lleva fotos')).toBeVisible()
   },
   'map without places, permission or service': async (page) => {
     await page.route((url) => url.hostname !== 'localhost', (route) => route.abort())

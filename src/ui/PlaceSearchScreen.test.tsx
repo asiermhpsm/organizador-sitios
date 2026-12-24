@@ -123,7 +123,7 @@ test('choosing fills in only the location, and what was written is kept', async 
     expect(addPlace).toHaveBeenCalledWith({
       name: 'Mi café', categoryId: 'bar', tags: ['ajedrez'], visited: false, notes: 'Prestan tableros',
       location: { lat: 40.41, lng: -3.7 },
-    })
+    }, { ids: [], added: [] })
   })
 })
 

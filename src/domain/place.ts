@@ -38,6 +38,8 @@ export interface PlaceData {
 /** Saved place. Times are milliseconds since 1970. */
 export interface Place extends PlaceData {
   id: string
+  /** Ids of its photos, the main one first. Absent without photos. */
+  photos?: string[]
   createdAt: number
   updatedAt: number
 }

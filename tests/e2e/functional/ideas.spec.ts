@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
-import { createOldDatabase, OLD_DATABASE, readDatabase } from '../oldDatabase'
+import { createOldDatabase, OLD_DATABASES, readDatabase } from '../oldDatabase'
 import { openWith } from '../openWith'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -17,12 +17,12 @@ const BOOK = {
 }
 
 test('the places of the previous version are all there, and ideas can be added next to them', async ({ page }) => {
-  await createOldDatabase(page)
+  await createOldDatabase(page, 1)
 
   await page.goto('./')
 
   await expect(rows(page)).toHaveText(['Café AlfilCategoría propiaPendiente', 'Mercadillo del RíoMercadillo · €€ · ★ 4Visitado'])
-  expect(await readDatabase(page)).toEqual({ ...OLD_DATABASE, ideas: [] })
+  expect(await readDatabase(page)).toEqual({ ...OLD_DATABASES[1], ideas: [], photos: [], thumbnails: [] })
 
   await button(page, 'Ideas').tap()
   await button(page, 'Añadir idea').tap()
@@ -34,7 +34,7 @@ test('the places of the previous version are all there, and ideas can be added n
   await expect(rows(page)).toHaveCount(2)
   await button(page, 'Ideas').tap()
   await expect(rows(page)).toHaveText(['Libro'])
-  expect(await readDatabase(page)).toMatchObject(OLD_DATABASE)
+  expect(await readDatabase(page)).toMatchObject(OLD_DATABASES[1])
 })
 
 test('an idea with every field can be added, read, edited and deleted', async ({ page }) => {

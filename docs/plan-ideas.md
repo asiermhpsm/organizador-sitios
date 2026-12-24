@@ -1,6 +1,6 @@
 # Plan: Ideas
 
-Estado: aprobado y programado el 2026-12-24. Falta probarlo en el iPhone.
+Estado: programado y aprobado en el iPhone el 2026-12-24.
 
 ## Objetivo
 Apuntar regalos y webs interesantes (un libro, una web de barajas personalizadas, una tienda de espadas), encontrarlos por persona u ocasión y verlos cerca si se venden en una tienda física.

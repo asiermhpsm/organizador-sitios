@@ -23,6 +23,7 @@ import { SettingsScreen } from './SettingsScreen'
 import { TabBar, type TabId } from './TabBar'
 import { UpdateNotice } from './UpdateNotice'
 import { useLibrary } from './useLibrary'
+import { ThumbnailsContext, useThumbnails } from './useThumbnails'
 
 /** What is open over the tabs. */
 type Overlay =
@@ -40,6 +41,7 @@ const EMPTY_LIBRARY: Library = { places: [], ideas: [], categories: [] }
 /** Application shell: decides which screen is shown. */
 export function App() {
   const library = useLibrary()
+  const thumbnails = useThumbnails()
   const location = useUserLocation()
   const [tab, setTab] = useState<TabId>('places')
   const [query, setQuery] = useState('')
@@ -255,7 +257,9 @@ export function App() {
   const writing = overlay && ['add', 'edit', 'addIdea', 'editIdea', 'category'].includes(overlay.screen)
   return (
     <div className="app">
-      <div className="screen">{renderScreen()}</div>
+      <div className="screen">
+        <ThumbnailsContext value={thumbnails}>{renderScreen()}</ThumbnailsContext>
+      </div>
       <UpdateNotice busy={writing ?? false} />
       {!overlay && (
         <TabBar

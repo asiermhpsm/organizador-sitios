@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { FULL_IDEA, sampleIdea } from '../../tests/fixtures/ideas'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
 import {
-  countIdeas, countPlaces, countSpots, describeDates, describeDetails, describeIdeaDetails, describeRecipients,
+  countIdeas, countPhotos, countPlaces, countSpots, describeDates, describeDetails, describeIdeaDetails, describeRecipients,
   formatEuros, joinWords,
 } from './describe'
 
@@ -12,6 +12,16 @@ test('writes a number of places', () => {
 
 test('writes a number of ideas', () => {
   expect([0, 1, 2].map(countIdeas)).toEqual(['0 ideas', '1 idea', '2 ideas'])
+})
+
+test('writes a number of photos', () => {
+  expect([0, 1, 2].map(countPhotos)).toEqual(['0 fotos', '1 foto', '2 fotos'])
+})
+
+test.each([
+  [1, 0, 1, '1 sitio y 1 foto'], [0, 2, 3, '2 ideas y 3 fotos'], [1, 2, 3, '1 sitio, 2 ideas y 3 fotos'], [1, 2, 0, '1 sitio y 2 ideas'],
+])('writes %i places, %i ideas and %i photos', (places, ideas, photos, expected) => {
+  expect(countSpots(places, ideas, photos)).toBe(expected)
 })
 
 test.each([

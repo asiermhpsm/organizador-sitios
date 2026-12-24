@@ -102,7 +102,7 @@ test('pressing the chosen category again leaves the place without one', async ()
 
   await press('Guardar')
 
-  expect(addPlace).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'other' }))
+  expect(addPlace).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'other' }), { ids: [], added: [] })
 })
 
 test('adds and removes tags one at a time, and saves the one still being written', async () => {
@@ -123,7 +123,7 @@ test('adds and removes tags one at a time, and saves the one still being written
 
   await press('Guardar')
 
-  expect(addPlace).toHaveBeenCalledWith(expect.objectContaining({ tags: ['jazz', 'bollería'] }))
+  expect(addPlace).toHaveBeenCalledWith(expect.objectContaining({ tags: ['jazz', 'bollería'] }), { ids: [], added: [] })
 })
 
 test('offers to repeat every year only when there are dates', async () => {
@@ -142,6 +142,8 @@ test('editing keeps the place id', async () => {
   await press('Guardar')
 
   await waitFor(() => { expect(onSaved).toHaveBeenCalledWith('my-place') })
-  expect(updatePlace).toHaveBeenCalledWith('my-place', { name: 'Bar', categoryId: 'other', tags: [], visited: false })
+  expect(updatePlace).toHaveBeenCalledWith(
+    'my-place', { name: 'Bar', categoryId: 'other', tags: [], visited: false }, { ids: [], added: [] },
+  )
   expect(addPlace).not.toHaveBeenCalled()
 })

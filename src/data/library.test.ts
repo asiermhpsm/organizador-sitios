@@ -1,10 +1,14 @@
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { sampleIdea } from '../../tests/fixtures/ideas'
+import { samplePhoto } from '../../tests/fixtures/photos'
 import { samplePlace } from '../../tests/fixtures/places'
 import { INITIAL_CATEGORIES } from '../domain/category'
 import type { Library } from '../domain/library'
+import { photoIds, withoutPhotos } from '../domain/photo'
 import { db } from './database'
 import { restoreLibrary } from './library'
+import { putPhotos, readPhotos } from './photos'
 
 const MINE = samplePlace({ id: 'a-mine', name: 'Mío' })
 const OLD = samplePlace({ id: 'b-shared', name: 'Antiguo', updatedAt: 1 })
@@ -60,3 +64,119 @@ test.each(['replace', 'merge'] as const)('if %s fails at the last step, nothing 
 
   expect(await saved()).toEqual(before)
 })
+
+const [FIRST, SECOND, THIRD] = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3')]
+
+/** The photos that are saved, after checking that they are exactly those of the places and the ideas. */
+async function savedPhotos() {
+  const { places, ideas } = await saved()
+  const ids = await db.photos.toCollection().primaryKeys()
+  expect(photoIds([...places, ...ideas]).toSorted()).toEqual(ids)
+  expect(await db.thumbnails.toCollection().primaryKeys()).toEqual(ids)
+  return readPhotos(ids)
+}
+
+const photosOf = async (id: string) => (await db.places.get(id))?.photos
+
+test('replacing with a copy that has photos leaves only those', async () => {
+  await putPhotos([FIRST, SECOND])
+  await db.places.update('a-mine', { photos: ['1'] })
+  await db.places.update('b-shared', { photos: ['2'] })
+
+  await restoreLibrary({
+    ...COPY, places: [NEW, { ...COPIED, photos: ['3'] }], photos: [THIRD],
+  }, 'replace')
+
+  expect(await savedPhotos()).toEqual([THIRD])
+  expect(await photosOf('b-shared')).toBeUndefined()
+  expect(await photosOf('c-copied')).toEqual(['3'])
+})
+
+test('replacing with a copy without photos keeps those of what the copy has', async () => {
+  await putPhotos([FIRST, SECOND, THIRD])
+  await db.places.update('a-mine', { photos: ['1'] })
+  await db.places.update('b-shared', { photos: ['2'] })
+  await db.ideas.update('b-shared', { photos: ['3'] })
+
+  await restoreLibrary(COPY, 'replace')
+
+  expect(await savedPhotos()).toEqual([SECOND, THIRD])
+  expect(await db.places.get('b-shared')).toEqual({ ...NEW, photos: ['2'] })
+  expect(await db.ideas.get('b-shared')).toEqual({ ...NEW_IDEA, photos: ['3'] })
+})
+
+test('merging with a copy without photos never touches them', async () => {
+  await putPhotos([FIRST, SECOND])
+  await db.places.update('a-mine', { photos: ['1'] })
+  await db.places.update('b-shared', { photos: ['2'] })
+
+  await restoreLibrary(COPY, 'merge')
+
+  expect(await savedPhotos()).toEqual([FIRST, SECOND])
+  expect(await db.places.get('b-shared')).toEqual({ ...NEW, photos: ['2'] })
+})
+
+test.each([
+  ['the copy, if it is later', 2, ['2', '3']],
+  ['the phone, if it is later', 0, ['1']],
+])('when merging, the photos go with the version that stays: %s', async (_case, updatedAt, expected) => {
+  await putPhotos([FIRST])
+  await db.places.update('b-shared', { photos: ['1'] })
+
+  await restoreLibrary({
+    places: [{ ...OLD, updatedAt, photos: ['2', '3'] }], ideas: [], categories: INITIAL_CATEGORIES, photos: [SECOND, THIRD],
+  }, 'merge')
+
+  expect(await photosOf('b-shared')).toEqual(expected)
+  expect((await savedPhotos()).map(({ id }) => id)).toEqual(expected)
+})
+
+test.each(['replace', 'merge'] as const)('if there is no room for the photos of a copy, %s changes nothing', async (mode) => {
+  await putPhotos([FIRST])
+  await db.places.update('b-shared', { photos: ['1'] })
+  const before = await saved()
+  const fail = () => { throw new Error('Disk full') }
+  db.thumbnails.hook('creating', fail)
+
+  await expect(restoreLibrary({
+    ...COPY, places: [{ ...COPIED, photos: ['2'] }], photos: [SECOND],
+  }, mode)).rejects.toThrow('Disk full')
+  db.thumbnails.hook('creating').unsubscribe(fail)
+
+  expect(await saved()).toEqual(before)
+  expect(await savedPhotos()).toEqual([FIRST])
+})
+
+/** Places with their photos: each version of a place has its own, because a photo never changes. */
+const phoneArbitrary = (side: string) => fc.uniqueArray(
+  fc.record({ id: fc.constantFrom('a', 'b', 'c', 'd'), updatedAt: fc.nat({ max: 3 }), photos: fc.nat({ max: 2 }) }),
+  { selector: ({ id }) => id },
+).map((places) => places.map(({ id, updatedAt, photos }) => samplePlace({
+  id, updatedAt, ...(photos > 0 && { photos: ['x', 'y'].slice(0, photos).map((n) => `${side}-${id}-${n}`) }),
+})))
+
+test('whatever is restored, no photo is left without its place nor the other way round', () => fc.assert(
+  fc.property(
+    phoneArbitrary('phone'), phoneArbitrary('copy'), fc.boolean(), fc.constantFrom('replace' as const, 'merge' as const),
+    async (phone, places, hasPhotos, mode) => {
+      await Promise.all([db.places.clear(), db.ideas.clear(), db.photos.clear(), db.thumbnails.clear()])
+      await db.places.bulkAdd(phone)
+      await putPhotos(photoIds(phone).map(samplePhoto))
+
+      await restoreLibrary({
+        places: hasPhotos ? places : withoutPhotos(places),
+        ideas: [],
+        categories: INITIAL_CATEGORIES,
+        ...(hasPhotos && { photos: photoIds(places).map(samplePhoto) }),
+      }, mode)
+
+      await savedPhotos()
+      if (!hasPhotos) {
+        for (const { id, photos } of phone) {
+          if (mode === 'merge' || places.some((place) => place.id === id)) expect(await photosOf(id)).toEqual(photos)
+        }
+      }
+    },
+  ),
+  { numRuns: 60 },
+))

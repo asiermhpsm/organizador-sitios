@@ -1,6 +1,7 @@
 import type { Backup } from '../domain/backup'
-import { countIdeas, countPlaces, countSpots } from '../domain/describe'
+import { countIdeas, countPhotos, countPlaces, countSpots, joinWords } from '../domain/describe'
 import type { Library } from '../domain/library'
+import { photoIds } from '../domain/photo'
 
 interface RestoreScreenProps {
   backup: Backup
@@ -19,13 +20,20 @@ export function RestoreScreen(props: RestoreScreenProps) {
 
   // If only one side has ideas, the other one says that it has none.
   const hasIdeas = backup.ideas.length + current.ideas.length > 0
-  const describe = ({ places, ideas }: Library) => hasIdeas
-    ? `${countPlaces(places.length)} y ${countIdeas(ideas.length)}`
-    : countPlaces(places.length)
+  const currentPhotos = photoIds([...current.places, ...current.ideas]).length
+  // The same with the photos, but a copy can also say nothing about them.
+  const hasPhotos = currentPhotos + (backup.photos?.length ?? 0) > 0
+  const saysNothing = hasPhotos && !backup.photos
+  const describe = ({ places, ideas }: Library, photos: number | undefined) => joinWords([
+    countPlaces(places.length),
+    ...(hasIdeas ? [countIdeas(ideas.length)] : []),
+    ...(hasPhotos && photos !== undefined ? [countPhotos(photos)] : []),
+  ])
 
   const replace = () => {
-    const lost = countSpots(current.places.length, current.ideas.length)
-    if (window.confirm(`¿Reemplazar todo? Se borrará lo que tienes ahora (${lost}). No se puede deshacer.`)) {
+    const lost = countSpots(current.places.length, current.ideas.length, currentPhotos)
+    const kept = saysNothing ? ', salvo las fotos de lo que también esté en la copia' : ''
+    if (window.confirm(`¿Reemplazar todo? Se borrará lo que tienes ahora (${lost})${kept}. No se puede deshacer.`)) {
       onRestore('replace')
     }
   }
@@ -35,9 +43,14 @@ export function RestoreScreen(props: RestoreScreenProps) {
       <h1>Restaurar una copia</h1>
       <dl>
         <div><dt>Fecha</dt><dd>{date}</dd></div>
-        <div><dt>En la copia</dt><dd>{describe(backup)}</dd></div>
-        <div><dt>Ahora tienes</dt><dd>{describe(current)}</dd></div>
+        <div><dt>En la copia</dt><dd>{describe(backup, backup.photos?.length)}{saysNothing && ', sin fotos'}</dd></div>
+        <div><dt>Ahora tienes</dt><dd>{describe(current, currentPhotos)}</dd></div>
       </dl>
+      {saysNothing && (
+        <p className="hint">
+          La copia no lleva fotos: los sitios y las ideas que estén en ella conservan las que tienen ahora.
+        </p>
+      )}
       {failure && <p role="alert" className="error">{failure}</p>}
       <section className="field">
         <h2>Mezclar</h2>

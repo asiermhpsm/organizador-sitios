@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { fakeMap } from '../fakeMap'
 import { openWith } from '../openWith'
+import { GREEN, pngFile, readPhoto } from '../photos'
 
 test('opens and works without connection after the first visit', async ({ page, context }) => {
   await page.goto('./')
@@ -110,7 +111,7 @@ test('creates and restores a copy without connection', async ({ page, context })
   await page.getByRole('button', { name: 'Ajustes' }).click()
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Crear una copia' }).click(),
+    page.getByRole('button', { name: 'Crear una copia', exact: true }).click(),
   ])
 
   await page.getByLabel('Archivo de la copia').setInputFiles(await download.path())
@@ -120,6 +121,26 @@ test('creates and restores a copy without connection', async ({ page, context })
   await page.reload()
 
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
+})
+
+test('adds and sees a photo without connection', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Nombre').fill('Café Alfil')
+  await page.getByLabel('Archivo de la foto').setInputFiles(pngFile(GREEN))
+  await expect(page.getByAltText('Foto')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
+  await page.reload()
+
+  expect((await readPhoto(page.locator('.thumbnail img'))).color).toEqual(GREEN)
+  await page.getByRole('listitem').getByRole('button').click()
+  await page.getByRole('button', { name: 'Ver foto a pantalla completa' }).click()
+  expect((await readPhoto(page.getByAltText('Foto 1 de Café Alfil'))).color).toEqual(GREEN)
 })
 
 test('shows the places on a plain map without connection, and draws it when the connection returns', async ({ page, context }) => {

@@ -24,7 +24,7 @@ Versiones comprobadas el 2026-12-22.
 ```
 src/domain/       lógica pura: distancia, filtros, búsqueda, fechas, coordenadas, copias
 src/data/         Dexie: esquema, versiones y operaciones
-src/platform/     ubicación, guardar archivos, almacenamiento persistente
+src/platform/     ubicación, imágenes, guardar archivos, almacenamiento persistente
 src/ui/           pantallas y componentes
 tests/e2e/        pruebas de Playwright
 tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
@@ -32,13 +32,15 @@ tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
 Las pruebas unitarias y de componentes van junto a su archivo (`filters.test.ts`).
 
 ## Modelo de datos
-Las versiones 1 y 2 de la base de datos ya están publicadas: no se editan. Un cambio de formato añade una versión nueva con su migración en `src/data/database.ts`, y una muestra de la anterior en `tests/fixtures/`.
+Las versiones 1, 2 y 3 de la base de datos ya están publicadas: no se editan. Un cambio de formato añade una versión nueva con su migración en `src/data/database.ts`, y una muestra de la anterior en `tests/fixtures/`.
 
 Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 
 **Place:** `id` (UUID), `name`, `categoryId`, `tags` (lista), `visited`, `createdAt`, `updatedAt`. Opcionales: `location` (`lat`, `lng`), `price` (1 a 4), `rating` (1 a 5), `setting` (interior o exterior), `needsBooking`, `cuisine`, `routeKm`, `routeDifficulty`, `dates` (`start`, `end`, `yearly`), `website`, `notes`.
 
 **Idea:** sus campos están en `docs/plan-ideas.md`.
+
+**Fotos:** los sitios y las ideas tienen un campo opcional `photos`, con uno o dos identificadores. Las imágenes van en dos tablas aparte, `photos` y `thumbnails` (`docs/plan-fotos.md`).
 
 **Category:** `id`, `name`, `icon`, `order`. "Otros" no se puede borrar.
 
@@ -63,12 +65,14 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Fechas:** se puede poner solo una; para repetirlas cada año hacen falta las dos.
 - **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
 - **Ideas:** sección propia; las que tienen ubicación salen también con los sitios. Su comportamiento está en `docs/plan-ideas.md`.
+- **Fotos:** hasta dos por sitio o idea. Su comportamiento está en `docs/plan-fotos.md`.
 - **Mapa:** se abre con un botón en la cabecera de la lista. Su comportamiento está en `docs/plan-mapa.md`.
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
   - Reemplazar: borra lo actual y carga la copia, con confirmación.
   - Mezclar: añade lo que falte. Si un sitio o una idea está en ambos lados, queda lo modificado más recientemente. Lo borrado después de hacer la copia vuelve a aparecer. Las categorías actuales no cambian, y las que se llaman igual se unen.
   - El archivo se valida entero antes de tocar nada y se aplica en una sola transacción: o entra todo o no cambia nada.
+  - Puede llevar las fotos o no. Una copia sin fotos no cambia las del móvil.
   - Al restaurar se borran la búsqueda y los filtros.
   - En el iPhone se guarda desde el menú de compartir; donde no existe, se descarga.
   - Un cambio en los campos de un sitio, una idea o una categoría obliga a subir el número de formato en `src/domain/backup.ts`, convertir las copias antiguas y conservar una muestra en `tests/fixtures/`. Si falta comprobar un campo nuevo, no compila.
@@ -129,4 +133,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos, listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.
+Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.

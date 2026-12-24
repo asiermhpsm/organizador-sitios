@@ -1,26 +1,63 @@
 import { OTHER_CATEGORY_ID, type Category } from './category'
 import type { Idea } from './idea'
 import type { Library } from './library'
+import { isJpeg, MAX_PHOTOS, photoIds, withoutPhotos, type Bytes, type Photo } from './photo'
 import type { Coordinates, Place, PlaceDates } from './place'
 
 /**
  * Format of the file. A change adds 1, converts the old copies in `parseBackup` and keeps a sample of
  * the previous one in `tests/fixtures`.
  */
-const FORMAT = 2
+const FORMAT = 3
 
 /** Copy of everything saved. */
 export interface Backup extends Library {
   /** Milliseconds since 1970. */
   createdAt: number
+  /** Photos of its places and ideas. Absent if the copy was made without photos. */
+  photos?: Photo[]
 }
+
+/** A photo as it is written in the file, with its bytes in base64. */
+type PhotoText = Record<keyof Photo, string>
 
 /** `invalid`: it is not a copy, or it is damaged. `newer`: made by a later version of the app. */
 export type BackupProblem = 'invalid' | 'newer'
 
-/** Writes the contents of the backup file. */
-export function createBackup({ places, ideas, categories }: Library, createdAt: number): string {
-  return JSON.stringify({ app: 'rincones', format: FORMAT, createdAt, places, ideas, categories })
+/** Bytes turned into text at once: a function does not admit any number of arguments. */
+const CHUNK = 0x8000
+
+function toBase64(bytes: Bytes): string {
+  let text = ''
+  for (let start = 0; start < bytes.length; start += CHUNK) {
+    text += String.fromCharCode(...bytes.subarray(start, start + CHUNK))
+  }
+  return btoa(text)
+}
+
+function fromBase64(text: string): Bytes {
+  const content = atob(text)
+  const bytes = new Uint8Array(content.length)
+  for (let i = 0; i < content.length; i += 1) bytes[i] = content.charCodeAt(i)
+  return bytes
+}
+
+/**
+ * Writes the contents of the backup file.
+ * @param photos All the photos of the places and the ideas. Without them, the copy says nothing about photos.
+ */
+export function createBackup({ places, ideas, categories }: Library, createdAt: number, photos?: Photo[]): string {
+  return JSON.stringify({
+    app: 'rincones',
+    format: FORMAT,
+    createdAt,
+    places: photos ? places : withoutPhotos(places),
+    ideas: photos ? ideas : withoutPhotos(ideas),
+    categories,
+    photos: photos?.map(({ id, image, thumbnail }) => (
+      { id, image: toBase64(image), thumbnail: toBase64(thumbnail) }
+    )),
+  })
 }
 
 type Check = (value: unknown) => boolean
@@ -46,6 +83,9 @@ const hasFields = <T>(checks: Record<keyof T, Check>): Check => (value) => {
     && Object.entries<Check>(checks).every(([name, check]) => check(fields[name]))
 }
 
+const isPhotoList: Check = (value) => isListOf(isFilled)(value)
+  && isBetween(1, MAX_PHOTOS)((value as string[]).length)
+
 const isLocation = hasFields<Coordinates>({ lat: isBetween(-90, 90), lng: isBetween(-180, 180) })
 
 const isPlace = hasFields<Place>({
@@ -67,6 +107,7 @@ const isPlace = hasFields<Place>({
   dates: optional(hasFields<PlaceDates>({ start: optional(isDay), end: optional(isDay), yearly: isFlag })),
   website: optional(isWebsite),
   notes: optional(isFilled),
+  photos: optional(isPhotoList),
 })
 
 const isIdea = hasFields<Idea>({
@@ -82,15 +123,41 @@ const isIdea = hasFields<Idea>({
   shop: optional(isFilled),
   location: optional(isLocation),
   notes: optional(isFilled),
+  photos: optional(isPhotoList),
 })
+
+const isPhoto = hasFields<PhotoText>({ id: isFilled, image: isFilled, thumbnail: isFilled })
 
 const isCategory = hasFields<Category>({ id: isFilled, name: isFilled, icon: isFilled, order: Number.isFinite })
 
 const hasUniqueIds = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id)).size === rows.length
 
-/** Format 1 had no ideas. */
-const convertOld = (file: object) =>
-  'format' in file && file.format === 1 && !('ideas' in file) ? { ...file, format: 2, ideas: [] } : file
+/** Format 1 had no ideas, and format 2 had no photos: it is a copy made without them. */
+function convertOld(file: object): object {
+  if (!('format' in file) || 'photos' in file) return file
+  if (file.format === 1 && !('ideas' in file)) return { ...file, format: FORMAT, ideas: [] }
+  if (file.format === 2) return { ...file, format: FORMAT }
+  return file
+}
+
+/** Reads the photos, or returns nothing if any of them is damaged. */
+function parsePhotos(photos: PhotoText[]): Photo[] | undefined {
+  try {
+    const read = photos.map(({ id, image, thumbnail }) => (
+      { id, image: fromBase64(image), thumbnail: fromBase64(thumbnail) }
+    ))
+    return read.every(({ image, thumbnail }) => isJpeg(image) && isJpeg(thumbnail)) ? read : undefined
+  } catch {
+    // Not base64.
+    return undefined
+  }
+}
+
+/** Says whether both lists have the same ids, once each. */
+function haveSameIds(some: string[], others: string[]): boolean {
+  const all = new Set([...some, ...others]).size
+  return [some, others].every((ids) => ids.length === all && new Set(ids).size === all)
+}
 
 /** Reads a backup file and checks all of it, so that a damaged one is never restored in part. */
 export function parseBackup(text: string): { backup: Backup } | { problem: BackupProblem } {
@@ -105,19 +172,25 @@ export function parseBackup(text: string): { backup: Backup } | { problem: Backu
   }
   if ('format' in file && typeof file.format === 'number' && file.format > FORMAT) return { problem: 'newer' }
 
-  const isBackup = hasFields<Backup & { app: string; format: number }>({
+  const isBackup = hasFields<Record<keyof Backup | 'app' | 'format', unknown>>({
     app: isFilled,
     format: isOneOf(FORMAT),
     createdAt: isTime,
     places: isListOf(isPlace),
     ideas: isListOf(isIdea),
     categories: isListOf(isCategory),
+    photos: optional(isListOf(isPhoto)),
   })
   const current = convertOld(file)
   if (!isBackup(current)) return { problem: 'invalid' }
 
-  const { createdAt, places, ideas, categories } = current as Backup
+  const { createdAt, places, ideas, categories, photos } = current as Omit<Backup, 'photos'> & { photos?: PhotoText[] }
   const isComplete = hasUniqueIds(places) && hasUniqueIds(ideas) && hasUniqueIds(categories)
     && categories.some(({ id }) => id === OTHER_CATEGORY_ID)
-  return isComplete ? { backup: { createdAt, places, ideas, categories } } : { problem: 'invalid' }
+    && haveSameIds((photos ?? []).map(({ id }) => id), photoIds([...places, ...ideas]))
+  if (!isComplete) return { problem: 'invalid' }
+  if (!photos) return { backup: { createdAt, places, ideas, categories } }
+
+  const read = parsePhotos(photos)
+  return read ? { backup: { createdAt, places, ideas, categories, photos: read } } : { problem: 'invalid' }
 }

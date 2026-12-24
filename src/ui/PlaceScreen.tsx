@@ -7,6 +7,8 @@ import { directionsUrl, placePageUrl } from '../domain/maps'
 import type { Coordinates, Place } from '../domain/place'
 import { Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
+import { Photos } from './Photos'
+import { PhotoViewer } from './PhotoViewer'
 
 interface PlaceScreenProps {
   place: Place
@@ -22,8 +24,10 @@ interface PlaceScreenProps {
 /** Details of a place. The state and the rating are changed here directly. */
 export function PlaceScreen({ place, categories, position, backLabel, onBack, onEdit }: PlaceScreenProps) {
   const [failed, setFailed] = useState(false)
+  // Position of the photo that is seen in full screen.
+  const [viewed, setViewed] = useState<number>()
   const details = describeDetails(place)
-  const { location } = place
+  const { location, photos } = place
   const subtitle = [
     findCategory(categories, place.categoryId).name,
     !location ? 'sin ubicación' : position && `a ${formatDistance(distanceBetween(position, location))}`,
@@ -31,6 +35,10 @@ export function PlaceScreen({ place, categories, position, backLabel, onBack, on
 
   const save = (change: Promise<void>) => {
     change.then(() => { setFailed(false) }, () => { setFailed(true) })
+  }
+
+  if (photos && viewed !== undefined) {
+    return <PhotoViewer ids={photos} start={viewed} name={place.name} onClose={() => { setViewed(undefined) }} />
   }
 
   return (
@@ -47,6 +55,7 @@ export function PlaceScreen({ place, categories, position, backLabel, onBack, on
           <h1>{place.name}</h1>
           <p className="subtitle">{subtitle}</p>
         </div>
+        {photos && <Photos ids={photos} onOpen={setViewed} />}
         <div className="links">
           {location && (
             <a className="primary" href={directionsUrl(location)} target="_blank" rel="noreferrer">Cómo llegar</a>

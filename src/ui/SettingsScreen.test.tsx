@@ -1,13 +1,18 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent as events } from '@testing-library/user-event'
+import Dexie from 'dexie'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import oldBackup from '../../tests/fixtures/backup-v1.json'
 import { fakeGeolocation } from '../../tests/fixtures/geolocation'
 import { sampleIdea } from '../../tests/fixtures/ideas'
+import { samplePhoto } from '../../tests/fixtures/photos'
+import { fakePhotoUrls } from '../../tests/fixtures/photoUrls'
 import { samplePlace } from '../../tests/fixtures/places'
 import { db } from '../data/database'
+import { putPhotos } from '../data/photos'
 import { createBackup, parseBackup } from '../domain/backup'
 import { INITIAL_CATEGORIES } from '../domain/category'
+import type { Photo } from '../domain/photo'
 import type { Place } from '../domain/place'
 import { useAppUpdate } from '../platform/appUpdate'
 import { saveFile } from '../platform/files'
@@ -16,7 +21,10 @@ import { App } from './App'
 vi.mock('../platform/appUpdate', () => ({ useAppUpdate: vi.fn() }))
 vi.mock('../platform/files', () => ({ saveFile: vi.fn() }))
 
+let photoUrls: ReturnType<typeof fakePhotoUrls>
+
 beforeEach(() => {
+  photoUrls = fakePhotoUrls()
   fakeGeolocation()
   vi.mocked(useAppUpdate).mockReturnValue({ available: true, apply: vi.fn() })
 })
@@ -24,6 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   await db.delete()
   await db.open()
+  photoUrls.restore()
 })
 
 // Without pauses between keys. The files are chosen even if `accept` would hide them.
@@ -222,8 +231,151 @@ test('creates a copy of everything, named with the date', async () => {
       places: await db.places.toArray(),
       ideas: [],
       categories: INITIAL_CATEGORIES,
+      photos: [],
     },
   })
+})
+
+const PHOTOS = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3')]
+
+/** Opens the settings with a place with two photos and an idea with another one. */
+async function openWithPhotos() {
+  await putPhotos(PHOTOS)
+  await db.ideas.add(sampleIdea({ id: 'idea', name: 'Libro', photos: ['3'] }))
+  await openSettings({ id: 'place', name: 'Alfil', photos: ['1', '2'] })
+}
+
+const readCopy = async (call: number) => {
+  const file = vi.mocked(saveFile).mock.calls[call][0]
+  return { name: file.name, ...parseBackup(await file.text()) }
+}
+
+test('creates a copy with the photos, and another one without them that is not confused with it', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T09:00:00') })
+  vi.mocked(saveFile).mockReset().mockResolvedValue(true)
+  await openWithPhotos()
+
+  await press('Crear una copia')
+  expect(await screen.findByText('Copia creada con 1 sitio, 1 idea y 3 fotos.')).toBeInTheDocument()
+  await press('Crear una copia sin fotos')
+  expect(await screen.findByText('Copia creada con 1 sitio y 1 idea, sin fotos.')).toBeInTheDocument()
+  vi.useRealTimers()
+
+  const complete = await readCopy(0)
+  expect(complete).toMatchObject({ name: 'rincones-2026-12-22.json', backup: { photos: PHOTOS } })
+  const light = await readCopy(1)
+  expect(light).toMatchObject({ name: 'rincones-2026-12-22-sin-fotos.json', backup: { places: [{ id: 'place' }] } })
+  expect(light).not.toHaveProperty('backup.photos')
+  expect(light).not.toHaveProperty('backup.places.0.photos')
+})
+
+test('nothing else can be done while the photos are read', async () => {
+  await openWithPhotos()
+  vi.mocked(saveFile).mockReset().mockResolvedValue(true)
+  let read: () => void = () => undefined
+  const saved = await db.photos.bulkGet(['1', '2', '3'])
+  vi.spyOn(db.photos, 'bulkGet').mockReturnValueOnce(
+    new Dexie.Promise((resolve) => { read = () => { resolve(saved) } }),
+  )
+
+  await press('Crear una copia')
+  for (const name of ['Preparando la copia...', 'Crear una copia sin fotos', 'Restaurar una copia']) {
+    expect(button(name)).toBeDisabled()
+  }
+  read()
+
+  expect(await screen.findByText(/Copia creada/)).toBeInTheDocument()
+  expect(button('Crear una copia')).toBeEnabled()
+})
+
+test('when the phone does not let share it after preparing it, the copy waits for another press', async () => {
+  await openWithPhotos()
+  const refusal = () => new DOMException('Too late', 'NotAllowedError')
+  vi.mocked(saveFile).mockReset().mockRejectedValueOnce(refusal())
+
+  await press('Crear una copia')
+  expect(await screen.findByText('La copia está lista.')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  // Closing the menu keeps the copy ready.
+  vi.mocked(saveFile).mockResolvedValueOnce(false)
+  await press('Guardar la copia')
+  expect(screen.getByText('La copia está lista.')).toBeInTheDocument()
+
+  vi.mocked(saveFile).mockRejectedValueOnce(refusal())
+  await press('Guardar la copia')
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido crear la copia. Inténtalo de nuevo.')
+
+  vi.mocked(saveFile).mockResolvedValueOnce(true)
+  await press('Guardar la copia')
+  expect(await screen.findByText('Copia creada con 1 sitio, 1 idea y 3 fotos.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Guardar la copia' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(new Set(vi.mocked(saveFile).mock.calls.map(([file]) => file)).size).toBe(1)
+})
+
+test('warns when a photo cannot be read, instead of leaving it out', async () => {
+  await openWithPhotos()
+  vi.mocked(saveFile).mockReset()
+  await db.photos.delete('2')
+
+  await press('Crear una copia')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido crear la copia. Inténtalo de nuevo.')
+  expect(saveFile).not.toHaveBeenCalled()
+  expect(button('Crear una copia')).toBeEnabled()
+})
+
+/** Contents of a copy with a place that is in the phone, and another one that is not. */
+const copyWith = (photos?: Photo[]) => createBackup({
+  places: [
+    samplePlace({ id: 'place', name: 'Alfil copiado', updatedAt: 5, ...(photos ? { photos: ['new'] } : {}) }),
+    samplePlace({ id: 'other', name: 'Otro' }),
+  ],
+  ideas: [],
+  categories: INITIAL_CATEGORIES,
+}, 1, photos)
+
+const counts = () => screen.getAllByRole('definition').slice(1).map((value) => value.textContent)
+
+test('a copy with photos says how many it has and restores them', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await openWithPhotos()
+  const photo = samplePhoto('new')
+
+  await chooseFile(copyWith([photo]))
+  await heading('Restaurar una copia')
+  expect(counts()).toEqual(['2 sitios, 0 ideas y 1 foto', '1 sitio, 1 idea y 3 fotos'])
+  expect(screen.queryByText(/La copia no lleva fotos/)).not.toBeInTheDocument()
+  await press('Reemplazar todo')
+
+  await heading('Ajustes')
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(
+    '¿Reemplazar todo? Se borrará lo que tienes ahora (1 sitio, 1 idea y 3 fotos). No se puede deshacer.',
+  )
+  expect((await db.photos.toArray()).map(({ id, bytes }) => [id, ...bytes])).toEqual([['new', ...photo.image]])
+  expect((await db.places.get('place'))?.photos).toEqual(['new'])
+})
+
+test('a copy without photos says so, and keeps those of what it has', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await openWithPhotos()
+
+  await chooseFile(copyWith())
+  await heading('Restaurar una copia')
+  expect(counts()).toEqual(['2 sitios y 0 ideas, sin fotos', '1 sitio, 1 idea y 3 fotos'])
+  expect(screen.getByText(
+    'La copia no lleva fotos: los sitios y las ideas que estén en ella conservan las que tienen ahora.',
+  )).toBeInTheDocument()
+  await press('Reemplazar todo')
+
+  await heading('Ajustes')
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(
+    '¿Reemplazar todo? Se borrará lo que tienes ahora (1 sitio, 1 idea y 3 fotos), salvo las fotos de lo que '
+    + 'también esté en la copia. No se puede deshacer.',
+  )
+  expect(await db.places.get('place')).toMatchObject({ name: 'Alfil copiado', photos: ['1', '2'] })
+  expect(await db.photos.toCollection().primaryKeys()).toEqual(['1', '2'])
 })
 
 test('says nothing when the copy is cancelled, and warns when it fails', async () => {

@@ -337,6 +337,158 @@ main .error {
   color: var(--accent);
 }
 
+/* Photos */
+
+.thumbnail {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--fill);
+}
+
+.thumbnail img,
+.photos img,
+.photo-tiles img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photos,
+.photo-tiles {
+  display: grid;
+  gap: 8px;
+}
+
+.photos {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.photos button {
+  height: 130px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.photos button:only-child {
+  height: 200px;
+}
+
+.photo-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.photo-tiles li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.photo-tiles img {
+  height: 124px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.photo-tiles strong,
+.photo-tiles button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.photo-tiles button {
+  color: var(--accent);
+}
+
+/* Dark in both modes, so that nothing distracts from the photo. */
+.viewer {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  background: #0b0b0c;
+  color: #f5f5f7;
+}
+
+.viewer header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 4px) 20px 0;
+}
+
+.viewer header button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  margin-left: -10px;
+  padding: 0 10px;
+}
+
+/* As wide as the button, to keep the title in the middle. */
+.viewer header span {
+  width: 34px;
+}
+
+.viewer h1 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: normal;
+}
+
+.viewer :focus-visible {
+  outline-color: #f5f5f7;
+  outline-offset: -2px;
+}
+
+.viewer-strip {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.viewer-strip:has(.enlarged) {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.viewer-photo {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.viewer-photo div {
+  height: 100%;
+}
+
+.viewer-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Details and form */
 
 .top-bar {

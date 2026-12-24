@@ -7,6 +7,8 @@ import { directionsUrl, placePageUrl } from '../domain/maps'
 import type { Coordinates } from '../domain/place'
 import { BoughtChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
+import { Photos } from './Photos'
+import { PhotoViewer } from './PhotoViewer'
 
 interface IdeaScreenProps {
   idea: Idea
@@ -21,12 +23,18 @@ interface IdeaScreenProps {
 /** Details of an idea. Whether it is bought is changed here directly. */
 export function IdeaScreen({ idea, position, backLabel, onBack, onEdit }: IdeaScreenProps) {
   const [failed, setFailed] = useState(false)
-  const { name, location, shop, website, bought, notes } = idea
+  // Position of the photo that is seen in full screen.
+  const [viewed, setViewed] = useState<number>()
+  const { name, location, shop, website, bought, notes, photos } = idea
   const details = describeIdeaDetails(idea)
   const hasLinks = [location, shop, website].some(Boolean)
 
   const change = (value: boolean) => {
     setBought(idea.id, value).then(() => { setFailed(false) }, () => { setFailed(true) })
+  }
+
+  if (photos && viewed !== undefined) {
+    return <PhotoViewer ids={photos} start={viewed} name={name} onClose={() => { setViewed(undefined) }} />
   }
 
   return (
@@ -45,6 +53,7 @@ export function IdeaScreen({ idea, position, backLabel, onBack, onEdit }: IdeaSc
             {position && location ? `Idea · a ${formatDistance(distanceBetween(position, location))}` : 'Idea'}
           </p>
         </div>
+        {photos && <Photos ids={photos} onOpen={setViewed} />}
         {hasLinks && (
           <div className="links">
             {location && (

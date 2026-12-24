@@ -3,6 +3,7 @@ import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
 import { openWith, saveDirectly } from '../openWith'
+import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -35,6 +36,21 @@ async function openIdeas(page: Page): Promise<void> {
   await saveDirectly(page, [], IDEAS)
   await expect(page.getByText('330 m')).toBeVisible()
   await button(page, 'Ideas').tap()
+}
+
+/** Adds places and ideas with one and two photos, among those that have none. */
+async function addPhotos(page: Page): Promise<void> {
+  const night = { id: 'night', sky: '#1d2a4d', ground: '#0e1626' }
+  await savePhotosDirectly(page, [SUNSET, MEADOW, night, { ...MEADOW, id: 'field' }])
+  await saveDirectly(page, [
+    { id: 'bar', name: 'Bar El Farolillo', categoryId: 'bar', location: { lat: 40.416, lng: -3.7 }, photos: [SUNSET.id, night.id] },
+    { id: 'park', name: 'Parque', categoryId: 'nature', visited: true, location: { lat: 40.46, lng: -3.7 }, photos: [MEADOW.id] },
+  ], [
+    { name: 'Lámina', recipients: ['Marta'], price: 25, location: { lat: 40.42, lng: -3.7 }, photos: ['field'] },
+    { name: 'Dado personalizado', recipients: ['Luis'], price: 12.5 },
+  ])
+  await expect(page.locator('.thumbnail img')).toHaveCount(3)
+  await expect(page.getByText('330 m').first()).toBeVisible()
 }
 
 /** Searches the location of a new place, with this answer. */
@@ -137,6 +153,52 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openMap(page)
     await page.getByRole('button', { name: 'Tienda de espadas, Idea, por comprar' }).tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'list-with-photos': addPhotos,
+  'ideas-with-photos': async (page) => {
+    await addPhotos(page)
+    await button(page, 'Ideas').tap()
+    await expect(page.locator('.thumbnail img')).toHaveCount(1)
+  },
+  'map-card-with-photo': async (page) => {
+    await addPhotos(page)
+    await openMap(page)
+    await page.getByRole('button', { name: 'Parque, Naturaleza, visitado' }).tap()
+    await expect(page.locator('.thumbnail img')).toHaveCount(1)
+  },
+  'place-with-two-photos': async (page) => {
+    await addPhotos(page)
+    await page.getByText('Bar El Farolillo').tap()
+    await expect(button(page, 'Ver foto 2 a pantalla completa')).toBeVisible()
+  },
+  'place-with-a-photo': async (page) => {
+    await addPhotos(page)
+    await page.getByText('Parque').tap()
+    await expect(button(page, 'Ver foto a pantalla completa')).toBeVisible()
+  },
+  photo: async (page) => {
+    await addPhotos(page)
+    await page.getByText('Bar El Farolillo').tap()
+    await button(page, 'Ver foto 1 a pantalla completa').tap()
+    await expect(page.getByAltText('Foto 1 de Bar El Farolillo')).toBeInViewport({ ratio: 0.99 })
+  },
+  'form-with-photos': async (page) => {
+    await addPhotos(page)
+    await page.getByText('Bar El Farolillo').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Quitar foto 2').scrollIntoViewIfNeeded()
+  },
+  'form-with-a-photo': async (page) => {
+    await addPhotos(page)
+    await page.getByText('Lámina').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Añadir foto').scrollIntoViewIfNeeded()
+  },
+  'restore-without-photos': async (page) => {
+    await addPhotos(page)
+    await button(page, 'Ajustes').tap()
+    await page.getByLabel('Archivo de la copia').setInputFiles('tests/fixtures/backup-v1.json')
+    await expect(page.getByText('La copia no lleva fotos')).toBeVisible()
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
   categories: async (page) => {

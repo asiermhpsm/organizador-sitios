@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { restoreLibrary } from '../data/library'
+import { readPhotos } from '../data/photos'
 import { createBackup, parseBackup, type Backup, type BackupProblem } from '../domain/backup'
 import { toDay } from '../domain/dates'
 import { countSpots } from '../domain/describe'
 import type { Library } from '../domain/library'
+import { photoIds } from '../domain/photo'
 import { saveFile } from '../platform/files'
 import { Icon, ICONS } from './Icon'
 import { RestoreScreen } from './RestoreScreen'
@@ -12,6 +14,13 @@ import { useAction } from './useAction'
 const BACKUP_PROBLEMS: Record<BackupProblem, string> = {
   invalid: 'Este archivo no es una copia de Rincones o está dañado. No se ha cambiado nada.',
   newer: 'Esta copia es de una versión más nueva de Rincones. Actualiza la app y vuelve a intentarlo.',
+}
+const SAVING_FAILURE = 'No se ha podido crear la copia. Inténtalo de nuevo.'
+
+/** Copy ready to be saved, and what it contains in words. */
+interface PreparedCopy {
+  file: File
+  contents: string
 }
 
 interface SettingsScreenProps {
@@ -25,6 +34,9 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
   const [backup, setBackup] = useState<Backup>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState<BackupProblem>()
+  const [preparing, setPreparing] = useState(false)
+  // Copy that the phone did not let share because preparing it took too long.
+  const [prepared, setPrepared] = useState<PreparedCopy>()
   const { run, working, failure } = useAction()
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -34,19 +46,43 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
     void run(action, error)
   }
 
-  const save = () => {
+  const prepare = async (withPhotos: boolean): Promise<PreparedCopy> => {
     const now = new Date()
-    const file = new File(
-      [createBackup(library, now.getTime())],
-      `rincones-${toDay(now)}.json`,
-      { type: 'application/json' },
-    )
+    const { places, ideas } = library
+    const ids = photoIds([...places, ...ideas])
+    // Nothing is read if there is nothing to read: the share menu must open as soon as possible.
+    const photos = withPhotos && ids.length > 0 ? await readPhotos(ids) : []
+    const content = createBackup(library, now.getTime(), withPhotos ? photos : undefined)
+    // With the same name, it could replace a copy that does have the photos.
+    const leftOut = !withPhotos && ids.length > 0
+    return {
+      file: new File([content], `rincones-${toDay(now)}${leftOut ? '-sin-fotos' : ''}.json`, { type: 'application/json' }),
+      contents: `${countSpots(places.length, ideas.length, photos.length)}${leftOut ? ', sin fotos' : ''}`,
+    }
+  }
+
+  const share = async ({ file, contents }: PreparedCopy) => {
+    if (!await saveFile(file)) return
+    setPrepared(undefined)
+    setMessage(`Copia creada con ${contents}.`)
+  }
+
+  const save = (withPhotos: boolean) => {
+    setPrepared(undefined)
+    setPreparing(true)
     start(async () => {
-      if (await saveFile(file)) setMessage(`Copia creada con ${countSpots(library.places.length, library.ideas.length)}.`)
-    }, 'No se ha podido crear la copia. Inténtalo de nuevo.')
+      const copy = await prepare(withPhotos).finally(() => { setPreparing(false) })
+      try {
+        await share(copy)
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'NotAllowedError')) throw error
+        setPrepared(copy)
+      }
+    }, SAVING_FAILURE)
   }
 
   const open = (file: File) => {
+    setPrepared(undefined)
     start(async () => {
       const result = parseBackup(await file.text())
       if ('problem' in result) setProblem(result.problem)
@@ -87,11 +123,21 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
       <section className="field">
         <h2>Copia de seguridad</h2>
         <p className="hint">
-          Tus sitios y tus ideas solo están en este dispositivo: si borras la app, se pierden. Guarda la copia en
-          un lugar seguro, porque no va cifrada.
+          Tus sitios, tus ideas y sus fotos solo están en este dispositivo: si borras la app, se pierden. Guarda la
+          copia en un lugar seguro, porque no va cifrada.
         </p>
-        <button type="button" className="primary" onClick={save}>Crear una copia</button>
-        <button type="button" className="secondary" onClick={() => { fileInput.current?.click() }}>
+        <button type="button" className="primary" disabled={preparing} onClick={() => { save(true) }}>
+          {preparing ? 'Preparando la copia...' : 'Crear una copia'}
+        </button>
+        <button type="button" className="secondary" disabled={preparing} onClick={() => { save(false) }}>
+          Crear una copia sin fotos
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={preparing}
+          onClick={() => { fileInput.current?.click() }}
+        >
           Restaurar una copia
         </button>
         <input
@@ -108,7 +154,16 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
           }}
         />
         {error && <p role="alert" className="error">{error}</p>}
-        <p role="status" className="hint">{message}</p>
+        <p role="status" className="hint">{prepared ? 'La copia está lista.' : message}</p>
+        {prepared && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => { start(() => share(prepared), SAVING_FAILURE) }}
+          >
+            Guardar la copia
+          </button>
+        )}
       </section>
     </main>
   )

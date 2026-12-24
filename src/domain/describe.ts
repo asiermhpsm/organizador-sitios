@@ -20,16 +20,22 @@ export function countIdeas(count: number): string {
   return `${String(count)} ${count === 1 ? 'idea' : 'ideas'}`
 }
 
+/** Writes a number of photos, for example "1 foto". */
+export function countPhotos(count: number): string {
+  return `${String(count)} ${count === 1 ? 'foto' : 'fotos'}`
+}
+
 /** Writes a list, for example "a, b y c". */
 export function joinWords(words: string[]): string {
   return new Intl.ListFormat('es').format(words)
 }
 
-/** Writes how many places and ideas there are, without the ideas when there are none. */
-export function countSpots(places: number, ideas: number): string {
+/** Writes how many places, ideas and photos there are, without what there is none of. */
+export function countSpots(places: number, ideas: number, photos = 0): string {
   return joinWords([
     ...(places > 0 || ideas === 0 ? [countPlaces(places)] : []),
     ...(ideas > 0 ? [countIdeas(ideas)] : []),
+    ...(photos > 0 ? [countPhotos(photos)] : []),
   ])
 }
 

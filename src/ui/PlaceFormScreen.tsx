@@ -10,10 +10,12 @@ import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationField } from './LocationField'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
+import { PhotoField } from './PhotoField'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
+import { usePhotoDraft } from './usePhotoDraft'
 
 const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
 
@@ -36,6 +38,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const [tagText, setTagText] = useState('')
   const [expanded, setExpanded] = useState(place !== undefined)
   const [errors, setErrors] = useState<PlaceFormErrors>({})
+  const photos = usePhotoDraft(place?.photos)
   const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
@@ -59,8 +62,8 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
       return
     }
     void run(async () => {
-      if (place) await updatePlace(place.id, result.data)
-      onSaved(place ? place.id : await addPlace(result.data))
+      if (place) await updatePlace(place.id, result.data, photos.change)
+      onSaved(place ? place.id : await addPlace(result.data, photos.change))
     }, 'No se ha podido guardar. Inténtalo de nuevo.')
   }
 
@@ -97,7 +100,13 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
       <header className="top-bar form-bar">
         <button type="button" onClick={onCancel}>Cancelar</button>
         <h1>{place ? 'Editar sitio' : 'Nuevo sitio'}</h1>
-        <button type="button" disabled={!form.name.trim() || working || locating} onClick={save}>Guardar</button>
+        <button
+          type="button"
+          disabled={!form.name.trim() || working || locating || photos.preparing}
+          onClick={save}
+        >
+          Guardar
+        </button>
       </header>
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
@@ -124,6 +133,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           onMessageChange={setLocationMessage}
           onSearch={() => { setSearching(true) }}
         />
+        <PhotoField draft={photos} />
         <button
           type="button"
           className="disclosure"

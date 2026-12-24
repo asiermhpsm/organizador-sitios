@@ -5,6 +5,7 @@ import { sortIdeas, type Idea } from '../domain/idea'
 import type { FilteredIdeas, IdeaFilters } from '../domain/ideaFilters'
 import type { Coordinates } from '../domain/place'
 import { Icon, ICONS } from './Icon'
+import { Thumbnail } from './Thumbnail'
 
 interface IdeaRowsProps {
   ideas: Idea[]
@@ -35,6 +36,7 @@ function IdeaRows({ ideas, position, onOpen, showBought }: IdeaRowsProps) {
                     <span className="state">{formatDistance(distanceBetween(position, location))}</span>
                   )}
                 </span>
+                <Thumbnail photos={idea.photos} />
               </span>
             </button>
           </li>
