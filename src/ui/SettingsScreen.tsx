@@ -3,8 +3,8 @@ import { restoreLibrary } from '../data/library'
 import { readPhotos } from '../data/photos'
 import { createBackup, parseBackup, type Backup, type BackupProblem } from '../domain/backup'
 import { toDay } from '../domain/dates'
-import { countSpots } from '../domain/describe'
-import type { Library } from '../domain/library'
+import { countAll } from '../domain/describe'
+import { countLibrary, type Library } from '../domain/library'
 import { photoIds } from '../domain/photo'
 import { saveFile } from '../platform/files'
 import { Icon, ICONS } from './Icon'
@@ -48,8 +48,8 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
 
   const prepare = async (withPhotos: boolean): Promise<PreparedCopy> => {
     const now = new Date()
-    const { places, ideas } = library
-    const ids = photoIds([...places, ...ideas])
+    const { places, ideas, trips } = library
+    const ids = photoIds([...places, ...ideas, ...trips])
     // Nothing is read if there is nothing to read: the share menu must open as soon as possible.
     const photos = withPhotos && ids.length > 0 ? await readPhotos(ids) : []
     const content = createBackup(library, now.getTime(), withPhotos ? photos : undefined)
@@ -57,7 +57,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
     const leftOut = !withPhotos && ids.length > 0
     return {
       file: new File([content], `rincones-${toDay(now)}${leftOut ? '-sin-fotos' : ''}.json`, { type: 'application/json' }),
-      contents: `${countSpots(places.length, ideas.length, photos.length)}${leftOut ? ', sin fotos' : ''}`,
+      contents: `${countAll({ ...countLibrary(library), photos: photos.length })}${leftOut ? ', sin fotos' : ''}`,
     }
   }
 
@@ -123,8 +123,8 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
       <section className="field">
         <h2>Copia de seguridad</h2>
         <p className="hint">
-          Tus sitios, tus ideas y sus fotos solo están en este dispositivo: si borras la app, se pierden. Guarda la
-          copia en un lugar seguro, porque no va cifrada.
+          Tus sitios, tus ideas, sus fotos y tus viajes solo están en este dispositivo: si borras la app, se pierden.
+          Guarda la copia en un lugar seguro, porque no va cifrada.
         </p>
         <button type="button" className="primary" disabled={preparing} onClick={() => { save(true) }}>
           {preparing ? 'Preparando la copia...' : 'Crear una copia'}
@@ -165,6 +165,13 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
           </button>
         )}
       </section>
+      <p className="hint">
+        Lista de ciudades de{' '}
+        <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>, con{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noreferrer">
+          licencia CC BY 4.0
+        </a>. Mapa de países de Natural Earth.
+      </p>
     </main>
   )
 }

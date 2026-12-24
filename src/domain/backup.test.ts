@@ -2,23 +2,35 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import oldBackup from '../../tests/fixtures/backup-v1.json'
 import secondBackup from '../../tests/fixtures/backup-v2.json'
-import currentBackup from '../../tests/fixtures/backup-v3.json'
+import thirdBackup from '../../tests/fixtures/backup-v3.json'
+import currentBackup from '../../tests/fixtures/backup-v4.json'
 import { FULL_IDEA, ideaDataArbitrary, sampleIdea } from '../../tests/fixtures/ideas'
 import { photoFilesArbitrary, sampleJpeg, samplePhoto } from '../../tests/fixtures/photos'
 import { FULL_PLACE, placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
+import { FLORENCE, GRANADA, ROME, sampleTrip, tripDataArbitrary } from '../../tests/fixtures/trips'
 import { createBackup, parseBackup } from './backup'
 import { INITIAL_CATEGORIES } from './category'
+import type { Library } from './library'
 import { photoIds } from './photo'
+import type { Mark, Trip } from './trip'
 
-const PHOTOS = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3')]
+const PHOTOS = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3'), samplePhoto('4')]
 const PLACE = { ...FULL_PLACE, id: 'full', createdAt: 1, updatedAt: 2, photos: ['1', '2'] }
 const IDEA = { ...FULL_IDEA, id: 'full', createdAt: 1, updatedAt: 2, photos: ['3'] }
+const TRIP: Trip = {
+  id: 'full', countries: ['IT', 'ES'], cities: [ROME, GRANADA], name: 'Viaje', dates: { start: '2025-10-05', end: '2025-10-10' },
+  placeIds: ['full'], photos: ['4'], rating: 4, notes: 'Volver', createdAt: 1, updatedAt: 2,
+}
+const MARK: Mark = { id: 'JP', state: 'visited', updatedAt: 3 }
+const LIBRARY: Library = {
+  places: [PLACE], ideas: [IDEA], categories: INITIAL_CATEGORIES, trips: [TRIP], marks: [MARK], home: FLORENCE,
+}
 
 type Json = Record<string, unknown>
 
 /** A good file after changing something in it. */
 const fileWith = (change: Json) => JSON.stringify({
-  ...(JSON.parse(createBackup({ places: [PLACE], ideas: [IDEA], categories: INITIAL_CATEGORIES }, 5, PHOTOS)) as Json), ...change,
+  ...(JSON.parse(createBackup(LIBRARY, 5, PHOTOS)) as Json), ...change,
 })
 
 const toText = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
@@ -29,9 +41,18 @@ const TEXTS = PHOTOS.map(({ id, image, thumbnail }) => ({ id, image: toText(imag
 
 test('the file that the wrong ones start from is good', () => {
   expect(JSON.parse(fileWith({}))).toMatchObject({ photos: TEXTS })
-  expect(parseBackup(fileWith({}))).toMatchObject({ backup: { places: [PLACE], ideas: [IDEA], photos: PHOTOS } })
-  expect(photoIds([PLACE, IDEA])).toEqual(TEXTS.map(({ id }) => id))
+  expect(parseBackup(fileWith({}))).toStrictEqual({ backup: { createdAt: 5, ...LIBRARY, photos: PHOTOS } })
+  expect(photoIds([PLACE, IDEA, TRIP])).toEqual(TEXTS.map(({ id }) => id))
 })
+
+test('restores exactly the same trips, whatever they are', () => fc.assert(
+  fc.property(fc.array(tripDataArbitrary), (data) => {
+    const trips = data.map((trip) => sampleTrip(trip))
+    const library = { places: [], ideas: [], categories: INITIAL_CATEGORIES, trips, marks: [MARK] }
+
+    expect(parseBackup(createBackup(library, 1))).toStrictEqual({ backup: { createdAt: 1, ...library } })
+  }),
+))
 
 test('restores exactly what it saved, whatever the places and the ideas are', () => fc.assert(
   fc.property(fc.array(placeDataArbitrary), fc.array(ideaDataArbitrary), fc.nat(), (placeData, ideaData, createdAt) => {
@@ -39,9 +60,9 @@ test('restores exactly what it saved, whatever the places and the ideas are', ()
     const places = placeData.map(save)
     const ideas = ideaData.map(save)
 
-    const result = parseBackup(createBackup({ places, ideas, categories: INITIAL_CATEGORIES }, createdAt))
+    const result = parseBackup(createBackup({ places, ideas, categories: INITIAL_CATEGORIES, trips: [], marks: [] }, createdAt))
 
-    expect(result).toStrictEqual({ backup: { createdAt, places, ideas, categories: INITIAL_CATEGORIES } })
+    expect(result).toStrictEqual({ backup: { createdAt, places, ideas, categories: INITIAL_CATEGORIES, trips: [], marks: [] } })
   }),
 ))
 
@@ -53,7 +74,7 @@ test('restores exactly the same photos, whatever they are', () => fc.assert(
     const places = fields.filter((_, i) => i % 2 === 0).map((field) => samplePlace(field))
     const ideas = fields.filter((_, i) => i % 2 === 1).map((field) => sampleIdea(field))
     const photos = owners.flatMap(({ files }) => files)
-    const library = { places, ideas, categories: INITIAL_CATEGORIES }
+    const library = { places, ideas, categories: INITIAL_CATEGORIES, trips: [], marks: [] }
 
     expect(parseBackup(createBackup(library, 1, photos))).toStrictEqual({ backup: { createdAt: 1, ...library, photos } })
   }),
@@ -61,7 +82,7 @@ test('restores exactly the same photos, whatever they are', () => fc.assert(
 
 test('writes and reads a photo larger than the pieces in which it is converted', () => {
   const image = sampleJpeg(...Array.from({ length: 100_000 }, (_, i) => (i * 7) % 256))
-  const library = { places: [samplePlace({ photos: ['big'] })], ideas: [], categories: INITIAL_CATEGORIES }
+  const library = { places: [samplePlace({ photos: ['big'] })], ideas: [], categories: INITIAL_CATEGORIES, trips: [], marks: [] }
 
   const result = parseBackup(createBackup(library, 1, [{ id: 'big', image, thumbnail: sampleJpeg() }]))
 
@@ -69,9 +90,7 @@ test('writes and reads a photo larger than the pieces in which it is converted',
 })
 
 test('a copy without photos does not mention them, but keeps everything else', () => {
-  const library = { places: [PLACE], ideas: [IDEA], categories: INITIAL_CATEGORIES }
-
-  const text = createBackup(library, 5)
+  const text = createBackup(LIBRARY, 5)
 
   expect(text).not.toContain('photos')
   expect(parseBackup(text)).toStrictEqual({
@@ -80,13 +99,19 @@ test('a copy without photos does not mention them, but keeps everything else', (
       places: [{ ...FULL_PLACE, id: 'full', createdAt: 1, updatedAt: 2 }],
       ideas: [{ ...FULL_IDEA, id: 'full', createdAt: 1, updatedAt: 2 }],
       categories: INITIAL_CATEGORIES,
+      trips: [{
+        id: 'full', countries: TRIP.countries, cities: TRIP.cities, name: TRIP.name, dates: TRIP.dates, placeIds: ['full'], rating: 4,
+        notes: 'Volver', createdAt: 1, updatedAt: 2,
+      }],
+      marks: [MARK],
+      home: FLORENCE,
     },
   })
-  expect(library.places[0].photos).toEqual(['1', '2'])
+  expect(LIBRARY.places[0].photos).toEqual(['1', '2'])
 })
 
 test('a copy with photos says so even if there are none yet', () => {
-  const library = { places: [], ideas: [], categories: INITIAL_CATEGORIES }
+  const library = { places: [], ideas: [], categories: INITIAL_CATEGORIES, trips: [], marks: [] }
 
   expect(parseBackup(createBackup(library, 5, []))).toStrictEqual({ backup: { createdAt: 5, ...library, photos: [] } })
 })
@@ -94,7 +119,9 @@ test('a copy with photos says so even if there are none yet', () => {
 test('reads a file saved with format 1, which had no ideas', () => {
   const { createdAt, places, categories } = oldBackup
 
-  expect(parseBackup(JSON.stringify(oldBackup))).toStrictEqual({ backup: { createdAt, places, ideas: [], categories } })
+  expect(parseBackup(JSON.stringify(oldBackup))).toStrictEqual({
+    backup: { createdAt, places, ideas: [], categories, trips: [], marks: [] },
+  })
 })
 
 test('does not accept a file with format 1 and ideas', () => {
@@ -105,7 +132,7 @@ test('reads a file saved with format 2, as a copy made without photos', () => {
   const { createdAt, places, ideas, categories } = secondBackup
 
   expect(parseBackup(JSON.stringify(secondBackup)))
-    .toStrictEqual({ backup: { createdAt, places, ideas, categories } })
+    .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips: [], marks: [] } })
 })
 
 test.each([
@@ -113,25 +140,37 @@ test.each([
   ['1 and photos', { ...oldBackup, photos: [] }],
   ['2 and photos', { ...secondBackup, photos: [] }],
   ['2 and places that say that they have photos', { ...secondBackup, places: currentBackup.places }],
+  ['1 and trips', { ...oldBackup, trips: [] }],
+  ['2 and marks', { ...secondBackup, marks: [] }],
+  ['3 and trips', { ...thirdBackup, trips: [] }],
+  ['3 and marks', { ...thirdBackup, marks: [] }],
+  ['3 and a home', { ...thirdBackup, home: FLORENCE }],
 ])('does not accept a file with format %s', (_case, file) => {
   expect(parseBackup(JSON.stringify(file))).toEqual({ problem: 'invalid' })
 })
 
 /** The photos of the sample, with their bytes. */
-const samplePhotos = () => currentBackup.photos.map(({ id, image, thumbnail }) => (
+const samplePhotos = (photos = currentBackup.photos) => photos.map(({ id, image, thumbnail }) => (
   { id, image: fromText(image), thumbnail: fromText(thumbnail) }
 ))
 
-test('reads a file saved with format 3', () => {
-  const { createdAt, places, ideas, categories } = currentBackup
+test('reads a file saved with format 3, which had no trips', () => {
+  const { createdAt, places, ideas, categories, photos } = thirdBackup
 
-  expect(parseBackup(JSON.stringify(currentBackup)))
-    .toStrictEqual({ backup: { createdAt, places, ideas, categories, photos: samplePhotos() } })
+  expect(parseBackup(JSON.stringify(thirdBackup)))
+    .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips: [], marks: [], photos: samplePhotos(photos) } })
 })
 
-test('keeps writing format 3', () => {
-  const { createdAt, places, ideas, categories } = currentBackup
-  const library = { places, ideas, categories } as Parameters<typeof createBackup>[0]
+test('reads a file saved with format 4', () => {
+  const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
+
+  expect(parseBackup(JSON.stringify(currentBackup)))
+    .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips, marks, home, photos: samplePhotos() } })
+})
+
+test('keeps writing format 4', () => {
+  const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
+  const library = { places, ideas, categories, trips, marks, home } as Parameters<typeof createBackup>[0]
 
   expect(JSON.parse(createBackup(library, createdAt, samplePhotos()))).toStrictEqual(currentBackup)
 })
@@ -150,7 +189,7 @@ test.each(['', 'hola', 'null', '3', '"rincones"', '[]', '{}', '{"places":[],"cat
 )
 
 test('recognises a copy of a later version, even if everything else changed', () => {
-  expect(parseBackup('{"app":"rincones","format":4}')).toEqual({ problem: 'newer' })
+  expect(parseBackup('{"app":"rincones","format":5}')).toEqual({ problem: 'newer' })
 })
 
 test.each<[string, Json]>([
@@ -163,7 +202,15 @@ test.each<[string, Json]>([
   ['without places', { places: undefined }],
   ['with places that are not a list', { places: {} }],
   ['without categories', { categories: undefined }],
-  ['with something unknown', { trips: [] }],
+  ['with something unknown', { journeys: [] }],
+  ['without trips', { trips: undefined }],
+  ['with trips that are not a list', { trips: {} }],
+  ['with repeated trips', { trips: [TRIP, { ...TRIP, photos: undefined }] }],
+  ['without marks', { marks: undefined }],
+  ['with marks that are not a list', { marks: {} }],
+  ['with repeated marks', { marks: [MARK, MARK] }],
+  ['with a wrong home', { home: 'Roma' }],
+  ['with a home without a country', { home: { ...ROME, country: undefined } }],
   ['without ideas', { ideas: undefined }],
   ['with ideas that are not a list', { ideas: {} }],
   ['with repeated ideas', { ideas: [IDEA, { ...IDEA, photos: undefined }] }],
@@ -237,11 +284,13 @@ test.each([[1, true], [2, true], [3, false]])('a place or an idea with %i photos
   const photos = TEXTS.slice(0, count)
   const ids = photos.map(({ id }) => id)
 
-  expect('backup' in parseBackup(fileWith({ places: [{ ...PLACE, photos: ids }], ideas: [], photos }))).toBe(valid)
-  expect('backup' in parseBackup(fileWith({ places: [], ideas: [{ ...IDEA, photos: ids }], photos }))).toBe(valid)
+  expect('backup' in parseBackup(fileWith({ places: [{ ...PLACE, photos: ids }], ideas: [], trips: [], photos }))).toBe(valid)
+  expect('backup' in parseBackup(fileWith({ places: [], ideas: [{ ...IDEA, photos: ids }], trips: [], photos }))).toBe(valid)
 })
 
-test.each([null, 1, 'x', [], {}])('does not accept %j as a place or an idea', (value) => {
+test.each([null, 1, 'x', [], {}])('does not accept %j as a place, an idea, a trip or a mark', (value) => {
+  expect(parseBackup(fileWith({ trips: [value] }))).toEqual({ problem: 'invalid' })
+  expect(parseBackup(fileWith({ marks: [value] }))).toEqual({ problem: 'invalid' })
   expect(parseBackup(fileWith({ places: [value] }))).toEqual({ problem: 'invalid' })
   expect(parseBackup(fileWith({ ideas: [value] }))).toEqual({ problem: 'invalid' })
 })
@@ -272,6 +321,39 @@ test.each(Object.entries(WRONG_IDEA_FIELDS).flatMap(([name, values]) => values.m
   },
 )
 
+const WRONG_TRIP_FIELDS: Record<string, unknown[]> = {
+  id: WRONG_FIELDS.id,
+  countries: [undefined, null, 'IT', [], ['IT', 'ES', 'XX'], ['IT', 'ES', 'it'], ['IT', 'ES', 1], ['IT', 'ES', 'IT'], ['IT']],
+  cities: [undefined, null, 'Roma', ['Roma'], [{ ...ROME, name: '' }], [{ ...ROME, country: 'XX' }], [{ ...ROME, country: 'JP' }],
+    [{ ...ROME, location: undefined }], [{ ...ROME, location: { lat: 91, lng: 0 } }], [{ ...ROME, province: 1 }],
+    [{ ...ROME, region: 'Lacio' }]],
+  createdAt: WRONG_FIELDS.createdAt,
+  updatedAt: WRONG_FIELDS.updatedAt,
+  name: [null, 1, '', ' '],
+  dates: [null, '2025', [], {}, { start: '2025' }, { end: '2025' }, { start: '2025', end: '2025-10' }, { start: '2026', end: '2025' },
+    { start: '2025-02-30', end: '2025-03-01' }, { start: 2025, end: 2025 }, { start: '2025', end: '2025', yearly: false }],
+  placeIds: [null, 'full', [1], ['']],
+  photos: WRONG_FIELDS.photos,
+  rating: WRONG_FIELDS.rating,
+  notes: WRONG_FIELDS.notes,
+  budget: [100],
+}
+
+test.each(Object.entries(WRONG_TRIP_FIELDS).flatMap(([name, values]) => values.map((value) => ({ name, value }))))(
+  'does not accept a trip whose $name is $value',
+  ({ name, value }) => {
+    const other = { ...TRIP, id: 'other', photos: undefined }
+
+    expect(parseBackup(fileWith({ trips: [TRIP, other] }))).toHaveProperty('backup')
+    expect(parseBackup(fileWith({ trips: [TRIP, { ...other, [name]: value }] }))).toEqual({ problem: 'invalid' })
+  },
+)
+
+test.each([{ id: '' }, { id: 1 }, { state: 'pending' }, { state: undefined }, { updatedAt: -1 }, { updatedAt: undefined }, { trips: 1 }])(
+  'does not accept a mark with %j',
+  (change) => { expect(parseBackup(fileWith({ marks: [{ ...MARK, ...change }] }))).toEqual({ problem: 'invalid' }) },
+)
+
 test.each([{ id: '' }, { name: ' ' }, { icon: 1 }, { order: '1' }, { order: null }, { color: 'red' }])(
   'does not accept a category with %j',
   (change) => {
@@ -289,5 +371,5 @@ test('accepts the limits of each field', () => {
 
   const ideas = [sampleIdea({ price: 0 }), sampleIdea({ price: 999999.99 })]
 
-  expect(parseBackup(fileWith({ places, ideas, createdAt: 0, photos: [] }))).toMatchObject({ backup: { places, ideas } })
+  expect(parseBackup(fileWith({ places, ideas, trips: [], createdAt: 0, photos: [] }))).toMatchObject({ backup: { places, ideas } })
 })

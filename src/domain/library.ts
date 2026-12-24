@@ -1,12 +1,31 @@
 import { findCategoryByName, nextCategoryOrder, sortCategories, type Category } from './category'
 import type { Idea } from './idea'
+import type { Counts } from './describe'
+import { photoIds } from './photo'
 import type { Place } from './place'
+import type { City, Mark, Trip } from './trip'
 
 /** Everything saved. */
 export interface Library {
   places: Place[]
   ideas: Idea[]
   categories: Category[]
+  trips: Trip[]
+  /** Countries marked by hand. */
+  marks: Mark[]
+  /** City where the user lives. Not used yet. */
+  home?: City
+}
+
+/** Counts everything saved. */
+export function countLibrary({ places, ideas, trips, marks }: Library): Counts {
+  return {
+    places: places.length,
+    ideas: ideas.length,
+    trips: trips.length,
+    marks: marks.length,
+    photos: photoIds([...places, ...ideas, ...trips]).length,
+  }
 }
 
 /** Joins two lists. If both have an element, the one changed last stays, or the current one if they tie. */
@@ -19,9 +38,12 @@ function mergeLatest<T extends { id: string; updatedAt: number }>(current: T[], 
   return [...merged.values()]
 }
 
+/** Field of the city where the user lives, absent if it is not known. */
+export const withHome = (home: City | undefined): Pick<Library, 'home'> => (home ? { home } : {})
+
 /**
- * Adds to the current data what only the copy has. If both have a place or an idea, the one
- * changed last stays.
+ * Adds to the current data what only the copy has. If both have a place, an idea, a trip or a
+ * mark, the one changed last stays.
  * The current categories are kept, and those with the same name are joined.
  */
 export function mergeLibraries(current: Library, copy: Library): Library {
@@ -41,5 +63,8 @@ export function mergeLibraries(current: Library, copy: Library): Library {
     places: mergeLatest(current.places, copiedPlaces),
     ideas: mergeLatest(current.ideas, copy.ideas),
     categories,
+    trips: mergeLatest(current.trips, copy.trips),
+    marks: mergeLatest(current.marks, copy.marks),
+    ...withHome(current.home ?? copy.home),
   }
 }

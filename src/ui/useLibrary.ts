@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../data/database'
+import { readLibrary } from '../data/library'
 import { sortCategories } from '../domain/category'
 import type { Library } from '../domain/library'
 
@@ -10,12 +10,8 @@ import type { Library } from '../domain/library'
 export function useLibrary(): Library | 'error' | undefined {
   return useLiveQuery(async () => {
     try {
-      const [places, ideas, categories] = await Promise.all([
-        db.places.toArray(),
-        db.ideas.toArray(),
-        db.categories.toArray(),
-      ])
-      return { places, ideas, categories: sortCategories(categories) }
+      const library = await readLibrary()
+      return { ...library, categories: sortCategories(library.categories) }
     } catch {
       return 'error'
     }

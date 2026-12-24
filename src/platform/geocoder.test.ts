@@ -17,12 +17,20 @@ test('asks once for the text and the zone, and returns the places', async () => 
   const result = await findPlaces('Café Alfil', { lat: 40.41677, lng: -3.70379 })
 
   expect(result).toEqual({
-    places: [{ name: 'Café Alfil', address: 'Andalucía, España', location: { lat: 37.2, lng: -3.6 } }],
+    places: [{ name: 'Café Alfil', address: 'Andalucía, España', location: { lat: 37.2, lng: -3.6 }, country: 'ES' }],
   })
   expect(fetch).toHaveBeenCalledTimes(1)
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe('https://photon.komoot.io/api/?q=Caf%C3%A9+Alfil&limit=10&lang=default&lat=40.4&lon=-3.7')
   expect(Object.keys(options ?? {})).toEqual(['signal'])
+})
+
+test('asks only for towns without saying where the user is', async () => {
+  const fetch = fakeFetch(() => Promise.resolve(Response.json(photonAnswer())))
+
+  await findPlaces('Vic', undefined, true)
+
+  expect(fetch.mock.calls[0][0]).toBe('https://photon.komoot.io/api/?q=Vic&limit=10&lang=default&osm_tag=place')
 })
 
 test('finding nothing is not a problem', async () => {

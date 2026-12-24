@@ -3,11 +3,12 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePhoto } from '../../tests/fixtures/photos'
 import { samplePlace } from '../../tests/fixtures/places'
+import { FLORENCE, ROME, sampleTrip } from '../../tests/fixtures/trips'
 import { INITIAL_CATEGORIES } from '../domain/category'
 import type { Library } from '../domain/library'
 import { photoIds, withoutPhotos } from '../domain/photo'
 import { db } from './database'
-import { restoreLibrary } from './library'
+import { readLibrary, restoreLibrary } from './library'
 import { putPhotos, readPhotos } from './photos'
 
 const MINE = samplePlace({ id: 'a-mine', name: 'Mío' })
@@ -19,14 +20,13 @@ const OLD_IDEA = sampleIdea({ id: 'b-shared', name: 'Antigua', updatedAt: 1 })
 const NEW_IDEA = sampleIdea({ id: 'b-shared', name: 'Nueva', updatedAt: 2 })
 const HOTEL = { id: 'hotel', name: 'Hoteles', icon: 'bed', order: 0 }
 const COPY: Library = {
-  places: [NEW, COPIED], ideas: [NEW_IDEA], categories: [HOTEL, INITIAL_CATEGORIES[11]],
+  places: [NEW, COPIED], ideas: [NEW_IDEA], categories: [HOTEL, INITIAL_CATEGORIES[11]], trips: [], marks: [],
 }
 
-const saved = async (): Promise<Library> => ({
-  places: await db.places.toArray(),
-  ideas: await db.ideas.toArray(),
-  categories: (await db.categories.toArray()).sort((a, b) => a.order - b.order),
-})
+const saved = async (): Promise<Library> => {
+  const library = await readLibrary()
+  return { ...library, categories: library.categories.sort((a, b) => a.order - b.order) }
+}
 
 beforeEach(async () => {
   await db.places.bulkAdd([MINE, OLD])
@@ -51,6 +51,8 @@ test('merging joins the copy with the current data', async () => {
     places: [MINE, NEW, COPIED],
     ideas: [MY_IDEA, NEW_IDEA],
     categories: [...INITIAL_CATEGORIES, { ...HOTEL, order: 12 }],
+    trips: [],
+    marks: [],
   })
 })
 
@@ -63,6 +65,51 @@ test.each(['replace', 'merge'] as const)('if %s fails at the last step, nothing 
   db.categories.hook('creating').unsubscribe(fail)
 
   expect(await saved()).toEqual(before)
+})
+
+const MY_TRIP = sampleTrip({ id: 'a-mine' })
+const COPIED_TRIP = sampleTrip({ id: 'b-copied', cities: [ROME] })
+const MY_MARK = { id: 'FR', state: 'visited' as const, updatedAt: 1 }
+const COPIED_MARK = { id: 'PT', state: 'visited' as const, updatedAt: 1 }
+
+test('the trips, the marks and the home are restored with everything else', async () => {
+  await db.trips.add(MY_TRIP)
+  await db.marks.add(MY_MARK)
+  const copy = { ...COPY, trips: [COPIED_TRIP], marks: [COPIED_MARK], home: FLORENCE }
+
+  await restoreLibrary(copy, 'merge')
+  expect(await saved()).toMatchObject({ trips: [MY_TRIP, COPIED_TRIP], marks: [MY_MARK, COPIED_MARK], home: FLORENCE })
+
+  await restoreLibrary(copy, 'replace')
+  expect(await saved()).toEqual(copy)
+
+  // As a copy made before they existed.
+  await restoreLibrary(COPY, 'merge')
+  expect(await saved()).toMatchObject({ trips: [COPIED_TRIP], marks: [COPIED_MARK], home: FLORENCE })
+  await restoreLibrary(COPY, 'replace')
+  expect(await saved()).toEqual(COPY)
+})
+
+test.each(['replace', 'merge'] as const)('if the last thing to %s fails, the trips do not change', async (mode) => {
+  await db.trips.add(MY_TRIP)
+  const before = await saved()
+  const fail = () => { throw new Error('Disk full') }
+  db.settings.hook('creating', fail)
+
+  await expect(restoreLibrary({ ...COPY, trips: [COPIED_TRIP], home: ROME }, mode)).rejects.toThrow('Disk full')
+  db.settings.hook('creating').unsubscribe(fail)
+
+  expect(await saved()).toEqual(before)
+})
+
+test('a copy without photos keeps the one of a trip', async () => {
+  await putPhotos([samplePhoto('trip')])
+  await db.trips.add({ ...MY_TRIP, photos: ['trip'] })
+
+  await restoreLibrary({ ...COPY, trips: [{ ...MY_TRIP, name: 'Copiado' }] }, 'replace')
+
+  expect(await db.trips.toArray()).toEqual([{ ...MY_TRIP, name: 'Copiado', photos: ['trip'] }])
+  expect(await db.photos.toCollection().primaryKeys()).toEqual(['trip'])
 })
 
 const [FIRST, SECOND, THIRD] = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3')]
@@ -124,7 +171,8 @@ test.each([
   await db.places.update('b-shared', { photos: ['1'] })
 
   await restoreLibrary({
-    places: [{ ...OLD, updatedAt, photos: ['2', '3'] }], ideas: [], categories: INITIAL_CATEGORIES, photos: [SECOND, THIRD],
+    places: [{ ...OLD, updatedAt, photos: ['2', '3'] }], ideas: [], categories: INITIAL_CATEGORIES, trips: [], marks: [],
+    photos: [SECOND, THIRD],
   }, 'merge')
 
   expect(await photosOf('b-shared')).toEqual(expected)
@@ -167,6 +215,8 @@ test('whatever is restored, no photo is left without its place nor the other way
         places: hasPhotos ? places : withoutPhotos(places),
         ideas: [],
         categories: INITIAL_CATEGORIES,
+        trips: [],
+        marks: [],
         ...(hasPhotos && { photos: photoIds(places).map(samplePhoto) }),
       }, mode)
 

@@ -61,7 +61,7 @@ test('starts with the name of the place and searches only when asked', async () 
   expect(findPlaces).not.toHaveBeenCalled()
 
   await press('Buscar')
-  expect(vi.mocked(findPlaces).mock.calls).toEqual([['Alfil Madrid', position]])
+  expect(vi.mocked(findPlaces).mock.calls).toEqual([['Alfil Madrid', position, false]])
   expect(screen.getByText('Buscando...')).toBeInTheDocument()
   expect(button('Buscar')).toBeDisabled()
 
@@ -77,7 +77,7 @@ test('Enter searches too, and hides the keyboard', async () => {
 
   await userEvent.type(box(), '{Enter}')
 
-  expect(findPlaces).toHaveBeenCalledExactlyOnceWith('Alfil', undefined)
+  expect(findPlaces).toHaveBeenCalledExactlyOnceWith('Alfil', undefined, false)
   expect(box()).not.toHaveFocus()
 })
 

@@ -10,6 +10,7 @@
   --tint: #f9e4e5;
   --fill: #eeeef0;
   --segment: #ffffff;
+  --visited: #b3202c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +25,7 @@
     --tint: #3b1518;
     --fill: #242427;
     --segment: #55555c;
+    --visited: #d13a47;
   }
 }
 
@@ -704,6 +706,11 @@ textarea {
   font-weight: 600;
 }
 
+.primary:disabled {
+  background: var(--fill);
+  color: var(--muted);
+}
+
 .secondary.locate {
   justify-content: flex-start;
   gap: 8px;
@@ -1062,6 +1069,208 @@ dd {
 
 .map-card li:last-child .row {
   border-bottom: 0;
+}
+
+/* Trips */
+
+.trips-screen > .segments {
+  margin: 8px 20px 4px;
+}
+
+.list-screen > .travel-summary {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.travel-summary > section {
+  padding: 0 20px 24px;
+}
+
+.world {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.world > [role='img'],
+.country-map {
+  height: 230px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* From one side of the screen to the other. */
+.country-map {
+  margin: 0 -20px;
+}
+
+.world-map {
+  flex: 1;
+  min-height: 0;
+  background: var(--background);
+}
+
+.world-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-size: 16px;
+}
+
+.world-foot button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+.world-foot .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The whole map is part of the button. */
+.world-foot button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.legend::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--visited);
+}
+
+.big-figure {
+  font-size: 44px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.travel-summary .subtitle {
+  margin: 4px 0 14px;
+}
+
+.continents {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.continents li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 9px 0;
+}
+
+.continents li > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.bar {
+  flex: 1 0 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+
+.bar span {
+  height: 100%;
+  display: block;
+  border-radius: 3px;
+  background: var(--visited);
+}
+
+.group-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-right: 20px;
+}
+
+.group-title span {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.country-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.country-list .mark {
+  flex: none;
+  width: 44px;
+  min-height: 52px;
+}
+
+.mark span {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+
+.mark[aria-pressed='true'] span {
+  border: 0;
+  background: var(--button);
+}
+
+.mark .icon {
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+}
+
+.country-list .row {
+  min-height: 53px;
+}
+
+.country-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.country-list .row .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.destinations {
+  gap: 14px;
+}
+
+.destinations .search {
+  margin: 0;
+}
+
+.link {
+  min-height: 48px;
+  text-align: left;
+  color: var(--accent);
 }
 
 @media (prefers-color-scheme: dark) {

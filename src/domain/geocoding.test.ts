@@ -40,8 +40,9 @@ test('reads the places in the order of the service', () => {
   expect(parseSearchResults(photonAnswer(ALFIL, ALFIL_FAR))).toEqual([
     {
       name: 'Café Alfil', address: 'Calle Inventada 3, Madrid, España', location: { lat: 40.4100001, lng: -3.70000004 },
+      country: 'ES',
     },
-    { name: 'Café Alfil', address: 'Andalucía, España', location: { lat: 37.2, lng: -3.6 } },
+    { name: 'Café Alfil', address: 'Andalucía, España', location: { lat: 37.2, lng: -3.6 }, country: 'ES' },
   ])
 })
 
@@ -55,7 +56,19 @@ test.each([
   ['a name repeated in the address', { name: 'España', country: 'España' }, 'España', ''],
   ['fields that are not text', { name: 'Bar', city: 5, country: null, street: {} }, 'Bar', ''],
 ])('describes %s', (_case, properties, name, address) => {
-  expect(parseSearchResults(photonAnswer({ ...properties, ...AT }))).toEqual([{ name, address, location: AT }])
+  expect(parseSearchResults(photonAnswer({ ...properties, ...AT }))).toEqual([{ name, address, location: AT, country: 'ES' }])
+})
+
+test('asks only for towns, in the same way', () => {
+  expect(sent('Vic', undefined, true)).toEqual({ q: 'Vic', limit: '10', lang: 'default', osm_tag: 'place' })
+  expect(sent('Vic', { lat: 41.93, lng: 2.25 }, false)).not.toHaveProperty('osm_tag')
+})
+
+test.each([
+  ['es', { country: 'ES' }], [' fr ', { country: 'FR' }], ['', {}], [undefined, {}], [34, {}],
+])('reads the country %s', (countrycode, expected) => {
+  expect(parseSearchResults(photonAnswer({ name: 'Bar', countrycode, ...AT })))
+    .toStrictEqual([{ name: 'Bar', address: '', location: AT, ...expected }])
 })
 
 test('accepts the limits of the coordinates', () => {

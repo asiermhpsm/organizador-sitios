@@ -170,3 +170,24 @@ test('shows the places on a plain map without connection, and draws it when the 
   await expect(page.getByText('Sin conexión')).toHaveCount(0)
   await expect.poll(() => callsAfter.some((call) => call.includes('/invented/'))).toBe(true)
 })
+
+test('adds a trip and sees the summary and the map without connection', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Viajes' }).click()
+  await page.getByRole('button', { name: 'Añadir viaje' }).click()
+  await page.getByRole('button', { name: 'Añadir ciudad o país' }).click()
+  await page.getByLabel('Ciudad o país').fill('florencia')
+  await page.getByRole('listitem').first().getByRole('button').click()
+  await page.getByRole('button', { name: 'Hecho' }).click()
+  await page.getByRole('button', { name: 'No lo sé' }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByRole('listitem')).toHaveText(['FlorenciaItalia'])
+
+  await page.getByRole('button', { name: 'Resumen' }).click()
+  await expect(page.getByText('1 país')).toBeVisible()
+  await expect(page.locator('.world-map canvas')).toBeVisible()
+})

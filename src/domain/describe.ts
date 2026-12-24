@@ -25,18 +25,54 @@ export function countPhotos(count: number): string {
   return `${String(count)} ${count === 1 ? 'foto' : 'fotos'}`
 }
 
+/** Writes a number of trips, for example "1 viaje". */
+export function countTrips(count: number): string {
+  return `${String(count)} ${count === 1 ? 'viaje' : 'viajes'}`
+}
+
+/** Writes a number of days, for example "1 día". */
+export function countDays(count: number): string {
+  return `${String(count)} ${count === 1 ? 'día' : 'días'}`
+}
+
+/** Writes a number of countries, for example "1 país". */
+export function countCountries(count: number): string {
+  return `${String(count)} ${count === 1 ? 'país' : 'países'}`
+}
+
+/** How each kind of thing is counted, in the order in which they are written. */
+const COUNTERS = {
+  places: countPlaces,
+  ideas: countIdeas,
+  trips: countTrips,
+  marks: (count: number) => `${countCountries(count)} ${count === 1 ? 'marcado' : 'marcados'}`,
+  photos: countPhotos,
+}
+
 /** Writes a list, for example "a, b y c". */
 export function joinWords(words: string[]): string {
   return new Intl.ListFormat('es').format(words)
 }
 
-/** Writes how many places, ideas and photos there are, without what there is none of. */
-export function countSpots(places: number, ideas: number, photos = 0): string {
-  return joinWords([
-    ...(places > 0 || ideas === 0 ? [countPlaces(places)] : []),
-    ...(ideas > 0 ? [countIdeas(ideas)] : []),
-    ...(photos > 0 ? [countPhotos(photos)] : []),
-  ])
+/** How many things of each kind there are. */
+export type Counts = Record<keyof typeof COUNTERS, number>
+
+/** Writes how much there is of these kinds of things, for example "1 sitio y 0 ideas". */
+export function countKinds(counts: Partial<Counts>, kinds: (keyof Counts)[]): string {
+  return joinWords((Object.keys(COUNTERS) as (keyof Counts)[])
+    .filter((kind) => kinds.includes(kind))
+    .map((kind) => COUNTERS[kind](counts[kind] ?? 0)))
+}
+
+/** Returns the kinds of things that there are some of. */
+export function kindsIn(counts: Partial<Counts>): (keyof Counts)[] {
+  return (Object.keys(counts) as (keyof Counts)[]).filter((kind) => counts[kind])
+}
+
+/** Writes how much there is, without the kinds that there is nothing of: "0 sitios" if there is nothing at all. */
+export function countAll(counts: Partial<Counts>): string {
+  const kinds = kindsIn(counts)
+  return countKinds(counts, kinds.length > 0 ? kinds : ['places'])
 }
 
 /** Writes a price, for example "25 €" or "24,50 €". */

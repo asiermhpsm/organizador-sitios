@@ -26,13 +26,14 @@ src/domain/       lógica pura: distancia, filtros, búsqueda, fechas, coordenad
 src/data/         Dexie: esquema, versiones y operaciones
 src/platform/     ubicación, imágenes, guardar archivos, almacenamiento persistente
 src/ui/           pantallas y componentes
+src/geo/          ciudades y contornos de países; los escribe `scripts/geography.py`
 tests/e2e/        pruebas de Playwright
 tests/fixtures/   datos inventados y copias de seguridad de cada formato antiguo
 ```
 Las pruebas unitarias y de componentes van junto a su archivo (`filters.test.ts`).
 
 ## Modelo de datos
-Las versiones 1, 2 y 3 de la base de datos ya están publicadas: no se editan. Un cambio de formato añade una versión nueva con su migración en `src/data/database.ts`, y una muestra de la anterior en `tests/fixtures/`.
+Las versiones 1 a 4 de la base de datos ya están publicadas: no se editan. Un cambio de formato añade una versión nueva con su migración en `src/data/database.ts`, y una muestra de la anterior en `tests/fixtures/`.
 
 Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 
@@ -66,6 +67,7 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
 - **Ideas:** sección propia; las que tienen ubicación salen también con los sitios. Su comportamiento está en `docs/plan-ideas.md`.
 - **Fotos:** hasta dos por sitio o idea. Su comportamiento está en `docs/plan-fotos.md`.
+- **Viajes:** pestaña propia, con un mapa de países que no usa ningún servicio. Su comportamiento está en `docs/plan-viajes.md`.
 - **Mapa:** se abre con un botón en la cabecera de la lista. Su comportamiento está en `docs/plan-mapa.md`.
 - **Versión nueva:** aviso con botón "Actualizar"; nunca se recarga sola.
 - **Copia de seguridad:** archivo JSON sin cifrar con número de formato. Al restaurar se elige:
@@ -75,7 +77,7 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
   - Puede llevar las fotos o no. Una copia sin fotos no cambia las del móvil.
   - Al restaurar se borran la búsqueda y los filtros.
   - En el iPhone se guarda desde el menú de compartir; donde no existe, se descarga.
-  - Un cambio en los campos de un sitio, una idea o una categoría obliga a subir el número de formato en `src/domain/backup.ts`, convertir las copias antiguas y conservar una muestra en `tests/fixtures/`. Si falta comprobar un campo nuevo, no compila.
+  - Un cambio en los campos de un sitio, una idea, un viaje o una categoría obliga a subir el número de formato en `src/domain/backup.ts`, convertir las copias antiguas y conservar una muestra en `tests/fixtures/`. Si falta comprobar un campo nuevo, no compila.
 - **Categorías:** se crean y editan en Ajustes, con nombre y uno de los 24 dibujos de `src/ui/Icon.tsx`. No puede haber dos con el mismo nombre. Las nuevas van al final, antes de "Otros". No se pueden reordenar. "Otros" se puede renombrar.
 
 ## Fases
@@ -107,7 +109,7 @@ Las cinco fases están aprobadas en el iPhone desde el 2026-12-22.
 
 ### Al terminar cada fase
 - **Mutaciones (Stryker) sobre `src/domain/`**, con `npm run test:mutation` (varios minutos): introduce fallos a propósito y comprueba que alguna prueba los detecta. Mide si las pruebas sirven, no solo si pasan por el código.
-- **Volumen:** buscar y filtrar con 1.000 sitios inventados. Las pruebas que miden tiempos llevan la etiqueta `@speed` y se ejecutan solas, de una en una, con `npm run test:speed`: a la vez que otras medirían la carga del ordenador, no la app.
+- **Volumen:** buscar y filtrar con 1.000 sitios inventados. Las pruebas que miden tiempos llevan la etiqueta `@speed` y se ejecutan solas, de una en una, con `npm run test:speed`: a la vez que otras medirían la carga del ordenador, no la app. La búsqueda entre 1.000 sitios y 1.000 ideas va muy justa: su límite es 1 segundo, y en el portátil ha medido 0,98 unas veces y 1,55 otras, con batería y poca memoria libre, tanto en la versión publicada como en la siguiente.
 - **Tras publicar:** la web pública responde y sirve la versión recién subida.
 - **Lista manual en el iPhone:** instalación, GPS real, permisos, teclado, compartir archivos y persistencia. Ninguna herramienta de esta lista sustituye al iPhone real: WebKit de Playwright no es Safari de iOS.
 
@@ -133,4 +135,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), listas para viajes, aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.
+Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), viajes (`docs/plan-viajes.md`), aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.

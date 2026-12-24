@@ -22,7 +22,9 @@ test('the places of the previous version are all there, and ideas can be added n
   await page.goto('./')
 
   await expect(rows(page)).toHaveText(['Café AlfilCategoría propiaPendiente', 'Mercadillo del RíoMercadillo · €€ · ★ 4Visitado'])
-  expect(await readDatabase(page)).toEqual({ ...OLD_DATABASES[1], ideas: [], photos: [], thumbnails: [] })
+  expect(await readDatabase(page)).toEqual({
+    ...OLD_DATABASES[1], ideas: [], photos: [], thumbnails: [], trips: [], marks: [], settings: [],
+  })
 
   await button(page, 'Ideas').tap()
   await button(page, 'Añadir idea').tap()

@@ -1,20 +1,23 @@
 import { OTHER_CATEGORY_ID, type Category } from './category'
+import { findCountry } from './countries'
 import type { Idea } from './idea'
-import type { Library } from './library'
+import { withHome, type Library } from './library'
 import { isJpeg, MAX_PHOTOS, photoIds, withoutPhotos, type Bytes, type Photo } from './photo'
 import type { Coordinates, Place, PlaceDates } from './place'
+import type { City, Mark, Trip } from './trip'
+import { areTripDates, type TripDates } from './tripDates'
 
 /**
  * Format of the file. A change adds 1, converts the old copies in `parseBackup` and keeps a sample of
  * the previous one in `tests/fixtures`.
  */
-const FORMAT = 3
+const FORMAT = 4
 
 /** Copy of everything saved. */
 export interface Backup extends Library {
   /** Milliseconds since 1970. */
   createdAt: number
-  /** Photos of its places and ideas. Absent if the copy was made without photos. */
+  /** Photos of its places, ideas and trips. Absent if the copy was made without photos. */
   photos?: Photo[]
 }
 
@@ -44,9 +47,10 @@ function fromBase64(text: string): Bytes {
 
 /**
  * Writes the contents of the backup file.
- * @param photos All the photos of the places and the ideas. Without them, the copy says nothing about photos.
+ * @param photos All the photos of the places, the ideas and the trips. Without them, the copy says nothing about photos.
  */
-export function createBackup({ places, ideas, categories }: Library, createdAt: number, photos?: Photo[]): string {
+export function createBackup(library: Library, createdAt: number, photos?: Photo[]): string {
+  const { places, ideas, categories, trips, marks, home } = library
   return JSON.stringify({
     app: 'rincones',
     format: FORMAT,
@@ -54,6 +58,9 @@ export function createBackup({ places, ideas, categories }: Library, createdAt: 
     places: photos ? places : withoutPhotos(places),
     ideas: photos ? ideas : withoutPhotos(ideas),
     categories,
+    trips: photos ? trips : withoutPhotos(trips),
+    marks,
+    home,
     photos: photos?.map(({ id, image, thumbnail }) => (
       { id, image: toBase64(image), thumbnail: toBase64(thumbnail) }
     )),
@@ -126,18 +133,55 @@ const isIdea = hasFields<Idea>({
   photos: optional(isPhotoList),
 })
 
+const isCountry: Check = (value) => typeof value === 'string' && findCountry(value) !== undefined
+
+const isCity = hasFields<City>({
+  name: isFilled,
+  country: isCountry,
+  location: isLocation,
+  province: optional(isFilled),
+})
+
+const isTrip: Check = (value) => hasFields<Trip>({
+  id: isFilled,
+  countries: isListOf(isCountry),
+  cities: isListOf(isCity),
+  createdAt: isTime,
+  updatedAt: isTime,
+  name: optional(isFilled),
+  dates: optional((dates) => hasFields<TripDates>({ start: isFilled, end: isFilled })(dates)
+    && areTripDates(dates as TripDates)),
+  placeIds: optional(isListOf(isFilled)),
+  photos: optional(isPhotoList),
+  rating: optional(isOneOf(1, 2, 3, 4, 5)),
+  notes: optional(isFilled),
+})(value) && hasItsCountries(value as Trip)
+
+/** A trip has at least one country, once each, and those of its cities are among them. */
+const hasItsCountries = ({ countries, cities }: Trip) => countries.length > 0
+  && new Set(countries).size === countries.length
+  && cities.every(({ country }) => countries.includes(country))
+
+const isMark = hasFields<Mark>({ id: isFilled, state: isOneOf('visited', 'wanted'), updatedAt: isTime })
+
 const isPhoto = hasFields<PhotoText>({ id: isFilled, image: isFilled, thumbnail: isFilled })
 
 const isCategory = hasFields<Category>({ id: isFilled, name: isFilled, icon: isFilled, order: Number.isFinite })
 
 const hasUniqueIds = (rows: { id: string }[]) => new Set(rows.map(({ id }) => id)).size === rows.length
 
-/** Format 1 had no ideas, and format 2 had no photos: it is a copy made without them. */
+/** What did not exist yet in each old format. */
+const MISSING: Partial<Record<number, string[]>> = {
+  1: ['ideas', 'photos', 'trips', 'marks', 'home'],
+  2: ['photos', 'trips', 'marks', 'home'],
+  3: ['trips', 'marks', 'home'],
+}
+
+/** Turns an old copy into one without ideas or trips. Without photos, it is as a copy made without them. */
 function convertOld(file: object): object {
-  if (!('format' in file) || 'photos' in file) return file
-  if (file.format === 1 && !('ideas' in file)) return { ...file, format: FORMAT, ideas: [] }
-  if (file.format === 2) return { ...file, format: FORMAT }
-  return file
+  const missing = 'format' in file && typeof file.format === 'number' ? MISSING[file.format] : undefined
+  if (!missing || missing.some((name) => name in file)) return file
+  return { ...file, format: FORMAT, trips: [], marks: [], ...(missing.includes('ideas') && { ideas: [] }) }
 }
 
 /** Reads the photos, or returns nothing if any of them is damaged. */
@@ -179,18 +223,24 @@ export function parseBackup(text: string): { backup: Backup } | { problem: Backu
     places: isListOf(isPlace),
     ideas: isListOf(isIdea),
     categories: isListOf(isCategory),
+    trips: isListOf(isTrip),
+    marks: isListOf(isMark),
+    home: optional(isCity),
     photos: optional(isListOf(isPhoto)),
   })
   const current = convertOld(file)
   if (!isBackup(current)) return { problem: 'invalid' }
 
-  const { createdAt, places, ideas, categories, photos } = current as Omit<Backup, 'photos'> & { photos?: PhotoText[] }
-  const isComplete = hasUniqueIds(places) && hasUniqueIds(ideas) && hasUniqueIds(categories)
+  const { createdAt, places, ideas, categories, trips, marks, home, photos } = (
+    current as Omit<Backup, 'photos'> & { photos?: PhotoText[] }
+  )
+  const isComplete = [places, ideas, categories, trips, marks].every(hasUniqueIds)
     && categories.some(({ id }) => id === OTHER_CATEGORY_ID)
-    && haveSameIds((photos ?? []).map(({ id }) => id), photoIds([...places, ...ideas]))
+    && haveSameIds((photos ?? []).map(({ id }) => id), photoIds([...places, ...ideas, ...trips]))
   if (!isComplete) return { problem: 'invalid' }
-  if (!photos) return { backup: { createdAt, places, ideas, categories } }
+  const backup: Backup = { createdAt, places, ideas, categories, trips, marks, ...withHome(home) }
+  if (!photos) return { backup }
 
   const read = parsePhotos(photos)
-  return read ? { backup: { createdAt, places, ideas, categories, photos: read } } : { problem: 'invalid' }
+  return read ? { backup: { ...backup, photos: read } } : { problem: 'invalid' }
 }

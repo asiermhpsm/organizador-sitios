@@ -4,6 +4,7 @@ import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
 import { openWith, saveDirectly } from '../openWith'
 import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
+import { isWorldDrawn } from '../worldMap'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -69,6 +70,39 @@ async function openMap(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
   await expect.poll(() => calls.some((call) => call.includes('/invented/'))).toBe(true)
   await page.waitForLoadState('networkidle')
+}
+
+const city = (name: string, country: string, lat: number, lng: number) => ({ name, country, location: { lat, lng } })
+const TRIPS = [
+  {
+    countries: ['IT'], dates: { start: '2025-10-05', end: '2025-10-10' },
+    cities: [city('Roma', 'IT', 41.89, 12.48), city('Florencia', 'IT', 43.78, 11.25)],
+  },
+  { countries: ['JP'], dates: { start: '2025-04', end: '2025-04' }, cities: [city('Tokio', 'JP', 35.69, 139.69)], name: 'Cerezos' },
+  { countries: ['IT', 'VA'], dates: { start: '2018', end: '2018' }, cities: [city('Roma', 'IT', 41.89, 12.48)] },
+  { countries: ['PT', 'GL', 'BR'] },
+]
+
+/** Opens a part of the tab of the trips, with some of them saved. */
+async function openTrips(page: Page, part: string): Promise<void> {
+  await saveDirectly(page, [], [], TRIPS)
+  await button(page, 'Viajes').tap()
+  await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: part }).tap()
+}
+
+/** Waits until the map of the countries is painted. */
+async function waitForWorld(page: Page): Promise<void> {
+  await expect.poll(() => isWorldDrawn(page)).toBe(true)
+}
+
+/** Starts a trip with a city and opens the search again, with this text. */
+async function searchDestination(page: Page, text: string): Promise<void> {
+  await button(page, 'Viajes').tap()
+  await button(page, 'Añadir viaje').tap()
+  await button(page, 'Añadir ciudad o país').tap()
+  await page.getByLabel('Ciudad o país').fill('florencia')
+  await page.getByRole('listitem').first().getByRole('button').tap()
+  await page.getByLabel('Ciudad o país').fill(text)
 }
 
 /** Leaves each screen ready for its picture. All of them start in the list, with the places above. */
@@ -199,6 +233,41 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ajustes').tap()
     await page.getByLabel('Archivo de la copia').setInputFiles('tests/fixtures/backup-v1.json')
     await expect(page.getByText('La copia no lleva fotos')).toBeVisible()
+  },
+  'no-trips': async (page) => { await button(page, 'Viajes').tap() },
+  'travel-summary': async (page) => {
+    await openTrips(page, 'Resumen')
+    await waitForWorld(page)
+  },
+  trips: async (page) => { await openTrips(page, 'Viajes') },
+  countries: async (page) => { await openTrips(page, 'Países') },
+  country: async (page) => {
+    await openTrips(page, 'Países')
+    await page.getByLabel('Buscar un país').fill('italia')
+    await page.getByRole('listitem').getByRole('button').last().tap()
+    await waitForWorld(page)
+  },
+  'country-without-visits': async (page) => {
+    await openTrips(page, 'Países')
+    await button(page, 'Francia').tap()
+    await waitForWorld(page)
+  },
+  'world-map': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Ampliar').tap()
+    // Otherwise it would be the map of the summary.
+    await expect(page.getByText('Toca un país')).toBeVisible()
+    await waitForWorld(page)
+  },
+  'trip-form': async (page) => {
+    await searchDestination(page, '')
+    await button(page, 'Hecho').tap()
+    await button(page, 'Año').tap()
+    await button(page, 'Más detalles').tap()
+  },
+  'destination-search': async (page) => {
+    await searchDestination(page, 'gran')
+    await expect(page.getByRole('listitem').first()).toBeVisible()
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
   categories: async (page) => {

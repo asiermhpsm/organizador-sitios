@@ -1,7 +1,6 @@
 import type { Backup } from '../domain/backup'
-import { countIdeas, countPhotos, countPlaces, countSpots, joinWords } from '../domain/describe'
-import type { Library } from '../domain/library'
-import { photoIds } from '../domain/photo'
+import { countAll, countKinds, kindsIn } from '../domain/describe'
+import { countLibrary, type Library } from '../domain/library'
 
 interface RestoreScreenProps {
   backup: Backup
@@ -18,22 +17,16 @@ export function RestoreScreen(props: RestoreScreenProps) {
   const { backup, current, working, failure, onRestore, onCancel } = props
   const date = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short' }).format(backup.createdAt)
 
-  // If only one side has ideas, the other one says that it has none.
-  const hasIdeas = backup.ideas.length + current.ideas.length > 0
-  const currentPhotos = photoIds([...current.places, ...current.ideas]).length
-  // The same with the photos, but a copy can also say nothing about them.
-  const hasPhotos = currentPhotos + (backup.photos?.length ?? 0) > 0
-  const saysNothing = hasPhotos && !backup.photos
-  const describe = ({ places, ideas }: Library, photos: number | undefined) => joinWords([
-    countPlaces(places.length),
-    ...(hasIdeas ? [countIdeas(ideas.length)] : []),
-    ...(hasPhotos && photos !== undefined ? [countPhotos(photos)] : []),
-  ])
+  const [copied, saved] = [countLibrary(backup), countLibrary(current)]
+  // If only one side has something, such as ideas, the other one says that it has none.
+  const kinds = [...new Set(['places' as const, ...kindsIn(copied), ...kindsIn(saved)])]
+  // A copy can also say nothing about the photos.
+  const saysNothing = kinds.includes('photos') && !backup.photos
+  const inCopy = countKinds(copied, saysNothing ? kinds.filter((kind) => kind !== 'photos') : kinds)
 
   const replace = () => {
-    const lost = countSpots(current.places.length, current.ideas.length, currentPhotos)
     const kept = saysNothing ? ', salvo las fotos de lo que también esté en la copia' : ''
-    if (window.confirm(`¿Reemplazar todo? Se borrará lo que tienes ahora (${lost})${kept}. No se puede deshacer.`)) {
+    if (window.confirm(`¿Reemplazar todo? Se borrará lo que tienes ahora (${countAll(saved)})${kept}. No se puede deshacer.`)) {
       onRestore('replace')
     }
   }
@@ -43,8 +36,8 @@ export function RestoreScreen(props: RestoreScreenProps) {
       <h1>Restaurar una copia</h1>
       <dl>
         <div><dt>Fecha</dt><dd>{date}</dd></div>
-        <div><dt>En la copia</dt><dd>{describe(backup, backup.photos?.length)}{saysNothing && ', sin fotos'}</dd></div>
-        <div><dt>Ahora tienes</dt><dd>{describe(current, currentPhotos)}</dd></div>
+        <div><dt>En la copia</dt><dd>{inCopy}{saysNothing && ', sin fotos'}</dd></div>
+        <div><dt>Ahora tienes</dt><dd>{countKinds(saved, kinds)}</dd></div>
       </dl>
       {saysNothing && (
         <p className="hint">
@@ -55,8 +48,8 @@ export function RestoreScreen(props: RestoreScreenProps) {
       <section className="field">
         <h2>Mezclar</h2>
         <p className="hint">
-          Añade lo que te falte. Si un sitio o una idea está en los dos lados, queda lo modificado más recientemente.
-          Lo que hayas borrado después de hacer la copia volverá a aparecer.
+          Añade lo que te falte. Si algo está en los dos lados, queda lo modificado más recientemente. Lo que hayas borrado
+          después de hacer la copia volverá a aparecer.
         </p>
         <button type="button" className="secondary" disabled={working} onClick={() => { onRestore('merge') }}>
           Mezclar con lo que tengo

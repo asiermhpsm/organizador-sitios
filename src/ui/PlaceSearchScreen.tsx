@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type SyntheticEvent } from 'react'
+import { findCountry } from '../domain/countries'
 import { distanceBetween, formatDistance } from '../domain/distance'
 import type { FoundPlace } from '../domain/geocoding'
 import type { Coordinates } from '../domain/place'
@@ -7,8 +8,8 @@ import { findPlaces, type SearchResult } from '../platform/geocoder'
 interface PlaceSearchScreenProps {
   /** Text to start with. */
   initialText: string
-  /** What can still be saved without a location. */
-  saving: 'el sitio' | 'la idea'
+  /** What it is for. A trip only looks for towns, and the others can be saved without a location. */
+  saving: 'el sitio' | 'la idea' | 'el viaje'
   /** Where the user is, if known. */
   position?: Coordinates
   onChoose: (place: FoundPlace) => void
@@ -24,7 +25,10 @@ export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
   const latest = useRef(0)
   const box = useRef<HTMLInputElement>(null)
   const id = useId()
-  const places = result && 'places' in result ? result.places : []
+  const onlyTowns = saving === 'el viaje'
+  // A trip needs to know the country of its towns.
+  const places = (result && 'places' in result ? result.places : [])
+    .filter(({ country }) => !onlyTowns || findCountry(country ?? ''))
 
   const write = (value: string) => {
     // An answer to the previous text is no longer of interest.
@@ -41,7 +45,7 @@ export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
     const request = latest.current
     setSearching(true)
     setResult(undefined)
-    const answer = await findPlaces(text, position)
+    const answer = await findPlaces(text, position, onlyTowns)
     if (request !== latest.current) return
     setSearching(false)
     setResult(answer)
@@ -50,24 +54,32 @@ export function PlaceSearchScreen(props: PlaceSearchScreenProps) {
   const describe = () => {
     if (searching) return 'Buscando...'
     if (!result) return ''
+    if (onlyTowns && 'problem' in result) {
+      return result.problem === 'offline'
+        ? 'Para buscar hace falta conexión. Puedes añadir solo el país y completar el viaje más tarde.'
+        : 'El buscador no responde. Inténtalo más tarde o añade solo el país.'
+    }
     if ('problem' in result) {
       return result.problem === 'offline'
         ? `Para buscar hace falta conexión. Puedes guardar ${saving} sin ubicación y añadirla más tarde.`
         : 'El buscador no responde. Inténtalo más tarde o pega las coordenadas.'
     }
-    return places.length > 0 ? '' : 'No hay resultados. Prueba con menos palabras o añade la ciudad.'
+    if (places.length > 0) return ''
+    return onlyTowns
+      ? 'No hay resultados. Revisa cómo está escrito.'
+      : 'No hay resultados. Prueba con menos palabras o añade la ciudad.'
   }
 
   return (
     <>
       <header className="top-bar form-bar">
         <button type="button" onClick={onCancel}>Cancelar</button>
-        <h1>Buscar por nombre</h1>
+        <h1>{onlyTowns ? 'Buscar un pueblo' : 'Buscar por nombre'}</h1>
         <span />
       </header>
       <main className="stack">
         <form className="field" onSubmit={(event) => { void search(event) }}>
-          <label htmlFor={id}>Nombre o dirección</label>
+          <label htmlFor={id}>{onlyTowns ? 'Nombre del pueblo' : 'Nombre o dirección'}</label>
           <div className="tag-entry">
             <input
               ref={box}

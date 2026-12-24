@@ -12,9 +12,9 @@ export type SearchResult = { places: FoundPlace[] } | { problem: SearchProblem }
  * Looks for places by name on the Internet. It never fails. This is the only code that sends anything
  * out of the phone: the text and, if there is a position, its zone.
  */
-export async function findPlaces(text: string, position?: Coordinates): Promise<SearchResult> {
+export async function findPlaces(text: string, position?: Coordinates, onlyTowns = false): Promise<SearchResult> {
   try {
-    const response = await fetch(searchUrl(text, position), { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const response = await fetch(searchUrl(text, position, onlyTowns), { signal: AbortSignal.timeout(TIMEOUT_MS) })
     const places = response.ok ? parseSearchResults(await response.json()) : undefined
     if (places) return { places }
   } catch {

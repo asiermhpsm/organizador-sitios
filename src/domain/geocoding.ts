@@ -9,13 +9,18 @@ export interface FoundPlace {
   /** What tells it apart from others with the same name. It can be empty. */
   address: string
   location: Coordinates
+  /** Code of its country, if the service knows it. */
+  country?: string
 }
 
 /** Keeps one decimal, about 10 km, so that the service never knows where the user is. */
 const toZone = (degrees: number) => String(Math.round(degrees * 10) / 10)
 
-/** Address that looks for a text. With a position, places in that zone go first. */
-export function searchUrl(text: string, position?: Coordinates): string {
+/**
+ * Address that looks for a text. With a position, places in that zone go first.
+ * @param onlyTowns Leaves out streets, shops and everything else that is not a town.
+ */
+export function searchUrl(text: string, position?: Coordinates, onlyTowns = false): string {
   const query = new URLSearchParams({
     q: text.trim(),
     limit: String(MAX_RESULTS),
@@ -26,6 +31,7 @@ export function searchUrl(text: string, position?: Coordinates): string {
     query.set('lat', toZone(position.lat))
     query.set('lon', toZone(position.lng))
   }
+  if (onlyTowns) query.set('osm_tag', 'place')
   return `${SERVICE}?${query.toString()}`
 }
 
@@ -53,7 +59,8 @@ function readPlace(feature: unknown): FoundPlace[] {
   const location = readLocation(feature)
   if (!name || !location) return []
   const address = [street, text('city') || text('state'), text('country')].filter((part) => part && part !== name)
-  return [{ name, address: address.join(', '), location }]
+  const country = text('countrycode').toUpperCase()
+  return [{ name, address: address.join(', '), location, ...(country && { country }) }]
 }
 
 /** Reads the answer of the service, without the places that are wrong. Undefined if it is not an answer. */

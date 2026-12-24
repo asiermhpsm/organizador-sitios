@@ -6,6 +6,7 @@ import type { Coordinates } from '../../src/domain/place'
  */
 type Point = { x: number; y: number }
 type View = { center?: Coordinates | [number, number]; zoom?: number }
+type Feature = { properties: { code: string } }
 type Listener = (event: object) => void
 
 /** The maps created since the last reset, and whether the next ones must fail. */
@@ -25,6 +26,11 @@ export class Map {
   movements: string[] = []
   rotates = { touch: true, keyboard: true }
   removed = false
+  /** Last value of each property of the drawing, by layer. */
+  paint: Record<string, Record<string, unknown>> = {}
+  /** Countries that are exactly under the finger, and those around it. */
+  under: string[] = []
+  around: string[] = []
   touchZoomRotate = { disableRotation: () => { this.rotates.touch = false } }
   keyboard = { disableRotation: () => { this.rotates.keyboard = false } }
   private canvas = document.createElement('canvas')
@@ -37,6 +43,8 @@ export class Map {
     options.container.append(this.canvas)
     this.move(options)
     maps.created.push(this)
+    // As the real one, the drawing is not ready until later.
+    queueMicrotask(() => { if (!this.removed) this.emit('style.load') })
   }
 
   private move({ center, zoom }: View) {
@@ -56,8 +64,21 @@ export class Map {
     this.emit('moveend', { originalEvent: new Event('touchend') })
   }
 
-  /** Simulates a press outside the places. */
-  press() { this.emit('click', { originalEvent: { target: this.canvas } }) }
+  /** Simulates a press outside the places and the countries. */
+  press() { this.emit('click', { point: { x: 5, y: 5 }, originalEvent: { target: this.canvas } }) }
+
+  /** Simulates a press on a country, or beside it. */
+  pressCountry(code: string, beside = false) {
+    this.under = beside ? [] : [code]
+    this.around = [code]
+    this.emit('click', { point: { x: 50, y: 60 }, originalEvent: { target: this.canvas } })
+  }
+
+  setPaintProperty(layer: string, property: string, value: unknown) { (this.paint[layer] ??= {})[property] = value }
+
+  queryRenderedFeatures(place: [number, number] | [[number, number], [number, number]]): Feature[] {
+    return (Array.isArray(place[0]) ? this.around : this.under).map((code) => ({ properties: { code } }))
+  }
 
   jumpTo(view: View) {
     this.movements.push('jump')

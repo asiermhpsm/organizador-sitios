@@ -3,11 +3,13 @@ import { expect, test } from 'vitest'
 import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import { INITIAL_CATEGORIES, OTHER_CATEGORY_ID } from './category'
-import { mergeLibraries, type Library } from './library'
+import { FLORENCE, ROME, sampleTrip } from '../../tests/fixtures/trips'
+import { countLibrary, mergeLibraries, type Library } from './library'
+import type { Mark } from './trip'
 
 const OTHER = { id: OTHER_CATEGORY_ID, name: 'Otros', icon: 'other', order: 11 }
 const library = (places: Library['places'], categories = [OTHER], ideas: Library['ideas'] = []): Library =>
-  ({ places, ideas, categories })
+  ({ places, ideas, categories, trips: [], marks: [] })
 
 test('adds what only the copy has and keeps what only the phone has', () => {
   const mine = samplePlace({ name: 'Mío' })
@@ -25,6 +27,32 @@ test.each([
   const other = library([samplePlace({ id: 'same', name: 'Copia', updatedAt: copy })])
 
   expect(mergeLibraries(current, other).places.map(({ name }) => name)).toEqual([expected])
+})
+
+test('the trips and the marks are joined with the same rules', () => {
+  const [mine, copied] = [sampleTrip(), sampleTrip()]
+  const versions = [1, 2].map((updatedAt) => sampleTrip({ id: 'same', updatedAt }))
+  const marks: Mark[] = [1, 2].map((updatedAt) => ({ id: 'IT', state: 'visited', updatedAt }))
+  const phone = { ...library([]), trips: [mine, versions[0]], marks: [marks[1]] }
+  const copy = { ...library([]), trips: [versions[1], copied], marks: [marks[0]] }
+
+  expect(mergeLibraries(phone, copy)).toMatchObject({ trips: [mine, versions[1], copied], marks: [marks[1]] })
+})
+
+test('the home of the phone stays, unless only the copy has one', () => {
+  const merge = (home?: Library['home'], copied?: Library['home']) => mergeLibraries({ ...library([]), home }, { ...library([]), home: copied })
+
+  expect(merge(ROME, FLORENCE).home).toEqual(ROME)
+  expect(merge(undefined, FLORENCE).home).toEqual(FLORENCE)
+  expect(merge()).not.toHaveProperty('home')
+})
+
+test('counts everything, with the photos of any of them', () => {
+  expect(countLibrary({
+    ...library([samplePlace({ photos: ['1', '2'] }), samplePlace()], [OTHER], [sampleIdea({ photos: ['3'] })]),
+    trips: [sampleTrip({ photos: ['4'] }), sampleTrip(), sampleTrip()],
+    marks: [{ id: 'IT', state: 'visited', updatedAt: 1 }],
+  })).toEqual({ places: 2, ideas: 1, trips: 3, marks: 1, photos: 4 })
 })
 
 test('the ideas are joined with the same rules', () => {

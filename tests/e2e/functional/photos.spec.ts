@@ -41,7 +41,7 @@ test('the places and ideas of version 2 are all there', async ({ page }) => {
   await page.goto('./')
 
   await expect(rows(page).first()).toBeVisible()
-  expect(await readDatabase(page)).toEqual({ ...OLD_DATABASES[2], photos: [], thumbnails: [] })
+  expect(await readDatabase(page)).toEqual({ ...OLD_DATABASES[2], photos: [], thumbnails: [], trips: [], marks: [], settings: [] })
 })
 
 test('two photos are added, seen in the list and the details, changed and removed', async ({ page }) => {

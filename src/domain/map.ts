@@ -135,7 +135,7 @@ export function isNear(point: Coordinates, { center, zoom }: MapView, { width, h
 }
 
 /** Returns the closest view with all these points, without going over `maxZoom`. */
-function fitView(points: Coordinates[], { width, height }: Size, maxZoom: number): MapView {
+export function fitView(points: Coordinates[], { width, height }: Size, maxZoom: number, margin = MARGIN): MapView {
   if (points.length === 0) return EMPTY_VIEW
   const projected = points.map(project)
   const ys = projected.map(({ y }) => y)
@@ -149,7 +149,7 @@ function fitView(points: Coordinates[], { width, height }: Size, maxZoom: number
   const left = xs[gaps.indexOf(widest)]
   const span = 1 - widest
 
-  const zoomFor = (pixels: number, part: number) => Math.log2(Math.max(1, pixels - 2 * MARGIN) / (part * WORLD_SIZE))
+  const zoomFor = (pixels: number, part: number) => Math.log2(Math.max(1, pixels - 2 * margin) / (part * WORLD_SIZE))
   return {
     center: unproject({ x: left + span / 2, y: (top + bottom) / 2 }),
     zoom: Math.max(0, Math.min(maxZoom, zoomFor(width, span), zoomFor(height, bottom - top))),

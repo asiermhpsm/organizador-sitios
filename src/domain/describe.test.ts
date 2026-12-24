@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { FULL_IDEA, sampleIdea } from '../../tests/fixtures/ideas'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
 import {
-  countIdeas, countPhotos, countPlaces, countSpots, describeDates, describeDetails, describeIdeaDetails, describeRecipients,
-  formatEuros, joinWords,
+  countAll, countCountries, countDays, countIdeas, countKinds, countPhotos, countPlaces, countTrips, describeDates,
+  describeDetails, describeIdeaDetails, describeRecipients, formatEuros, joinWords, kindsIn,
 } from './describe'
 
 test('writes a number of places', () => {
@@ -21,13 +21,33 @@ test('writes a number of photos', () => {
 test.each([
   [1, 0, 1, '1 sitio y 1 foto'], [0, 2, 3, '2 ideas y 3 fotos'], [1, 2, 3, '1 sitio, 2 ideas y 3 fotos'], [1, 2, 0, '1 sitio y 2 ideas'],
 ])('writes %i places, %i ideas and %i photos', (places, ideas, photos, expected) => {
-  expect(countSpots(places, ideas, photos)).toBe(expected)
+  expect(countAll({ places, ideas, photos })).toBe(expected)
 })
 
 test.each([
   [0, 0, '0 sitios'], [2, 0, '2 sitios'], [0, 1, '1 idea'], [1, 2, '1 sitio y 2 ideas'],
 ])('writes %i places and %i ideas', (places, ideas, expected) => {
-  expect(countSpots(places, ideas)).toBe(expected)
+  expect(countAll({ places, ideas })).toBe(expected)
+})
+
+test.each([
+  [countTrips, ['0 viajes', '1 viaje', '2 viajes']],
+  [countDays, ['0 días', '1 día', '2 días']],
+  [countCountries, ['0 países', '1 país', '2 países']],
+])('writes a number of trips, days and countries', (count, expected) => {
+  expect([0, 1, 2].map(count)).toEqual(expected)
+})
+
+test('writes everything there is, always in the same order', () => {
+  expect(countAll({ photos: 1, marks: 2, trips: 3, ideas: 1, places: 2 }))
+    .toBe('2 sitios, 1 idea, 3 viajes, 2 países marcados y 1 foto')
+  expect(countAll({ marks: 1 })).toBe('1 país marcado')
+  expect(countAll({ trips: 1, places: 0, photos: 0 })).toBe('1 viaje')
+})
+
+test('writes also that there is nothing of the kinds that are asked for', () => {
+  expect(countKinds({ places: 1, trips: 2 }, ['marks', 'places', 'ideas'])).toBe('1 sitio, 0 ideas y 0 países marcados')
+  expect(kindsIn({ places: 0, trips: 2, marks: 1 })).toEqual(['trips', 'marks'])
 })
 
 test('joins words', () => {

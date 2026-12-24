@@ -94,8 +94,92 @@ async function openWithPhotos(page: Page): Promise<void> {
   await expect(page.getByText('330 m')).toBeVisible()
 }
 
+const TRIPS = [
+  {
+    countries: ['IT'], dates: { start: '2025-10-05', end: '2025-10-10' },
+    cities: [{ name: 'Roma', country: 'IT', location: { lat: 41.89, lng: 12.48 } }],
+  },
+  { countries: ['FR', 'GL'], name: 'Viaje inventado' },
+]
+
+/** Opens a part of the tab of the trips, with some of them saved. */
+async function openTrips(page: Page, part: string, trips = TRIPS): Promise<void> {
+  await openWith(page, [], [], trips)
+  await button(page, 'Viajes').tap()
+  await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: part }).tap()
+}
+
+/** Opens the search of cities and countries of a new trip, and writes this. */
+async function searchDestination(page: Page, text: string): Promise<void> {
+  await page.goto('./')
+  await button(page, 'Viajes').tap()
+  await button(page, 'Añadir viaje').tap()
+  await button(page, 'Añadir ciudad o país').tap()
+  await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
+  await page.getByLabel('Ciudad o país').fill(text)
+}
+
 /** Opens each screen as the user would. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
+  'no trips': async (page) => {
+    await openTrips(page, 'Resumen', [])
+    await expect(page.getByText('Todavía no hay viajes.')).toBeVisible()
+  },
+  'travel summary': async (page) => {
+    await openTrips(page, 'Resumen')
+    await expect(page.getByText('2 países')).toBeVisible()
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  trips: async (page) => {
+    await openTrips(page, 'Viajes')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  countries: async (page) => {
+    await openTrips(page, 'Países')
+    await expect(page.getByText('2 de 45')).toBeVisible()
+  },
+  country: async (page) => {
+    await openTrips(page, 'Países')
+    await page.getByRole('button', { name: /^Italia1 viaje/ }).or(page.getByRole('button', { name: /^Italia 1 viaje/ })).tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Italia')
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  'territory without visits': async (page) => {
+    await openTrips(page, 'Países')
+    await button(page, 'Taiwán').tap()
+    await expect(page.getByText('Es un territorio')).toBeVisible()
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  'map of the trips': async (page) => {
+    await openTrips(page, 'Resumen')
+    await button(page, 'Ampliar').tap()
+    await expect(page.getByText('Toca un país')).toBeVisible()
+    await expect(page.locator('.world-map canvas')).toBeVisible()
+  },
+  'empty trip form': async (page) => {
+    await page.goto('./')
+    await button(page, 'Viajes').tap()
+    await button(page, 'Añadir viaje').tap()
+    await expect(button(page, 'Guardar')).toBeDisabled()
+  },
+  'trip form with errors': async (page) => {
+    await searchDestination(page, 'roma')
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await button(page, 'Hecho').tap()
+    await button(page, 'Guardar').tap()
+    await expect(page.getByText('Elige el día de ida.')).toBeVisible()
+  },
+  'cities found': async (page) => {
+    await searchDestination(page, 'gran')
+    await expect(page.getByRole('listitem').first()).toBeVisible()
+  },
+  'search of a town': async (page) => {
+    await fakeSearch(page, photonAnswer({ name: 'Aldea Inventada', country: 'España', lat: 40, lng: -3 }))
+    await searchDestination(page, 'aldea inventada')
+    await button(page, 'No está: buscar un pueblo por internet').tap()
+    await button(page, 'Buscar').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
   'empty form': async (page) => {
     await page.goto('./')
     await button(page, 'Añadir sitio').tap()

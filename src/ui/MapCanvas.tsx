@@ -1,10 +1,7 @@
-import { Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Category } from '../domain/category'
-import { countSpots } from '../domain/describe'
+import { countAll } from '../domain/describe'
 import {
   groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, viewToSeparate, type LocatedPlace, type MapView,
   type PlaceGroup,
@@ -13,9 +10,8 @@ import type { Coordinates } from '../domain/place'
 import { describeSpot, isIdea } from '../domain/spot'
 import { useDarkMode } from '../platform/darkMode'
 import { Icon, ICONS } from './Icon'
+import { MapLibre, Marker } from './mapLibrary'
 import { SpotIcon } from './SpotIcon'
-
-setWorkerUrl(workerUrl)
 
 /** Drawings of the map service. It receives which pieces of the map are seen, and nothing about the places. */
 const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'bright'}`
@@ -46,7 +42,7 @@ function describeGroup({ places }: PlaceGroup, categories: Category[]): string {
     return `${places[0].name}, ${kind}, ${state.toLowerCase()}`
   }
   const ideas = places.filter(isIdea).length
-  const count = countSpots(places.length - ideas, ideas)
+  const count = countAll({ places: places.length - ideas, ideas })
   return `${count} ${ideas === places.length ? 'juntas' : 'juntos'}`
 }
 
@@ -81,7 +77,7 @@ interface MapCanvasProps {
   children: ReactNode
 }
 
-/** The map with a circle for each place. The only part of the app that uses the map library. */
+/** The map with a circle for each place. */
 export default function MapCanvas(props: MapCanvasProps) {
   const { places, categories, position, view, onViewChange, selected, onSelect, children } = props
   const dark = useDarkMode()

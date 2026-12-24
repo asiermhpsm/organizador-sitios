@@ -8,6 +8,7 @@ import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePhoto } from '../../tests/fixtures/photos'
 import { fakePhotoUrls } from '../../tests/fixtures/photoUrls'
 import { samplePlace } from '../../tests/fixtures/places'
+import { ROME, sampleTrip } from '../../tests/fixtures/trips'
 import { db } from '../data/database'
 import { putPhotos } from '../data/photos'
 import { createBackup, parseBackup } from '../domain/backup'
@@ -63,7 +64,7 @@ const chooseFile = (content: string) =>
 
 /** Contents of a backup with these places. */
 const backupOf = (...places: Partial<Place>[]) =>
-  createBackup({ places: places.map(samplePlace), ideas: [], categories: INITIAL_CATEGORIES }, Date.parse('2026-12-20T18:30:00'))
+  createBackup({ places: places.map(samplePlace), ideas: [], categories: INITIAL_CATEGORIES, trips: [], marks: [] }, Date.parse('2026-12-20T18:30:00'))
 
 test('lists the categories and returns to the settings', async () => {
   await openCategories()
@@ -231,6 +232,8 @@ test('creates a copy of everything, named with the date', async () => {
       places: await db.places.toArray(),
       ideas: [],
       categories: INITIAL_CATEGORIES,
+      trips: [],
+      marks: [],
       photos: [],
     },
   })
@@ -326,6 +329,30 @@ test('warns when a photo cannot be read, instead of leaving it out', async () =>
   expect(button('Crear una copia')).toBeEnabled()
 })
 
+test('copies the trips and the countries, and restores them', async () => {
+  await db.trips.bulkAdd([sampleTrip({ cities: [ROME] }), sampleTrip({ countries: ['FR'] })])
+  await db.marks.add({ id: 'JP', state: 'visited', updatedAt: 1 })
+  await openSettings({ name: 'Bar' })
+  vi.mocked(saveFile).mockReset().mockResolvedValue(true)
+
+  await press('Crear una copia')
+  expect(await screen.findByText('Copia creada con 1 sitio, 2 viajes y 1 país marcado.')).toBeInTheDocument()
+  const text = await vi.mocked(saveFile).mock.calls[0][0].text()
+
+  await db.trips.clear()
+  await db.marks.clear()
+  await chooseFile(text)
+  await heading('Restaurar una copia')
+  expect(screen.getAllByRole('definition').slice(1).map((value) => value.textContent)).toEqual([
+    '1 sitio, 2 viajes y 1 país marcado', '1 sitio, 0 viajes y 0 países marcados',
+  ])
+  await press('Mezclar con lo que tengo')
+  expect(await screen.findByText('Copia restaurada.')).toBeInTheDocument()
+
+  expect(await db.trips.count()).toBe(2)
+  expect(await db.marks.toArray()).toEqual([{ id: 'JP', state: 'visited', updatedAt: 1 }])
+})
+
 /** Contents of a copy with a place that is in the phone, and another one that is not. */
 const copyWith = (photos?: Photo[]) => createBackup({
   places: [
@@ -334,6 +361,8 @@ const copyWith = (photos?: Photo[]) => createBackup({
   ],
   ideas: [],
   categories: INITIAL_CATEGORIES,
+  trips: [],
+  marks: [],
 }, 1, photos)
 
 const counts = () => screen.getAllByRole('definition').slice(1).map((value) => value.textContent)
@@ -448,7 +477,7 @@ test('restores the ideas and shows them all, without search or filters', async (
   await press('Cerrar')
   await press('Ajustes')
   await chooseFile(createBackup(
-    { places: [], ideas: [sampleIdea({ name: 'Copiada', bought: true })], categories: INITIAL_CATEGORIES }, 1,
+    { places: [], ideas: [sampleIdea({ name: 'Copiada', bought: true })], categories: INITIAL_CATEGORIES, trips: [], marks: [] }, 1,
   ))
   await heading('Restaurar una copia')
 

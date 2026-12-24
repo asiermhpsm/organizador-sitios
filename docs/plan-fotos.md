@@ -1,6 +1,6 @@
 # Plan: fotos
 
-Estado: programado y publicado el 2026-12-24. Falta que el usuario lo pruebe en el iPhone.
+Estado: programado, publicado y probado por el usuario en el iPhone el 2026-12-24.
 
 ## Objetivo
 Reconocer de un vistazo cada sitio o idea por su foto.

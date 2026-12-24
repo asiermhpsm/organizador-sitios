@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-24
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos publicado el 2026-12-24 (`docs/plan-fotos.md`), pendiente de que el usuario lo pruebe en el iPhone
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) publicada el 2026-12-24, pendiente de probar en el iPhone (`docs/plan-viajes.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -57,14 +57,21 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Al tocarlas, pantalla completa: se pasa de una a otra con un dedo y se amplía con dos.
 - Copias con fotos o sin ellas. Restaurar una copia sin fotos conserva las del móvil.
 
+### Viajes
+- Solo viajes ya hechos: países, ciudades y fechas exactas, de mes o de año. Solo es obligatorio un país.
+- También se marcan países sin crear un viaje. Cuentan 195; el resto de territorios se marcan aparte.
+- América son dos continentes, Norte y Sur. Rojo para lo visitado.
+- La lista de ciudades y el mapa de países van dentro de la app y funcionan sin conexión. Los pueblos se buscan por internet, sin enviar la zona del usuario.
+- Añadir un sitio de Rincones a un viaje lo marca como visitado (fase 2).
+
 ### Copias de seguridad
 - Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar, y otro para Excel.
 - Al restaurar se puede elegir entre reemplazar todo o mezclar. Al mezclar, si un sitio está en ambos lados queda el modificado más recientemente.
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Añadido después: búsqueda por nombre, mapa, ideas y fotos.
-- Pendiente: listas para viajes, aviso de duplicados, archivo para Excel.
+- Añadido después: búsqueda por nombre, mapa, ideas, fotos y registro de viajes (fase 1).
+- Pendiente: fases 2 y 3 de viajes, aviso de duplicados, archivo para Excel.
 
 ### Comportamiento
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
@@ -78,7 +85,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - El plan queda escrito en el repositorio para poder seguir en otro chat o con otro modelo (`AGENTS.md`).
 
 ## Diseño
-- Navegación: barra inferior con Sitios, Ideas y Ajustes, más un botón "+".
+- Navegación: barra inferior con Sitios, Viajes, Ideas y Ajustes, más un botón "+".
 - Pantalla inicial: lista por cercanía, con un botón para cambiar entre lista y mapa.
 - Cada sitio muestra en la lista: nombre, categoría, distancia, precio, valoración y si está visitado.
 - Filtros: categoría, pendiente y precio a la vista; el resto en un panel.
@@ -98,7 +105,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario crea una copia, actualiza y prueba las fotos en el iPhone, con la lista del final de `docs/plan-fotos.md`.
-2. Elegir la siguiente función: listas para viajes, aviso de duplicados o archivo para Excel.
+1. El usuario prueba en el iPhone la fase 1 de viajes, después de crear una copia de seguridad.
+2. Fase 2 de viajes: historia (`docs/plan-viajes.md`).
+3. Después: fase 3 de viajes, aviso de duplicados y archivo para Excel.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.
