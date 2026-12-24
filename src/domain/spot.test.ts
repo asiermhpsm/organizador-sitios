@@ -39,6 +39,9 @@ test('an idea without a location never goes with the places', () => fc.assert(
 test.each([
   [samplePlace({ categoryId: 'cafe', price: 1, rating: 4 }),
     { kind: 'Café', details: ['€', '★ 4'], state: 'Pendiente', done: false }],
+  [samplePlace({ rating: 4, location: { lat: 1, lng: 1 }, moreLocations: [{ lat: 2, lng: 2 }, { lat: 3, lng: 3 }] }),
+    { kind: 'Otros', details: ['★ 4', '3 ubicaciones'], state: 'Pendiente', done: false }],
+  [samplePlace({ location: { lat: 1, lng: 1 } }), { kind: 'Otros', details: [], state: 'Pendiente', done: false }],
   [samplePlace({ categoryId: 'deleted', visited: true }), { kind: 'Otros', details: [], state: 'Visitado', done: true }],
   [sampleIdea({ recipients: ['Ana', 'Luis'], price: 0 }),
     { kind: 'Idea', details: ['Para Ana, Luis', '0 €'], state: 'Por comprar', done: false }],

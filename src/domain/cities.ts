@@ -1,5 +1,5 @@
 import { COUNTRIES, countryName, type Country } from './countries'
-import { normalizeText } from './text'
+import { toKey } from './text'
 import type { City } from './trip'
 
 const MAX_RESULTS = 20
@@ -15,9 +15,6 @@ export interface ListedCity {
 
 /** Something that can be added to a trip. */
 export type Destination = { country: Country } | { city: City; region?: string }
-
-/** Leaves only letters, digits and single spaces, to compare names such as "Saint-Tropez". */
-const toKey = (name: string) => normalizeText(name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Reads the list of cities that `scripts/geography.py` writes, from the most to the least populated. */
 export function parseCities(text: string): ListedCity[] {

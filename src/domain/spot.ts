@@ -1,8 +1,8 @@
 import { findCategory, type Category } from './category'
-import { describeRecipients, formatEuros, PRICE_LABELS } from './describe'
+import { countLocations, describeRecipients, formatEuros, PRICE_LABELS } from './describe'
 import { countFilters, type FilteredPlaces, type Filters } from './filters'
 import type { Idea } from './idea'
-import type { Place } from './place'
+import { locationsOf, type Place } from './place'
 
 /** What the list of places and the map show: the places, and the ideas that are sold in a shop. */
 export type Spot = Place | Idea
@@ -48,7 +48,12 @@ export function describeSpot(spot: Spot, categories: Category[]): SpotSummary {
       done: spot.bought,
     }
   }
-  const details = [spot.price ? PRICE_LABELS[spot.price] : '', spot.rating ? `★ ${String(spot.rating)}` : '']
+  const { length } = locationsOf(spot)
+  const details = [
+    spot.price ? PRICE_LABELS[spot.price] : '',
+    spot.rating ? `★ ${String(spot.rating)}` : '',
+    length > 1 ? countLocations(length) : '',
+  ]
   return {
     kind: findCategory(categories, spot.categoryId).name,
     details: details.filter(Boolean),

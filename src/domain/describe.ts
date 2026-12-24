@@ -1,5 +1,8 @@
+import { formatCoordinates } from './coordinates'
 import type { IdeaData } from './idea'
-import type { PlaceData, PlaceDates, Price, RouteDifficulty, Setting } from './place'
+import {
+  locationsOf, type PlaceData, type PlaceDates, type PlaceLocation, type Price, type RouteDifficulty, type Setting,
+} from './place'
 
 /** Names shown for each option. */
 export const PRICE_LABELS: Record<Price, string> = { 1: '€', 2: '€€', 3: '€€€', 4: '€€€€' }
@@ -58,6 +61,16 @@ export function countContinents(count: number): string {
 /** Writes a number of cities, for example "1 ciudad". */
 export function countCities(count: number): string {
   return `${String(count)} ${count === 1 ? 'ciudad' : 'ciudades'}`
+}
+
+/** Writes a number of locations, for example "3 ubicaciones". */
+export function countLocations(count: number): string {
+  return `${String(count)} ${count === 1 ? 'ubicación' : 'ubicaciones'}`
+}
+
+/** Writes which location it is: what the user calls it, or its coordinates. */
+export function describeLocation(location: PlaceLocation): string {
+  return location.label ?? formatCoordinates(location)
 }
 
 /** How each kind of thing is counted, in the order in which they are written. */
@@ -126,10 +139,12 @@ interface Detail {
   value: string
 }
 
-/** Returns the filled optional details of a place, ready to show. */
+/** Returns the filled optional details of a place, ready to show. Several locations are shown apart. */
 export function describeDetails(place: PlaceData): Detail[] {
   const { price, cuisine, routeKm, routeDifficulty, setting, needsBooking, dates, tags } = place
+  const locations = locationsOf(place)
   return [
+    { label: 'Zona o dirección', value: locations.length === 1 ? locations[0].label : undefined },
     { label: 'Precio', value: price && PRICE_LABELS[price] },
     { label: 'Cocina', value: cuisine },
     { label: 'Distancia de la ruta', value: routeKm && `${String(routeKm).replace('.', ',')} km` },

@@ -101,7 +101,7 @@ test('shows no distance when the position is unknown', async () => {
   expect(rows()).toEqual(['Café AlfilCalle Inventada 3, Madrid'])
 })
 
-test('choosing fills in only the location, and what was written is kept', async () => {
+test('choosing fills in only the location with its address, and what was written is kept', async () => {
   await openForm('Mi café')
   await press('Bar')
   await press('Más detalles')
@@ -122,7 +122,7 @@ test('choosing fills in only the location, and what was written is kept', async 
   await waitFor(() => {
     expect(addPlace).toHaveBeenCalledWith({
       name: 'Mi café', categoryId: 'bar', tags: ['ajedrez'], visited: false, notes: 'Prestan tableros',
-      location: { lat: 40.41, lng: -3.7 },
+      location: { lat: 40.41, lng: -3.7, label: 'Calle Inventada 3, Madrid' },
     }, { ids: [], added: [] })
   })
 })

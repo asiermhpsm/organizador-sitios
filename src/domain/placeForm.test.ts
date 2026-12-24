@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { FULL_PLACE, placeDataArbitrary } from '../../tests/fixtures/places'
-import { EMPTY_FORM, parseForm, toForm, type PlaceForm } from './placeForm'
+import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, type PlaceForm } from './placeForm'
 
 const parse = (fields: Partial<PlaceForm>) => parseForm({ ...EMPTY_FORM, name: 'Sitio', ...fields })
 
@@ -110,4 +110,28 @@ test('editing a place without changes keeps it identical', () => {
   return fc.assert(fc.property(placeDataArbitrary, (data) => {
     expect(parseForm(toForm(data))).toStrictEqual({ data })
   }))
+})
+
+test('saves several locations, in their order', () => {
+  const [sol, north] = [{ lat: 40.4169, lng: -3.7035, label: 'Sol' }, { lat: 40.4345, lng: -3.7038 }]
+
+  expect(parse({ coordinates: '40.4345, -3.7038', closed: [sol], openAt: 1 }))
+    .toMatchObject({ data: { location: sol, moreLocations: [north] } })
+  expect(parse({ coordinates: 'Madrid', closed: [sol], openAt: 1 })).toHaveProperty('errors.coordinates')
+})
+
+test.each<[string, Partial<PlaceForm>, boolean, boolean]>([
+  ['nothing', {}, false, false],
+  ['an empty text', { notes: '', categoryId: undefined }, false, false],
+  ['the coordinates', { coordinates: '1, 1', label: 'Sol' }, true, false],
+  ['other locations', { closed: [{ lat: 1, lng: 1 }], openAt: undefined }, true, false],
+  ['the category', { categoryId: 'cafe' }, true, true],
+  ['the notes', { notes: 'Ir pronto' }, true, true],
+  ['the tags', { tags: ['ajedrez'] }, true, true],
+  ['that it is visited', { visited: true }, true, true],
+])('besides the name, %s would be lost', (_case, fields, withLocations, withoutThem) => {
+  const form = { ...EMPTY_FORM, name: 'Bar', ...fields }
+
+  expect(hasMoreThanName(form, { locations: true })).toBe(withLocations)
+  expect(hasMoreThanName(form, { locations: false })).toBe(withoutThem)
 })

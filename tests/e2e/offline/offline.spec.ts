@@ -44,6 +44,23 @@ test('saves a place without connection', async ({ page, context }) => {
   await expect(page.getByRole('listitem')).toHaveText(['Café AlfilOtrosPendiente'])
 })
 
+test('adds another location to a saved place from the warning without connection', async ({ page, context }) => {
+  await openWith(page, [{ name: 'Café Luna', location: { lat: 40.41, lng: -3.7, label: 'Sol' } }])
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Nombre').fill('cafe luna')
+  await page.getByLabel('Ubicación').fill('40.5, -3.70')
+  await expect(page.getByText('Ya tienes un sitio parecido')).toBeVisible()
+  await page.getByRole('button', { name: 'Añadir esta ubicación a «Café Luna»' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Luna')
+  await page.reload()
+
+  await expect(page.getByRole('listitem')).toHaveText(['Café LunaOtros · 2 ubicacionesPendiente'])
+})
+
 test('saves an idea with a shop without connection, and it is there with the places', async ({ page, context }) => {
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)

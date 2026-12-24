@@ -1,5 +1,5 @@
 import type { PhotoChange } from '../domain/photo'
-import type { Place, PlaceData, Rating } from '../domain/place'
+import { locationsOf, toLocationFields, type Place, type PlaceData, type PlaceLocation, type Rating } from '../domain/place'
 import { db } from './database'
 import { deletePhotos, savePhotos } from './photos'
 
@@ -29,6 +29,14 @@ export async function setVisited(id: string, visited: boolean): Promise<void> {
 /** Changes the rating of a place; undefined removes it. */
 export async function setRating(id: string, rating: Rating | undefined): Promise<void> {
   await change(id, { rating })
+}
+
+/** Adds more locations to a place. */
+export async function addLocations(id: string, locations: PlaceLocation[]): Promise<void> {
+  await db.transaction('rw', db.places, async () => {
+    const saved = locationsOf(await getPlace(id))
+    await change(id, toLocationFields([...saved, ...locations]))
+  })
 }
 
 /** Deletes a place and its photos for good, and removes it from its trips. */

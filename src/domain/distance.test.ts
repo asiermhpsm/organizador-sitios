@@ -1,7 +1,8 @@
 import * as fc from 'fast-check'
-import { expect, test } from 'vitest'
-import { samplePlace } from '../../tests/fixtures/places'
-import { distanceBetween, formatDistance, sortByDistance } from './distance'
+import { describe, expect, test } from 'vitest'
+import { placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
+import { distanceBetween, formatDistance, nearestFirst, sortByDistance } from './distance'
+import { locationsOf, toLocationFields } from './place'
 
 const point = fc.record({
   lat: fc.integer({ min: -90e6, max: 90e6 }).map((n) => n / 1e6),
@@ -73,4 +74,36 @@ test('goes by name, without distances, when the position is unknown', () => {
   const nearby = sortByDistance([LOST_B, FAR, NEAR], undefined)
 
   expect(nearby).toEqual([LOST_B, FAR, NEAR].map((place) => ({ place, distance: undefined })))
+})
+
+describe('several locations', () => {
+  const [near, middle, far] = [1, 2, 3].map((lat) => ({ lat, lng: 0 }))
+
+  test('go from the nearest to the farthest, or in their order without a position', () => {
+    expect(nearestFirst([middle, far, near], { lat: 0, lng: 0 }).map(({ location }) => location)).toEqual([near, middle, far])
+    expect(nearestFirst([middle, far, near], { lat: 0, lng: 0 })[0].distance).toBeCloseTo(111_195, 0)
+    expect(nearestFirst([middle, far, near], undefined)).toStrictEqual([{ location: middle }, { location: far }, { location: near }])
+    expect(nearestFirst([], { lat: 0, lng: 0 })).toEqual([])
+  })
+
+  test('a place goes once in the list, by the nearest one', () => {
+    const chain = samplePlace({ name: 'Cadena', location: far, moreLocations: [near] })
+    const bar = samplePlace({ name: 'Bar', location: middle })
+
+    expect(sortByDistance([bar, chain], { lat: 0, lng: 0 }).map(({ place }) => place.name)).toEqual(['Cadena', 'Bar'])
+    expect(sortByDistance([bar, chain], { lat: 4, lng: 0 }).map(({ place }) => place.name)).toEqual(['Cadena', 'Bar'])
+    expect(sortByDistance([bar, chain], { lat: 2, lng: 0 }).map(({ place }) => place.name)).toEqual(['Bar', 'Cadena'])
+  })
+
+  test('one more never makes the place farther, and the list never repeats it', () => fc.assert(
+    fc.property(placeDataArbitrary, point, point, (data, position, added) => {
+      const place = samplePlace(data)
+      const larger = { ...place, ...toLocationFields([...locationsOf(place), added]) }
+      const [before] = sortByDistance([place], position)
+      const after = sortByDistance([larger], position)
+
+      expect(after).toHaveLength(1)
+      expect(after[0].distance).toBeLessThanOrEqual(before.distance ?? Infinity)
+    }),
+  ))
 })

@@ -131,6 +131,22 @@ async function searchDestination(page: Page, text: string): Promise<void> {
   await page.getByLabel('Ciudad o país').fill(text)
 }
 
+/** A place with three locations, two of them with a zone. */
+const LUNA = {
+  id: 'luna', name: 'Café Luna', categoryId: 'cafe', price: 1, rating: 4,
+  location: { lat: 40.417, lng: -3.703, label: 'Calle Inventada 3, Madrid' },
+  moreLocations: [{ lat: 40.455, lng: -3.69, label: 'Norte' }, { lat: 40.405, lng: -3.695 }],
+}
+
+/** Opens the app with that place, knowing where the user is. */
+async function openLuna(page: Page): Promise<void> {
+  await page.context().grantPermissions(['geolocation'])
+  await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await openWith(page, [LUNA])
+  await expect(page.getByText('3 ubicaciones')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cerca de ti')
+}
+
 /** Opens each screen as the user would. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'no trips': async (page) => {
@@ -265,6 +281,36 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('./')
     await button(page, 'Añadir sitio').tap()
     await expect(page.getByLabel('Nombre')).toBeVisible()
+  },
+  'list with a place with several locations': openLuna,
+  'place with several locations': async (page) => {
+    await openLuna(page)
+    await page.getByText('Café Luna').tap()
+    await expect(page.getByRole('link', { name: /^Cómo llegar a / })).toHaveCount(3)
+  },
+  'form with several locations': async (page) => {
+    await openLuna(page)
+    await page.getByText('Café Luna').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Cambiar Norte 40.455, -3.69').tap()
+    await page.getByLabel('Ubicación 2', { exact: true }).fill('40.417, -3.703')
+    await button(page, 'Añadir otra ubicación').tap()
+    await expect(page.getByText('Esta ubicación ya está añadida.')).toBeVisible()
+  },
+  'map with a card of a location': async (page) => {
+    await fakeMap(page)
+    await openLuna(page)
+    await button(page, 'Mapa').tap()
+    await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+    await button(page, 'Café Luna, Calle Inventada 3, Madrid, Café, pendiente').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'warning of a similar place': async (page) => {
+    await openLuna(page)
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Café Luna')
+    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await expect(button(page, 'Añadir esta ubicación a «Café Luna»')).toBeVisible()
   },
   'form with an error': async (page) => {
     await fillForm(page, 'Madrid')

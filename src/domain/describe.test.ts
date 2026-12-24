@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { FULL_IDEA, sampleIdea } from '../../tests/fixtures/ideas'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
 import {
-  countAll, countCities, countContinents, countCountries, countDays, countIdeas, countKinds, countPhotos, countPlaces, countProvinces, countTrips, describeDates,
-  describeDetails, describeIdeaDetails, describeRecipients, formatEuros, joinWords, kindsIn,
+  countAll, countCities, countContinents, countCountries, countDays, countIdeas, countKinds, countLocations, countPhotos, countPlaces, countProvinces, countTrips, describeDates,
+  describeDetails, describeIdeaDetails, describeLocation, describeRecipients, formatEuros, joinWords, kindsIn,
 } from './describe'
 
 test('writes a number of places', () => {
@@ -115,4 +115,18 @@ test.each([
   [countContinents, '1 continente', '2 continentes'], [countCities, '1 ciudad', '0 ciudades'], [countProvinces, '1 provincia', '50 provincias'],
 ])('writes one or several with %o', (count, one, several) => {
   expect([count(1), count(Number(several.split(' ')[0]))]).toEqual([one, several])
+})
+
+test('writes locations', () => {
+  expect([1, 2].map(countLocations)).toEqual(['1 ubicación', '2 ubicaciones'])
+  expect(describeLocation({ lat: 40.4, lng: -3.7, label: 'Sol' })).toBe('Sol')
+  expect(describeLocation({ lat: 40.4, lng: -3.7 })).toBe('40.4, -3.7')
+})
+
+test('the area goes with the details only when there is one location', () => {
+  const location = { lat: 40.4, lng: -3.7, label: 'Sol' }
+
+  expect(describeDetails(samplePlace({ location }))).toEqual([{ label: 'Zona o dirección', value: 'Sol' }])
+  expect(describeDetails(samplePlace({ location: { lat: 40.4, lng: -3.7 } }))).toEqual([])
+  expect(describeDetails(samplePlace({ location, moreLocations: [{ lat: 1, lng: 1, label: 'Sur' }] }))).toEqual([])
 })

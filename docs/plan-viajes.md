@@ -1,6 +1,6 @@
 # Plan: viajes
 
-Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 programada; falta probarla en el iPhone.
+Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 aprobada en el iPhone el 2026-12-24.
 
 ## Objetivo
 Registrar los viajes ya hechos (países, ciudades y fechas) y ver resúmenes de dónde ha estado el usuario, en la línea de la aplicación Been.

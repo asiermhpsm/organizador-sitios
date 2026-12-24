@@ -1,0 +1,217 @@
+{
+  "app": "rincones",
+  "format": 5,
+  "createdAt": 1766000000003,
+  "places": [
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000001",
+      "name": "Mercadillo del Río",
+      "categoryId": "market",
+      "tags": [
+        "navidad",
+        "artesanía"
+      ],
+      "visited": true,
+      "location": {
+        "lat": 40.41,
+        "lng": -3.7,
+        "label": "Sol"
+      },
+      "price": 2,
+      "rating": 4,
+      "setting": "outdoor",
+      "needsBooking": false,
+      "cuisine": "Española",
+      "routeKm": 9.5,
+      "routeDifficulty": "moderate",
+      "dates": {
+        "start": "2026-12-01",
+        "end": "2027-01-06",
+        "yearly": true
+      },
+      "website": "https://mercadillo.example/puestos",
+      "notes": "Llevar efectivo",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000001,
+      "photos": [
+        "7c1d9f6e-0000-4000-8000-000000000001",
+        "7c1d9f6e-0000-4000-8000-000000000002"
+      ],
+      "moreLocations": [
+        {
+          "lat": 40.4345,
+          "lng": -3.7038,
+          "label": "Chamberí"
+        },
+        {
+          "lat": 40.3083,
+          "lng": -3.7327
+        }
+      ]
+    },
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000002",
+      "name": "Café Alfil",
+      "categoryId": "own-category",
+      "tags": [],
+      "visited": false,
+      "createdAt": 1766000000002,
+      "updatedAt": 1766000000002
+    }
+  ],
+  "ideas": [
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000011",
+      "name": "Libro de aperturas",
+      "recipients": [
+        "Marta",
+        "Luis"
+      ],
+      "occasions": [
+        "Cumpleaños"
+      ],
+      "bought": true,
+      "price": 24.95,
+      "website": "https://libreria.example/aperturas",
+      "shop": "Librería El Peón",
+      "location": {
+        "lat": 40.42,
+        "lng": -3.71
+      },
+      "notes": "Tapa dura",
+      "createdAt": 1766000000004,
+      "updatedAt": 1766000000005,
+      "photos": [
+        "7c1d9f6e-0000-4000-8000-000000000003"
+      ]
+    },
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000012",
+      "name": "Web de barajas",
+      "recipients": [],
+      "occasions": [],
+      "bought": false,
+      "createdAt": 1766000000006,
+      "updatedAt": 1766000000006
+    }
+  ],
+  "categories": [
+    {
+      "id": "own-category",
+      "name": "Categoría propia",
+      "icon": "cafe",
+      "order": 0
+    },
+    {
+      "id": "market",
+      "name": "Mercadillo",
+      "icon": "market",
+      "order": 1
+    },
+    {
+      "id": "other",
+      "name": "Otros",
+      "icon": "other",
+      "order": 2
+    }
+  ],
+  "trips": [
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000021",
+      "countries": [
+        "IT",
+        "ES"
+      ],
+      "cities": [
+        {
+          "name": "Roma",
+          "country": "IT",
+          "location": {
+            "lat": 41.89,
+            "lng": 12.48
+          }
+        },
+        {
+          "name": "Granada",
+          "country": "ES",
+          "location": {
+            "lat": 37.19,
+            "lng": -3.61
+          },
+          "province": "ES-GR"
+        }
+      ],
+      "name": "Viaje inventado",
+      "dates": {
+        "start": "2025-10-05",
+        "end": "2025-10-10"
+      },
+      "placeIds": [
+        "0b6f7f8e-0000-4000-8000-000000000001"
+      ],
+      "photos": [
+        "7c1d9f6e-0000-4000-8000-000000000004"
+      ],
+      "rating": 4,
+      "notes": "Volver en primavera",
+      "createdAt": 1766000000007,
+      "updatedAt": 1766000000008
+    },
+    {
+      "id": "0b6f7f8e-0000-4000-8000-000000000022",
+      "countries": [
+        "PT"
+      ],
+      "cities": [],
+      "dates": {
+        "start": "2024",
+        "end": "2024"
+      },
+      "createdAt": 1766000000009,
+      "updatedAt": 1766000000009
+    }
+  ],
+  "marks": [
+    {
+      "id": "ES-M",
+      "state": "wanted",
+      "updatedAt": 1766000000010
+    },
+    {
+      "id": "JP",
+      "state": "visited",
+      "updatedAt": 1766000000011
+    }
+  ],
+  "home": {
+    "name": "Madrid",
+    "country": "ES",
+    "location": {
+      "lat": 40.42,
+      "lng": -3.7
+    },
+    "province": "ES-M"
+  },
+  "photos": [
+    {
+      "id": "7c1d9f6e-0000-4000-8000-000000000001",
+      "image": "/9j/4AAKFP/Z",
+      "thumbnail": "/9j/4AAB/9k="
+    },
+    {
+      "id": "7c1d9f6e-0000-4000-8000-000000000002",
+      "image": "/9j/4AEKFP/Z",
+      "thumbnail": "/9j/4AEB/9k="
+    },
+    {
+      "id": "7c1d9f6e-0000-4000-8000-000000000003",
+      "image": "/9j/4AIKFP/Z",
+      "thumbnail": "/9j/4AIB/9k="
+    },
+    {
+      "id": "7c1d9f6e-0000-4000-8000-000000000004",
+      "image": "/9j/4AMKFP/Z",
+      "thumbnail": "/9j/4AMB/9k="
+    }
+  ]
+}

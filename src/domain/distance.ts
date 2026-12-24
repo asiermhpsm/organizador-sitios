@@ -1,4 +1,4 @@
-import { sortByName, type Coordinates } from './place'
+import { locationsOf, sortByName, type Coordinates, type PlaceLocation } from './place'
 
 const EARTH_RADIUS_METRES = 6_371_009
 
@@ -22,6 +22,20 @@ export function formatDistance(metres: number): string {
   return `${km.toLocaleString('es', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} km`
 }
 
+/** A location with its distance in metres, absent when the position is unknown. */
+export interface NearbyLocation {
+  location: PlaceLocation
+  distance?: number
+}
+
+/** Returns the locations from nearest to farthest, or in the same order when the position is unknown. */
+export function nearestFirst(locations: PlaceLocation[], position: Coordinates | undefined): NearbyLocation[] {
+  if (!position) return locations.map((location) => ({ location }))
+  return locations
+    .map((location) => ({ location, distance: distanceBetween(position, location) }))
+    .sort((a, b) => a.distance - b.distance)
+}
+
 /** Place, or idea with a shop, with its distance in metres, absent when it cannot be known. */
 export interface NearbyPlace<T> {
   place: T
@@ -29,17 +43,17 @@ export interface NearbyPlace<T> {
 }
 
 /**
- * Returns the places from nearest to farthest. Those without a location go last, by name,
+ * Returns the places from nearest to farthest, each one by its nearest location. Those without a location go last, by name,
  * and so do all of them when the position is unknown.
  */
-export function sortByDistance<T extends { name: string; location?: Coordinates }>(
+export function sortByDistance<T extends { name: string; location?: Coordinates; moreLocations?: Coordinates[] }>(
   places: T[],
   position: Coordinates | undefined,
 ): NearbyPlace<T>[] {
   return sortByName(places)
     .map((place) => ({
       place,
-      distance: position && place.location && distanceBetween(position, place.location),
+      distance: nearestFirst(locationsOf(place), position).at(0)?.distance,
     }))
     // Two unknown distances give NaN, which keeps their order.
     .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))

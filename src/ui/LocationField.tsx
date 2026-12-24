@@ -14,6 +14,8 @@ const PROBLEMS = {
 }
 
 interface LocationFieldProps {
+  /** Which location it is. */
+  label?: string
   /** Coordinates as the user writes them. */
   value: string
   error?: string
@@ -28,7 +30,7 @@ interface LocationFieldProps {
 
 /** Location of a place: the current one, one found by name or pasted coordinates. */
 export function LocationField(props: LocationFieldProps) {
-  const { value, error, onChange, locating, onLocatingChange, message, onMessageChange, onSearch } = props
+  const { label = 'Ubicación', value, error, onChange, locating, onLocatingChange, message, onMessageChange, onSearch } = props
   const latest = useRef(0)
 
   // What the user does next wins over a position still being looked for.
@@ -61,7 +63,7 @@ export function LocationField(props: LocationFieldProps) {
 
   return (
     <TextField
-      label="Ubicación"
+      label={label}
       placeholder="O pega coordenadas: 40.41, -3.70"
       value={value}
       error={error}

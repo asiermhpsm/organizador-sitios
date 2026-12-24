@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-24
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) publicada el 2026-12-24, pendiente de probar en el iPhone (`docs/plan-viajes.md`)
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: programado y publicado el 2026-12-24, falta probarlo en el iPhone (`docs/plan-ubicaciones.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -30,6 +30,9 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Rutas de montaña: punto de inicio, distancia, dificultad y enlace.
 - Una categoría principal más etiquetas libres. Categorías iniciales, editables desde la app: Restaurante, Bar, Café, Pastelería, Tienda, Mercadillo, Cultura, Naturaleza, Ruta, Deporte y ocio, Evento temporal, Otros.
 - El dibujo de cada categoría se elige entre 24: los 12 iniciales y otros 12 con el mismo estilo.
+
+- Un sitio puede tener varias ubicaciones, cada una con un texto opcional, y sale una sola vez en la lista, con la distancia de la más cercana. Visitado, valoración, notas y fotos son del sitio entero.
+- Al añadir un sitio se avisa si ya hay uno parecido: mismo nombre a cualquier distancia, o nombre parecido a menos de 200 m. Nunca impide guardar, y permite sumar la ubicación al sitio guardado.
 
 ### Uso
 - Cercanía: los más próximos primero, sin límite de radio, en línea recta.
@@ -70,13 +73,13 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Imagen para compartir con el mapa y las cifras, sin nada más de los viajes. El mapa grande se ve plano o como un globo.
 
 ### Copias de seguridad
-- Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar, y otro para Excel.
+- Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar.
 - Al restaurar se puede elegir entre reemplazar todo o mezclar. Al mezclar, si un sitio está en ambos lados queda el modificado más recientemente.
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Añadido después: búsqueda por nombre, mapa, ideas, fotos y registro de viajes (fases 1 a 3).
-- Pendiente: aviso de duplicados, archivo para Excel.
+- Añadido después: búsqueda por nombre, mapa, ideas, fotos, registro de viajes (fases 1 a 3) y varias ubicaciones por sitio con aviso de duplicados.
+- Descartado: archivo para Excel (decidido por el usuario el 2026-12-24).
 
 ### Comportamiento
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
@@ -104,13 +107,13 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Maquetas: https://claude.ai/artifact/EKSUV8ZyfVuMTsDvgC77LY (privadas).
 
 ## Pendiente de decidir
-- Nada por ahora.
+- Nada.
 
 ## Riesgos
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone la fase 3 de viajes.
-2. Después: aviso de duplicados y archivo para Excel.
+1. El usuario prueba en el iPhone las varias ubicaciones y el aviso de duplicados. Antes de actualizar, crea una copia de seguridad.
+2. No quedan más fases pendientes.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

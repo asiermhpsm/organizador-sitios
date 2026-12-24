@@ -80,6 +80,12 @@ async function openTrips(trips: Partial<Trip>[] = [], marks: [string, Mark['stat
   if (part) await openPart(part)
 }
 
+/** Leaves only one country in the list. Finding a button among all of them takes seconds without a browser. */
+async function searchCountry(name: string) {
+  await userEvent.clear(field('Buscar un país'))
+  await userEvent.type(field('Buscar un país'), name)
+}
+
 /** Chooses a file in the form, which becomes this photo. */
 async function choosePhoto(photo: Photo) {
   vi.mocked(reducePhoto).mockResolvedValueOnce(photo)
@@ -227,6 +233,7 @@ test('a country where the user wants to go is blue, until it is visited', async 
   await press('Quiero ir')
   expect(screen.getByText('Todavía no hay ninguno. Abre la ficha de un país y pulsa «Quiero ir».')).toBeInTheDocument()
   await press('Todos')
+  await searchCountry('Perú')
   await press('Perú')
   expect(await colours()).toContain('["literal",[]]],"#5779ad"')
 
@@ -245,6 +252,7 @@ test('a country where the user wants to go is blue, until it is visited', async 
 
   await openPart('Países')
   await press('Todos')
+  await searchCountry('Perú')
   await press('Perú, visitado')
   await waitFor(() => { expect(isPressed('Perú, visitado')).toBe(true) })
   expect(button('Perú')).toBeInTheDocument()

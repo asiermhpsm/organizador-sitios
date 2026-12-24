@@ -3,7 +3,8 @@ import { expect, test } from 'vitest'
 import oldBackup from '../../tests/fixtures/backup-v1.json'
 import secondBackup from '../../tests/fixtures/backup-v2.json'
 import thirdBackup from '../../tests/fixtures/backup-v3.json'
-import currentBackup from '../../tests/fixtures/backup-v4.json'
+import fourthBackup from '../../tests/fixtures/backup-v4.json'
+import currentBackup from '../../tests/fixtures/backup-v5.json'
 import { FULL_IDEA, ideaDataArbitrary, sampleIdea } from '../../tests/fixtures/ideas'
 import { photoFilesArbitrary, sampleJpeg, samplePhoto } from '../../tests/fixtures/photos'
 import { FULL_PLACE, placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
@@ -162,13 +163,25 @@ test('reads a file saved with format 3, which had no trips', () => {
 })
 
 test('reads a file saved with format 4', () => {
+  const { createdAt, places, ideas, categories, trips, marks, home, photos } = fourthBackup
+
+  expect(parseBackup(JSON.stringify(fourthBackup)))
+    .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips, marks, home, photos: samplePhotos(photos) } })
+})
+
+test('does not accept a file with format 4 and no trips', () => {
+  expect(parseBackup(JSON.stringify({ ...fourthBackup, trips: undefined }))).toEqual({ problem: 'invalid' })
+})
+
+test('reads a file saved with format 5', () => {
   const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
 
   expect(parseBackup(JSON.stringify(currentBackup)))
     .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips, marks, home, photos: samplePhotos() } })
+  expect(places.some((place) => place.moreLocations?.length === 2)).toBe(true)
 })
 
-test('keeps writing format 4', () => {
+test('keeps writing format 5', () => {
   const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
   const library = { places, ideas, categories, trips, marks, home } as Parameters<typeof createBackup>[0]
 
@@ -189,7 +202,7 @@ test.each(['', 'hola', 'null', '3', '"rincones"', '[]', '{}', '{"places":[],"cat
 )
 
 test('recognises a copy of a later version, even if everything else changed', () => {
-  expect(parseBackup('{"app":"rincones","format":5}')).toEqual({ problem: 'newer' })
+  expect(parseBackup('{"app":"rincones","format":6}')).toEqual({ problem: 'newer' })
 })
 
 test.each<[string, Json]>([
@@ -245,6 +258,10 @@ const WRONG_FIELDS: Record<string, unknown[]> = {
   updatedAt: [undefined, null, '1', -1, 9e15],
   location: [null, [], '40, -3', {}, { lat: 1 }, { lng: 1 }, { lat: 91, lng: 0 }, { lat: -91, lng: 0 },
     { lat: 0, lng: 181 }, { lat: 0, lng: -181 }, { lat: '1', lng: 1 }, { lat: 1, lng: 1, alt: 1 }],
+  moreLocations: [null, [], {}, { lat: 1, lng: 1 }, [null], [{ lat: 1 }], [{ lat: 91, lng: 0 }], [{ lat: 1, lng: 1, alt: 1 }],
+    [{ lat: 1, lng: 1, label: '' }], [{ lat: 1, lng: 1, label: 1 }], [{ lat: 1, lng: 1 }, { lat: 1, lng: 1, label: 'Sol' }],
+    // The first one again.
+    [{ lat: 40.41, lng: -3.7 }]],
   price: [null, 0, 5, '1'],
   rating: [null, 0, 6, 1.5],
   setting: [null, 'both'],
@@ -272,6 +289,26 @@ test.each(Object.entries(WRONG_FIELDS).flatMap(([name, values]) => values.map((v
     expect(parseBackup(fileWith({ places: [PLACE, wrong] }))).toEqual({ problem: 'invalid' })
   },
 )
+
+test.each([{ label: '' }, { label: ' ' }, { label: 1 }, { label: null }])('does not accept a first location with %j', (label) => {
+  const place = samplePlace({ location: { lat: 1, lng: 1, label: 'Sol' } })
+
+  expect(parseBackup(fileWith({ places: [PLACE, place] }))).toHaveProperty('backup')
+  expect(parseBackup(fileWith({ places: [PLACE, { ...place, location: { lat: 1, lng: 1, ...label } }] }))).toEqual({ problem: 'invalid' })
+})
+
+test('does not accept more locations without the first one', () => {
+  const place = samplePlace({ location: { lat: 1, lng: 1 }, moreLocations: [{ lat: 2, lng: 2 }] })
+
+  expect(parseBackup(fileWith({ places: [PLACE, place] }))).toHaveProperty('backup')
+  expect(parseBackup(fileWith({ places: [PLACE, { ...place, location: undefined }] }))).toEqual({ problem: 'invalid' })
+})
+
+test('the location of an idea has no label, and there is only one', () => {
+  expect(parseBackup(fileWith({ ideas: [IDEA, sampleIdea({ location: { lat: 1, lng: 1 } })] }))).toHaveProperty('backup')
+  expect(parseBackup(fileWith({ ideas: [IDEA, { ...sampleIdea(), location: { lat: 1, lng: 1, label: 'Sol' } }] }))).toEqual({ problem: 'invalid' })
+  expect(parseBackup(fileWith({ ideas: [IDEA, { ...sampleIdea(), moreLocations: [{ lat: 1, lng: 1 }] }] }))).toEqual({ problem: 'invalid' })
+})
 
 test('accepts the other fields of the wrong places and ideas, so that only the wrong one is rejected', () => {
   const places = [PLACE, { ...PLACE, id: 'wrong', photos: undefined }]

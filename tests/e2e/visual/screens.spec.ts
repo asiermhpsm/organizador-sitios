@@ -32,6 +32,20 @@ const IDEAS = [
   { name: 'Taza de cerámica', recipients: ['Elena'], price: 15, bought: true, location: { lat: 40.45, lng: -3.7 } },
 ]
 
+/** A place with three locations, two of them with a zone. */
+const LUNA = {
+  id: 'luna', name: 'Café Luna', categoryId: 'cafe', price: 1, rating: 4,
+  location: { lat: 40.417, lng: -3.703, label: 'Calle Inventada 3, Madrid' },
+  moreLocations: [{ lat: 40.455, lng: -3.69, label: 'Norte' }, { lat: 40.405, lng: -3.695 }],
+}
+
+/** Adds the place with several locations to the list. */
+async function addLuna(page: Page): Promise<void> {
+  await saveDirectly(page, [LUNA], [])
+  await expect(page.getByText('3 ubicaciones')).toBeVisible()
+  await expect(page.getByText('330 m')).toBeVisible()
+}
+
 /** Saves the ideas as well and opens their tab. */
 async function openIdeas(page: Page): Promise<void> {
   await saveDirectly(page, [], IDEAS)
@@ -158,6 +172,49 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await searchLocation(page, photonAnswer(ALFIL))
     await page.getByRole('listitem').getByRole('button').tap()
     await expect(page.getByText(/^Elegido/)).toBeVisible()
+    await page.getByLabel('Zona o dirección').scrollIntoViewIfNeeded()
+  },
+  'list-with-locations': addLuna,
+  'place-with-locations': async (page) => {
+    await addLuna(page)
+    await page.getByText('Café Luna').tap()
+    await expect(page.getByRole('link', { name: /^Cómo llegar a / })).toHaveCount(3)
+  },
+  'form-with-locations': async (page) => {
+    await addLuna(page)
+    await page.getByText('Café Luna').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Añadir otra ubicación').tap()
+    await page.getByLabel('Ubicación 4', { exact: true }).fill('40.5, -3.7')
+    await page.getByLabel('Zona o dirección').scrollIntoViewIfNeeded()
+  },
+  'form-with-closed-locations': async (page) => {
+    await addLuna(page)
+    await page.getByText('Café Luna').tap()
+    await button(page, 'Editar').tap()
+  },
+  'map-card-with-location': async (page) => {
+    await addLuna(page)
+    await page.getByRole('searchbox').fill('luna')
+    await openMap(page)
+    await button(page, 'Café Luna, Calle Inventada 3, Madrid, Café, pendiente').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'similar-place': async (page) => {
+    await addLuna(page)
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Café Luna')
+    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await expect(button(page, 'Añadir esta ubicación a «Café Luna»')).toBeVisible()
+  },
+  'similar-places': async (page) => {
+    await addLuna(page)
+    await saveDirectly(page, [{ id: 'other-luna', name: 'Café Luna', visited: true, location: { lat: 40.6, lng: -3.7 } }], [])
+    await expect(page.getByText('330 m')).toBeVisible()
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Café Luna')
+    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await expect(page.getByText('Ya tienes sitios parecidos')).toBeVisible()
   },
   filters: async (page) => {
     await button(page, 'Precio').tap()

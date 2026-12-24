@@ -1,9 +1,10 @@
+import { formatCoordinates } from './coordinates'
 import { OTHER_CATEGORY_ID, type Category } from './category'
 import { findCountry } from './countries'
 import type { Idea } from './idea'
 import { withHome, type Library } from './library'
 import { isJpeg, MAX_PHOTOS, photoIds, withoutPhotos, type Bytes, type Photo } from './photo'
-import type { Coordinates, Place, PlaceDates } from './place'
+import { locationsOf, type Coordinates, type Place, type PlaceDates, type PlaceLocation } from './place'
 import type { City, Mark, Trip } from './trip'
 import { areTripDates, type TripDates } from './tripDates'
 
@@ -11,7 +12,7 @@ import { areTripDates, type TripDates } from './tripDates'
  * Format of the file. A change adds 1, converts the old copies in `parseBackup` and keeps a sample of
  * the previous one in `tests/fixtures`.
  */
-const FORMAT = 4
+const FORMAT = 5
 
 /** Copy of everything saved. */
 export interface Backup extends Library {
@@ -95,7 +96,11 @@ const isPhotoList: Check = (value) => isListOf(isFilled)(value)
 
 const isLocation = hasFields<Coordinates>({ lat: isBetween(-90, 90), lng: isBetween(-180, 180) })
 
-const isPlace = hasFields<Place>({
+const isPlaceLocation = hasFields<PlaceLocation>({
+  lat: isBetween(-90, 90), lng: isBetween(-180, 180), label: optional(isFilled),
+})
+
+const isPlace: Check = (value) => hasFields<Place>({
   id: isFilled,
   name: isFilled,
   categoryId: isFilled,
@@ -103,7 +108,8 @@ const isPlace = hasFields<Place>({
   visited: isFlag,
   createdAt: isTime,
   updatedAt: isTime,
-  location: optional(isLocation),
+  location: optional(isPlaceLocation),
+  moreLocations: optional(isListOf(isPlaceLocation)),
   price: optional(isOneOf(1, 2, 3, 4)),
   rating: optional(isOneOf(1, 2, 3, 4, 5)),
   setting: optional(isOneOf('indoor', 'outdoor')),
@@ -115,7 +121,15 @@ const isPlace = hasFields<Place>({
   website: optional(isWebsite),
   notes: optional(isFilled),
   photos: optional(isPhotoList),
-})
+})(value) && hasGoodLocations(value as Place)
+
+/** The others are never empty, or without the first one, or repeated. */
+function hasGoodLocations(place: Place): boolean {
+  const { location, moreLocations } = place
+  if (!moreLocations) return true
+  const written = locationsOf(place).map(formatCoordinates)
+  return location !== undefined && moreLocations.length > 0 && new Set(written).size === written.length
+}
 
 const isIdea = hasFields<Idea>({
   id: isFilled,
@@ -175,13 +189,19 @@ const MISSING: Partial<Record<number, string[]>> = {
   1: ['ideas', 'photos', 'trips', 'marks', 'home'],
   2: ['photos', 'trips', 'marks', 'home'],
   3: ['trips', 'marks', 'home'],
+  4: [],
 }
 
-/** Turns an old copy into one without ideas or trips. Without photos, it is as a copy made without them. */
+/** Turns an old copy into one without what did not exist. Without photos, it is as a copy made without them. */
 function convertOld(file: object): object {
   const missing = 'format' in file && typeof file.format === 'number' ? MISSING[file.format] : undefined
   if (!missing || missing.some((name) => name in file)) return file
-  return { ...file, format: FORMAT, trips: [], marks: [], ...(missing.includes('ideas') && { ideas: [] }) }
+  return {
+    ...file,
+    format: FORMAT,
+    ...(missing.includes('ideas') && { ideas: [] }),
+    ...(missing.includes('trips') && { trips: [], marks: [] }),
+  }
 }
 
 /** Reads the photos, or returns nothing if any of them is damaged. */

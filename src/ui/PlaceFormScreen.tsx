@@ -1,17 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { addPlace, deletePlace, updatePlace } from '../data/places'
+import { addLocations, addPlace, deletePlace, updatePlace } from '../data/places'
 import { CUISINE_CATEGORY_ID, ROUTE_CATEGORY_ID, type Category } from '../domain/category'
 import { formatCoordinates } from '../domain/coordinates'
+import { findSimilar } from '../domain/duplicates'
 import type { FoundPlace } from '../domain/geocoding'
+import { parseLocations } from '../domain/locationForm'
 import type { Coordinates, Place } from '../domain/place'
-import { EMPTY_FORM, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
+import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
 import { addTag } from '../domain/tags'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
-import { LocationField } from './LocationField'
+import { LocationsField } from './LocationsField'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
 import { PhotoField } from './PhotoField'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
+import { SimilarPlaces } from './SimilarPlaces'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
@@ -24,6 +27,8 @@ interface PlaceFormScreenProps {
   place?: Place
   categories: Category[]
   knownTags: string[]
+  /** Places already saved, to warn when a new one looks like any of them, and how to open one. */
+  saved?: { places: Place[]; onOpen: (id: string) => void }
   /** Where the user is, if known. */
   position?: Coordinates
   onCancel: () => void
@@ -33,7 +38,7 @@ interface PlaceFormScreenProps {
 
 /** Screen to add or edit a place. */
 export function PlaceFormScreen(props: PlaceFormScreenProps) {
-  const { place, categories, knownTags, position, onCancel, onSaved, onDeleted } = props
+  const { place, categories, knownTags, saved, position, onCancel, onSaved, onDeleted } = props
   const [form, setForm] = useState<PlaceForm>(() => (place ? toForm(place) : EMPTY_FORM))
   const [tagText, setTagText] = useState('')
   const [expanded, setExpanded] = useState(place !== undefined)
@@ -48,6 +53,29 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const yearlyId = useId()
 
   const change = (changes: Partial<PlaceForm>) => { setForm((current) => ({ ...current, ...changes })) }
+
+  const written = parseLocations(form)
+  const locations = 'error' in written ? [] : written.locations
+  const similar = saved && !place ? findSimilar(saved.places, form.name, locations) : []
+
+  /** Says whether the user agrees to lose what is written, besides the name. */
+  const canLose = (parts: { locations: boolean }, question: string) => {
+    const { ids } = photos.change
+    const hasMore = hasMoreThanName(form, parts) || tagText.trim() !== '' || ids.length > 0 || photos.preparing
+    return !hasMore || window.confirm(question)
+  }
+
+  const openSaved = ({ id, name }: Place) => {
+    if (canLose({ locations: true }, `¿Abrir «${name}»? Se perderá lo que has escrito.`)) saved?.onOpen(id)
+  }
+
+  const join = ({ id, name }: Place) => {
+    if (!canLose({ locations: false }, `A «${name}» solo se añadirá la ubicación. El resto de lo que has escrito se perderá.`)) return
+    void run(async () => {
+      await addLocations(id, locations)
+      onSaved(id)
+    }, 'No se ha podido guardar. Inténtalo de nuevo.')
+  }
 
   // Takes the user to the first wrong field.
   useEffect(() => {
@@ -77,7 +105,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
 
   const choose = ({ name, address, location }: FoundPlace) => {
     // The name that the user wrote is never replaced.
-    change({ coordinates: formatCoordinates(location), name: form.name.trim() ? form.name : name })
+    change({ coordinates: formatCoordinates(location), label: address, name: form.name.trim() ? form.name : name })
     setErrors({ ...errors, coordinates: undefined })
     setLocationMessage(`Elegido: ${[name, address].filter(Boolean).join(', ')}`)
     setSearching(false)
@@ -116,6 +144,14 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           value={form.name}
           onChange={(name) => { change({ name }) }}
         />
+        <SimilarPlaces
+          similar={similar}
+          categories={categories}
+          locationCount={locations.length}
+          onOpen={openSaved}
+          onJoin={join}
+          busy={working || locating}
+        />
         <Choices
           label="Categoría"
           look="chips"
@@ -123,10 +159,11 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           value={form.categoryId}
           onChange={(categoryId) => { change({ categoryId }) }}
         />
-        <LocationField
-          value={form.coordinates}
+        <LocationsField
+          form={form}
           error={errors.coordinates}
-          onChange={(coordinates) => { change({ coordinates }) }}
+          onErrorChange={(coordinates) => { setErrors({ ...errors, coordinates }) }}
+          onChange={change}
           locating={locating}
           onLocatingChange={setLocating}
           message={locationMessage}

@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest'
 import { sampleIdea } from '../../tests/fixtures/ideas'
 import { samplePlace } from '../../tests/fixtures/places'
 import {
-  describeMissing, groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, PIN_SIZE, placesOnMap, viewToSeparate,
+  describeMissing, groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, pinId, PIN_SIZE, placesOnMap, viewToSeparate,
+  withoutRepeated,
   type LocatedPlace, type MapView,
 } from './map'
 import type { Coordinates, Place } from './place'
@@ -41,6 +42,26 @@ describe('placesOnMap and describeMissing', () => {
 
     expect(placesOnMap({ matching: [lost, located], unknown: [at(41, -3)], ideas: [sampleIdea(), idea] }))
       .toEqual([located, idea])
+  })
+
+  test('a place with several locations is drawn in each of them, saying which one it is', () => {
+    const place = samplePlace({
+      id: 'cafe', location: { lat: 1, lng: 1, label: 'Sol' }, moreLocations: [{ lat: 2, lng: 2 }, { lat: 3, lng: 3, label: 'Sur' }],
+    })
+
+    const drawn = placesOnMap({ matching: [place, located], unknown: [], ideas: [] })
+
+    expect(drawn.map(({ zone, location: { lat } }) => [zone, lat]))
+      .toEqual([['Sol', 1], ['2, 2', 2], ['Sur', 3], [undefined, 40]])
+    expect(drawn.slice(0, 3).map(({ id }) => id)).toEqual(['cafe', 'cafe', 'cafe'])
+    // Each one is only in its own location.
+    expect(drawn.every((pin) => !('moreLocations' in pin && pin.moreLocations))).toBe(true)
+    expect(drawn.map(pinId).slice(0, 2)).toEqual(['cafe 1, 1', 'cafe 2, 2'])
+    expect(describeMissing({ matching: [place], unknown: [] })).toBeUndefined()
+  })
+
+  test('leaves each thing once, in its first position', () => {
+    expect(withoutRepeated(['b1', 'a1', 'b2', 'c1', 'a2'], ([letter]) => letter)).toEqual(['b1', 'a1', 'c1'])
   })
 
   test.each([
@@ -100,6 +121,50 @@ describe('groupPlaces', () => {
 
   test('places in the same point are always together, even at the poles', () => {
     expect(groupPlaces([at(90, 0), at(90, 0), at(-90, 0), at(-90, 0)], MAX_ZOOM)).toHaveLength(2)
+  })
+
+  test('joins the same places as when comparing each one with all the others', () => {
+    /** The same groups, without looking for the shortest way to find them. */
+    const compareAll = (places: LocatedPlace[], zoom: number) => {
+      const groups: { places: LocatedPlace[]; center: Coordinates }[] = []
+      for (const place of places) {
+        let group = { places: [place], center: place.location as Coordinates }
+        for (;;) {
+          const { center } = group
+          const touching = groups.findIndex((other) => {
+            const { x, y } = pixelsFromCenter({ center, zoom }, other.center)
+            return Math.hypot(x, y) < PIN_SIZE
+          })
+          if (touching === -1) break
+          const [other] = groups.splice(touching, 1)
+          const all = [...other.places, ...group.places]
+          group = { places: all, center: middleOf(other, group, zoom) }
+        }
+        groups.push(group)
+      }
+      return groups.map((group) => group.places.map(({ id }) => id))
+    }
+    /** Middle point of two groups on the flat map, where each place counts the same. */
+    const middleOf = (a: { places: unknown[]; center: Coordinates }, b: typeof a, zoom: number): Coordinates => {
+      const { x, y } = pixelsFromCenter({ center: b.center, zoom }, a.center)
+      const weight = a.places.length / (a.places.length + b.places.length)
+      const scale = 512 * 2 ** zoom
+      const mercator = Math.log(Math.tan(Math.PI / 4 + (b.center.lat * Math.PI) / 360)) - (y * weight * 2 * Math.PI) / scale
+      const lng = b.center.lng + (x * weight * 360) / scale
+      return { lat: ((2 * Math.atan(Math.exp(mercator)) - Math.PI / 2) * 180) / Math.PI, lng: ((lng + 540) % 360) - 180 }
+    }
+    const spread = fc.array(location(80), { minLength: 1, maxLength: 80 }).map((points) => points.map(({ lat, lng }) => at(lat, lng)))
+    // Around the 180 meridian, where the map ends and starts again.
+    const edge = nearbyPlaces.map((places) => places.map(({ location: { lat, lng } }) => (
+      at(lat, lng > -3.685 ? lng - 176.315 : lng + 183.685)
+    )))
+
+    return fc.assert(fc.property(
+      fc.oneof(fc.tuple(spread, fc.integer({ min: 0, max: 5 })), fc.tuple(fc.oneof(nearbyPlaces, edge), fc.integer({ min: 9, max: 16 }))),
+      ([places, zoom]) => {
+        expect(groupPlaces(places, zoom).map((group) => group.places.map(({ id }) => id))).toEqual(compareAll(places, zoom))
+      },
+    ))
   })
 
   test('no place is lost or repeated, and no two groups touch', () => fc.assert(
@@ -165,6 +230,13 @@ describe('initialView', () => {
     expect(view.center.lng).toBeCloseTo(-3.7, 9)
     expect([user, ...near.map((place) => place.location)].every((point) => isInside(view, point))).toBe(true)
     expect(isInside(view, { lat: 41, lng: -3.7 })).toBe(false)
+  })
+
+  test('counts each place once, in its nearest location', () => {
+    const chain = samplePlace({ location: { lat: 41, lng: -3.7 }, moreLocations: [1, 2, 3].map((i) => ({ lat: 40.4 - i / 1000, lng: -3.7 })) })
+    const pins = placesOnMap({ matching: [chain, ...near.slice(0, 4), at(40.45, -3.7)], unknown: [], ideas: [] })
+
+    expect(initialView(pins, user, SCREEN)).toEqual(initialView([at(40.399, -3.7), ...near.slice(0, 4)], user, SCREEN))
   })
 
   test('shows all the places without a position', () => {

@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Category } from '../domain/category'
-import { countAll } from '../domain/describe'
+import { countAll, countLocations } from '../domain/describe'
 import {
-  groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, viewToSeparate, type LocatedPlace, type MapView,
+  groupingZoom, groupPlaces, initialView, isNear, MAX_ZOOM, pinId, viewToSeparate, type LocatedPlace, type MapView,
   type PlaceGroup,
 } from '../domain/map'
 import type { Coordinates } from '../domain/place'
@@ -38,9 +38,11 @@ const sizeOf = ({ clientWidth, clientHeight }: HTMLElement) => ({ width: clientW
 /** Name of a circle for screen readers. */
 function describeGroup({ places }: PlaceGroup, categories: Category[]): string {
   if (places.length === 1) {
+    const [{ name, zone }] = places
     const { kind, state } = describeSpot(places[0], categories)
-    return `${places[0].name}, ${kind}, ${state.toLowerCase()}`
+    return [name, zone, kind, state.toLowerCase()].filter(Boolean).join(', ')
   }
+  if (new Set(places.map(({ id }) => id)).size < places.length) return `${countLocations(places.length)} juntas`
   const ideas = places.filter(isIdea).length
   const count = countAll({ places: places.length - ideas, ideas })
   return `${count} ${ideas === places.length ? 'juntas' : 'juntos'}`
@@ -70,7 +72,7 @@ interface MapCanvasProps {
   /** Where the user left the map. Until they move it, it shows them and their nearest places. */
   view?: MapView
   onViewChange: (view: MapView) => void
-  /** Places whose card is open. */
+  /** Pins whose card is open. */
   selected: string[]
   onSelect: (ids: string[]) => void
   /** What goes over the bottom of the map. */
@@ -164,7 +166,7 @@ export default function MapCanvas(props: MapCanvasProps) {
       goTo(drawn, closer)
       return
     }
-    onSelect(grouped.map(({ id }) => id))
+    onSelect(grouped.map(pinId))
     const covered = Math.max(0, drawn.project(center).y - (height - CARD_SPACE))
     const { lat, lng } = drawn.unproject([width / 2, height / 2 + covered])
     goTo(drawn, { center: { lat, lng }, zoom: drawn.getZoom() })
@@ -181,9 +183,9 @@ export default function MapCanvas(props: MapCanvasProps) {
               if (!isNear(group.center, area, sizeOf(map.getContainer()), DRAWN_SCREENS)) return undefined
               const [first] = group.places
               const chosen = group.places.length === selected.length
-                && group.places.every(({ id }) => selected.includes(id))
+                && group.places.every((place) => selected.includes(pinId(place)))
               return (
-                <OnMap key={first.id} map={map} at={group.center}>
+                <OnMap key={pinId(first)} map={map} at={group.center}>
                   <button
                     type="button"
                     className={group.places.every((place) => describeSpot(place, categories).done) ? 'pin' : 'pin pending'}

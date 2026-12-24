@@ -1,5 +1,5 @@
-import { distanceBetween, formatDistance } from './distance'
-import { sortByName, type Place } from './place'
+import { formatDistance, nearestFirst } from './distance'
+import { locationsOf, sortByName, type Place } from './place'
 import type { City, Trip } from './trip'
 
 /** Returns the places that were visited in a trip, in the order in which they were chosen. */
@@ -23,9 +23,9 @@ export interface PlaceNearCity {
 export function sortByCities(places: Place[], cities: City[]): PlaceNearCity[] {
   return sortByName(places)
     .map((place) => {
-      const { location } = place
-      const nearest = location && cities
-        .map((city) => ({ city, metres: distanceBetween(location, city.location) }))
+      const locations = locationsOf(place)
+      const nearest = cities
+        .flatMap((city) => nearestFirst(locations, city.location).slice(0, 1).map(({ distance = 0 }) => ({ city, metres: distance })))
         .sort((a, b) => a.metres - b.metres).at(0)
       return { place, nearest }
     })

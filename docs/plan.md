@@ -37,7 +37,7 @@ Las versiones 1 a 4 de la base de datos ya están publicadas: no se editan. Un c
 
 Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 
-**Place:** `id` (UUID), `name`, `categoryId`, `tags` (lista), `visited`, `createdAt`, `updatedAt`. Opcionales: `location` (`lat`, `lng`), `price` (1 a 4), `rating` (1 a 5), `setting` (interior o exterior), `needsBooking`, `cuisine`, `routeKm`, `routeDifficulty`, `dates` (`start`, `end`, `yearly`), `website`, `notes`.
+**Place:** `id` (UUID), `name`, `categoryId`, `tags` (lista), `visited`, `createdAt`, `updatedAt`. Opcionales: `location` (`lat`, `lng`, `label` opcional), `moreLocations` (las demás ubicaciones, si hay varias), `price` (1 a 4), `rating` (1 a 5), `setting` (interior o exterior), `needsBooking`, `cuisine`, `routeKm`, `routeDifficulty`, `dates` (`start`, `end`, `yearly`), `website`, `notes`.
 
 **Idea:** sus campos están en `docs/plan-ideas.md`.
 
@@ -65,6 +65,7 @@ Un dato opcional sin rellenar no se guarda, para distinguirlo como "sin dato".
 - **Coordenadas:** se redondean a 6 decimales (unos 11 cm).
 - **Fechas:** se puede poner solo una; para repetirlas cada año hacen falta las dos.
 - **Aviso de versión nueva:** no aparece mientras se escribe un sitio, porque actualizar borraría lo escrito.
+- **Varias ubicaciones y aviso de duplicados:** un sitio sale una sola vez en la lista, por su ubicación más cercana. Al añadir uno parecido a otro guardado, se avisa. Su comportamiento está en `docs/plan-ubicaciones.md`.
 - **Ideas:** sección propia; las que tienen ubicación salen también con los sitios. Su comportamiento está en `docs/plan-ideas.md`.
 - **Fotos:** hasta dos por sitio o idea. Su comportamiento está en `docs/plan-fotos.md`.
 - **Viajes:** pestaña propia, con un mapa de países que no usa ningún servicio. Su comportamiento está en `docs/plan-viajes.md`.
@@ -135,4 +136,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), viajes (`docs/plan-viajes.md`), aviso de duplicados y archivo para Excel. Cada una tendrá su propio plan.
+Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), viajes (`docs/plan-viajes.md`) y varias ubicaciones por sitio con aviso de duplicados (`docs/plan-ubicaciones.md`). El archivo para Excel se ha descartado.

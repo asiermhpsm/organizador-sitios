@@ -122,6 +122,7 @@ export function App() {
           place={place}
           categories={categories}
           knownTags={knownTags(places)}
+          saved={{ places, onOpen: openPlace }}
           position={location.position}
           onCancel={() => { if (place) openPlace(place.id, from); else setOverlay(undefined) }}
           onSaved={(id) => {

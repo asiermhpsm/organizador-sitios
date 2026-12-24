@@ -35,6 +35,13 @@ test('puts first the places near any city of the trip, and at the end those with
   ])
 })
 
+test('a place with several locations counts by the nearest one to any city', () => {
+  const chain = samplePlace({ name: 'Cadena', location: { lat: 40.41, lng: -3.7 }, moreLocations: [{ lat: 43.78, lng: 11.25 }] })
+
+  expect(sortByCities([...PLACES, chain], [ROME, FLORENCE]).map(({ place, nearness }) => [place.name, nearness]).slice(0, 2))
+    .toEqual([['Cadena', 'a 0 m de Florencia'], ['Florencia', 'a 0 m de Florencia']])
+})
+
 test('without cities, the places go by name', () => {
   expect(sortByCities(PLACES, []).map(({ place, nearness }) => [place.name, nearness])).toEqual([
     ['Bar', undefined], ['Florencia', undefined], ['Lejos', undefined], ['Roma', undefined], ['Sin ubicación', undefined],

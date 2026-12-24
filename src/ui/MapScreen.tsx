@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import type { Category } from '../domain/category'
 import { sortByDistance } from '../domain/distance'
 import { countFilters, type Filters } from '../domain/filters'
-import { describeMissing, placesOnMap, type MapView } from '../domain/map'
+import { describeMissing, pinId, placesOnMap, withoutRepeated, type MapView } from '../domain/map'
 import type { Found, Spot } from '../domain/spot'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
@@ -21,7 +21,7 @@ const LOCATION_PROBLEMS = {
 export interface MapState {
   /** Where the user left it. Absent until they move it. */
   view?: MapView
-  /** Places whose card is open. */
+  /** Pins whose card is open. */
   selected: string[]
 }
 
@@ -47,7 +47,9 @@ export function MapScreen(props: MapScreenProps) {
   const { onOpenFilters, onOpenList, onOpen } = props
   const { position, problem, retry } = location
   const places = placesOnMap(found)
-  const card = places.filter(({ id }) => state.selected.includes(id))
+  const chosen = places.filter((place) => state.selected.includes(pinId(place)))
+  // Several locations of a place can be too close to be told apart.
+  const card = withoutRepeated(sortByDistance(chosen, position), ({ place }) => place.id)
   const chosenFilters = countFilters(filters)
   const nothingFound = found.matching.length + found.unknown.length + found.ideas.length === 0
   const missing = describeMissing(found)
@@ -88,7 +90,7 @@ export function MapScreen(props: MapScreenProps) {
             >
               {card.length > 0 && (
                 <div className="map-card place-list">
-                  <PlaceRows places={sortByDistance(card, position)} categories={categories} onOpen={onOpen} arrow />
+                  <PlaceRows places={card} categories={categories} onOpen={onOpen} arrow />
                 </div>
               )}
             </MapCanvas>

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { setRating, setVisited } from '../data/places'
 import { findCategory, type Category } from '../domain/category'
-import { describeDetails } from '../domain/describe'
-import { distanceBetween, formatDistance } from '../domain/distance'
+import { formatCoordinates } from '../domain/coordinates'
+import { describeDetails, describeLocation } from '../domain/describe'
+import { formatDistance, nearestFirst } from '../domain/distance'
 import { directionsUrl, placePageUrl } from '../domain/maps'
-import type { Coordinates, Place } from '../domain/place'
+import { locationsOf, type Coordinates, type Place } from '../domain/place'
 import { sortTrips, type Trip } from '../domain/trip'
 import { describeTripDates } from '../domain/tripDates'
 import { tripsToPlace } from '../domain/tripPlaces'
@@ -35,10 +36,12 @@ export function PlaceScreen(props: PlaceScreenProps) {
   const [viewed, setViewed] = useState<number>()
   const details = describeDetails(place)
   const visits = sortTrips(tripsToPlace(place.id, trips))
-  const { location, photos } = place
+  const { photos } = place
+  const locations = nearestFirst(locationsOf(place), position)
+  const nearest = locations.at(0)
   const subtitle = [
     findCategory(categories, place.categoryId).name,
-    !location ? 'sin ubicación' : position && `a ${formatDistance(distanceBetween(position, location))}`,
+    !nearest ? 'sin ubicación' : nearest.distance !== undefined && `a ${formatDistance(nearest.distance)}`,
   ].filter(Boolean).join(' · ')
 
   const save = (change: Promise<void>) => {
@@ -65,8 +68,8 @@ export function PlaceScreen(props: PlaceScreenProps) {
         </div>
         {photos && <Photos ids={photos} onOpen={setViewed} />}
         <div className="links">
-          {location && (
-            <a className="primary" href={directionsUrl(location)} target="_blank" rel="noreferrer">Cómo llegar</a>
+          {nearest && (
+            <a className="primary" href={directionsUrl(nearest.location)} target="_blank" rel="noreferrer">Cómo llegar</a>
           )}
           <a className="secondary" href={placePageUrl(place.name)} target="_blank" rel="noreferrer">
             Ver en Google Maps
@@ -75,6 +78,32 @@ export function PlaceScreen(props: PlaceScreenProps) {
             <a className="secondary" href={place.website} target="_blank" rel="noreferrer">Web</a>
           )}
         </div>
+        {locations.length > 1 && (
+          <section className="routes">
+            <h2>Ubicaciones</h2>
+            <ul>
+              {locations.map(({ location, distance }) => {
+                const name = describeLocation(location)
+                const metres = distance !== undefined && formatDistance(distance)
+                return (
+                  <li key={formatCoordinates(location)}>
+                    <a
+                      href={directionsUrl(location)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Cómo llegar a ${name}${metres ? ` ${metres}` : ''}`}
+                    >
+                      <span>{name}</span>
+                      {' '}
+                      {metres && <span>{metres}</span>}
+                      <Icon path={ICONS.locate} />
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
         <VisitedChoice
           visited={place.visited}
           onChange={(visited) => { save(setVisited(place.id, visited)) }}
