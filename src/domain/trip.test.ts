@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO } from '../../tests/fixtures/trips'
+import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, WATERFALL } from '../../tests/fixtures/trips'
 import {
   describeCities, describeCountries, groupByYear, isSameCity, searchTrips, sortTrips, tripFlags, tripTitle,
 } from './trip'
@@ -16,6 +16,12 @@ test('a trip without a name and with many cities only says the first one', () =>
   expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE, TOKYO] }))).toBe('Roma y 2 ciudades más')
   expect(tripTitle(sampleTrip({ cities: [TOKYO, ROME, FLORENCE, GRANADA] }))).toBe('Tokio y 3 ciudades más')
   expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE, TOKYO], name: 'Vuelta al mundo' }))).toBe('Vuelta al mundo')
+})
+
+test('a trip without a name says whether there are other places among those that it does not write', () => {
+  expect(tripTitle(sampleTrip({ cities: [ROME, WATERFALL] }))).toBe('Roma y Cascada Inventada')
+  expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE, WATERFALL] }))).toBe('Roma y 2 lugares más')
+  expect(tripTitle(sampleTrip({ cities: [WATERFALL, ROME, FLORENCE] }))).toBe('Cascada Inventada y 2 ciudades más')
 })
 
 test('writes all the cities', () => {

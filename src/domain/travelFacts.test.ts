@@ -1,7 +1,8 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { cityArbitrary, FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, tripDataArbitrary } from '../../tests/fixtures/trips'
+import { cityArbitrary, FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, tripDataArbitrary, WATERFALL } from '../../tests/fixtures/trips'
 import { travelFacts } from './travelFacts'
+import { isTown } from './trip'
 
 const on = (start: string) => ({ start, end: start })
 const facts = (...args: Parameters<typeof travelFacts>) => travelFacts(...args).map(({ label, value }) => [label, value])
@@ -21,6 +22,15 @@ test('works out every fact', () => {
     ['Ciudad más al norte', 'Florencia'],
     ['Primer viaje apuntado', 'Fin de curso, junio de 2018'],
   ])
+})
+
+test('a place that is not a town can be the farthest, but not the northernmost city', () => {
+  const north = { ...WATERFALL, location: { lat: 70, lng: 20 } }
+
+  expect(facts([sampleTrip({ cities: [north, ROME] })], GRANADA)).toEqual([
+    ['Lo más lejos de casa', 'Cascada Inventada, 3908 km'], ['Ciudad más al norte', 'Roma'],
+  ])
+  expect(facts([sampleTrip({ cities: [north] })])).toEqual([])
 })
 
 test('names everything that ties', () => {
@@ -70,6 +80,6 @@ test('no fact is ever empty or broken', () => fc.assert(
 
     for (const { value } of found) expect(value).not.toMatch(/undefined|NaN|Infinity/)
     expect(new Set(found.map(({ label }) => label)).size).toBe(found.length)
-    expect(found.some(({ label }) => label === 'Ciudad más al norte')).toBe(data.some(({ cities }) => cities.length > 0))
+    expect(found.some(({ label }) => label === 'Ciudad más al norte')).toBe(data.some(({ cities }) => cities.some(isTown)))
   }),
 ))

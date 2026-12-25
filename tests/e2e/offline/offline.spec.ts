@@ -96,6 +96,31 @@ test('explains that searching by name needs a connection, and saves the place an
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
 })
 
+test('reads a Plus Code without connection if its city is in the list, and otherwise says what to do', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Añadir sitio' }).click()
+  await page.getByLabel('Ubicación').fill('C875+G4 Aldea Inventada')
+  await page.getByLabel('Ubicación').blur()
+  await expect(page.getByText(/^«Aldea Inventada» no está en la lista de la app y para buscarlo hace falta conexión\./)).toBeVisible()
+  await page.getByLabel('Ubicación').fill('C875+G4 Madrid, España')
+  await page.getByLabel('Ubicación').blur()
+  await expect(page.getByLabel('Ubicación')).toHaveValue('40.413812, -3.692188')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+
+  // The country of a place of a trip is known too.
+  await page.getByRole('button', { name: 'Viajes' }).click()
+  await page.getByRole('button', { name: 'Añadir viaje' }).click()
+  await page.getByRole('button', { name: 'Añadir ciudad, país o lugar' }).click()
+  await page.getByLabel('Ciudad o país').fill('8CGRC875+G4')
+  await page.getByRole('button', { name: 'No está: buscar por internet o con un Plus Code' }).click()
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(page.getByText(/^País: España\./)).toBeVisible()
+})
+
 test('knows where the user is, searches and filters without connection', async ({ page, context }) => {
   await context.grantPermissions(['geolocation'])
   await context.setGeolocation({ latitude: 40.413, longitude: -3.7 })
@@ -197,7 +222,7 @@ test('adds a trip and sees the summary and the map without connection', async ({
 
   await page.getByRole('button', { name: 'Viajes' }).click()
   await page.getByRole('button', { name: 'Añadir viaje' }).click()
-  await page.getByRole('button', { name: 'Añadir ciudad o país' }).click()
+  await page.getByRole('button', { name: 'Añadir ciudad, país o lugar' }).click()
   await page.getByLabel('Ciudad o país').fill('florencia')
   await page.getByRole('listitem').first().getByRole('button').click()
   await page.getByRole('button', { name: 'Hecho' }).click()

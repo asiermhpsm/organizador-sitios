@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
 import {
   addLocation, NO_LOCATIONS, openLocation, parseLocations, removeLocation, removeOpenLocation, REPEATED_LOCATION,
-  toLocationsForm, WRONG_COORDINATES, type LocationsForm,
+  toLocationsForm, UNREAD_CODE, WRONG_COORDINATES, type LocationsForm,
 } from './locationForm'
 import { locationsOf } from './place'
 
@@ -42,6 +42,7 @@ test('an empty one is not a location, even with a label', () => {
 
 test.each([
   ['Madrid', WRONG_COORDINATES],
+  ['C875+G4', UNREAD_CODE],
   ['40.4169, -3.7035', REPEATED_LOCATION],
   // The same point written in another way.
   ['(40.41690,-3.70350)', REPEATED_LOCATION],

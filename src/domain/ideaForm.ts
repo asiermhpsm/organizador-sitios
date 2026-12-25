@@ -1,6 +1,7 @@
 import { formatCoordinates, parseCoordinates } from './coordinates'
 import type { IdeaData } from './idea'
-import { parseWebsite, withoutEmpty, WRONG_COORDINATES, WRONG_WEBSITE } from './placeForm'
+import { explainLocation } from './locationForm'
+import { parseWebsite, withoutEmpty, WRONG_WEBSITE } from './placeForm'
 
 /** Contents of the add and edit screen, as the user writes them. */
 export interface IdeaForm {
@@ -69,7 +70,7 @@ export function parseIdeaForm(form: IdeaForm): IdeaFormResult {
     ...(!name && { name: 'Escribe un nombre.' }),
     ...(euros && price === undefined && { price: 'Escribe solo los euros, sin punto de miles. Ejemplo: 24,95' }),
     ...(web && !website && { website: WRONG_WEBSITE }),
-    ...(coordinates && !location && { coordinates: WRONG_COORDINATES }),
+    ...(coordinates && !location && { coordinates: explainLocation(coordinates) }),
   }
   if (Object.keys(errors).length > 0) return { errors }
 

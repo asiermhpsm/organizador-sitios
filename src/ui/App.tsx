@@ -179,6 +179,7 @@ export function App() {
     if (overlay?.screen === 'addTrip') {
       return (
         <TripFormScreen
+          position={location.position}
           onCancel={closeOverlay}
           onSaved={() => {
             // Otherwise the search could hide the new trip.
@@ -192,7 +193,15 @@ export function App() {
     if (trip) {
       const openPage = () => { openTrip(trip.id, from) }
       if (overlay?.screen === 'editTrip') {
-        return <TripFormScreen trip={trip} onCancel={openPage} onSaved={openPage} onDeleted={goBack} />
+        return (
+          <TripFormScreen
+            trip={trip}
+            position={location.position}
+            onCancel={openPage}
+            onSaved={openPage}
+            onDeleted={goBack}
+          />
+        )
       }
       if (overlay?.screen === 'tripPlaces') {
         return <TripPlacesScreen trip={trip} places={places} categories={categories} onClose={openPage} />

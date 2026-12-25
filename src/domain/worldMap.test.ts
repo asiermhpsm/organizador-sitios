@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import text from '../geo/outlines.json?raw'
-import { countryView, drawOutline, drawWorld, mercator, WORLD, type Outlines, type Position } from './worldMap'
+import { countryView, drawOutline, drawWorld, mercator, shapeAt, WORLD, type Outlines, type Position } from './worldMap'
 
 const OUTLINES = JSON.parse(text) as Outlines
 const SIZE = { width: 390, height: 230 }
@@ -28,6 +28,31 @@ test.each(['VA', 'GI'])('%s, very small or without an outline, is seen with what
 // From the formula of the projection: 180 degrees on each side end at 85.0511.
 test.each([[0, 0], [45, 50.499], [-45, -50.499], [85.0511, 179.6], [90, 179.4], [-90, -179.4]])('the latitude %f is at %f in the flat map', (latitude, height) => {
   expect(Math.abs(mercator(latitude) - height)).toBeLessThan(0.7)
+})
+
+test('says in which shape a point is, or which is the nearest', () => {
+  const square = (code: string, west: number, ...holes: [number, number][][]) => ({
+    type: 'Feature' as const, properties: { code },
+    geometry: {
+      type: 'MultiPolygon' as const,
+      coordinates: [[[[west, 0], [west + 4, 0], [west + 4, 4], [west, 4], [west, 0]] as [number, number][], ...holes]],
+    },
+  })
+  const hole: [number, number][] = [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]]
+  const outlines: Outlines = {
+    type: 'FeatureCollection',
+    features: [
+      square('A', 0, hole), square('B', 10),
+      { type: 'Feature', properties: { code: 'C' }, geometry: { type: 'Point', coordinates: [1.5, 1.4] } },
+    ],
+  }
+
+  expect(shapeAt(outlines, { lat: 3, lng: 3 })).toBe('A')
+  expect(shapeAt(outlines, { lat: 1, lng: 12 })).toBe('B')
+  // In the hole, the nearest is the one that is only a point.
+  expect(shapeAt(outlines, { lat: 1.5, lng: 1.5 })).toBe('C')
+  expect(shapeAt(outlines, { lat: 4, lng: 9 })).toBe('B')
+  expect(shapeAt(outlines, { lat: 4, lng: 5 })).toBe('A')
 })
 
 test('draws each ring of a shape, and a small square without an outline', () => {

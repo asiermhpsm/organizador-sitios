@@ -3,39 +3,13 @@ import type { Coordinates } from './place'
 import { COMMUNITIES, markedProvinces } from './provinces'
 import { distinctCities } from './travelStats'
 import type { Mark, Trip } from './trip'
-import { drawOutline, mercator, type Outlines, type Position } from './worldMap'
+import { drawOutline, mercator, shapeAt, type Outlines } from './worldMap'
 
-const { features } = JSON.parse(text) as Outlines
+const OUTLINES = JSON.parse(text) as Outlines
 
-/** The rings of each province. */
-const SHAPES = features.map(({ properties: { code }, geometry }) => (
-  { code, rings: geometry.type === 'Point' ? [] : geometry.coordinates.flat() }
-))
-
-/** Says whether a point is inside a ring: a line from it to the east crosses the ring an odd number of times. */
-function isInside([lng, lat]: Position, ring: Position[]): boolean {
-  let inside = false
-  for (let i = 1; i < ring.length; i++) {
-    const [[lngA, latA], [lngB, latB]] = [ring[i - 1], ring[i]]
-    if (latA > lat !== latB > lat && lng < lngA + ((lat - latA) / (latB - latA)) * (lngB - lngA)) inside = !inside
-  }
-  return inside
-}
-
-/**
- * Returns the code of the province where a point of Spain is. The outlines are simplified, so a town
- * on the coast can be out of all of them: it belongs to the nearest one.
- */
-export function provinceAt({ lat, lng }: Coordinates): string {
-  // A hole is another ring, which makes the number even again.
-  const found = SHAPES.find(({ rings }) => rings.filter((ring) => isInside([lng, lat], ring)).length % 2 === 1)
-  if (found) return found.code
-
-  const narrowing = Math.cos((lat * Math.PI) / 180)
-  const distances = SHAPES.map(({ code, rings }) => ({
-    code, distance: Math.min(...rings.flat().map(([x, y]) => Math.hypot((x - lng) * narrowing, y - lat))),
-  }))
-  return distances.reduce((nearest, other) => (other.distance < nearest.distance ? other : nearest)).code
+/** Returns the code of the province where a point of Spain is. */
+export function provinceAt(location: Coordinates): string {
+  return shapeAt(OUTLINES, location)
 }
 
 /** Returns the codes of the provinces of the cities of the trips. */
@@ -83,7 +57,7 @@ export const SPAIN_SIZE = {
 
 /** Returns the outline of each province as an SVG path. */
 export function drawProvinces(): { code: string; path: string }[] {
-  return features.map(({ properties: { code }, geometry }) => {
+  return OUTLINES.features.map(({ properties: { code }, geometry }) => {
     const moved = CANARIES.codes.includes(code) ? CANARIES : { lng: 0, lat: 0 }
     return {
       code,

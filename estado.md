@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-25
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: publicado el 2026-12-25, falta probarlo en el iPhone
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: programado el 2026-12-25, falta probarlo en el iPhone (`docs/plan-google-maps.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -46,7 +46,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ### Servicios externos
 - Mapa: OpenFreeMap con la librería MapLibre, cargado solo al abrir el mapa. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira, nunca los sitios.
-- Enlaces de Google Maps: se pegan las coordenadas, sin servicio intermedio.
+- Google Maps: se pega el Plus Code o las coordenadas, sin servicio intermedio ni Atajos. El código se lee dentro de la app; si su pueblo no está en la lista, se envía solo el nombre del pueblo. Un botón abre Google Maps con el nombre escrito.
+- No se usan los resultados de búsqueda de Google: sus condiciones no lo permiten.
 - Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito; si está vacío, se rellena con el del resultado.
 
 ### Ideas (regalos y webs)
@@ -64,13 +65,14 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Solo viajes ya hechos: países, ciudades y fechas exactas, de mes o de año. Solo es obligatorio un país.
 - También se marcan países sin crear un viaje. Cuentan 195; el resto de territorios se marcan aparte.
 - América son dos continentes, Norte y Sur. Rojo para lo visitado.
-- La lista de ciudades y el mapa de países van dentro de la app y funcionan sin conexión. Los pueblos se buscan por internet, sin enviar la zona del usuario.
+- La lista de ciudades y el mapa de países van dentro de la app y funcionan sin conexión. Los pueblos y otros lugares se buscan por internet, sin enviar la zona del usuario.
+- Los lugares que no son ciudades (cascadas, miradores) se añaden por su nombre o con su Plus Code y cuentan aparte, como "Otros lugares".
 - Añadir un sitio de Rincones a un viaje lo marca como visitado. Borrar el sitio lo quita de sus viajes.
 - El usuario elige una vez su ciudad, para saber lo más lejos que ha estado de casa.
 - España por provincias: las de los viajes se marcan solas y las demás, a mano. Cuentan 50 provincias y 17 comunidades.
 - Países a los que quiere ir, en azul, hasta que los visita.
 - Cada viaje puede tener una foto, valoración y notas.
-- En la línea temporal, cada viaje lleva las banderas de sus países y un nombre corto, nunca todas sus ciudades. El nombre se escribe en el primer campo del formulario.
+- En la línea temporal, cada viaje lleva las banderas de sus países y un nombre corto, nunca todas sus ciudades. El nombre se escribe en el primer campo del formulario y es opcional.
 - Imagen para compartir con el mapa y las cifras, sin nada más de los viajes. El mapa grande se ve plano o como un globo.
 
 ### Copias de seguridad
@@ -79,8 +81,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ## Alcance
 - Versión mínima: añadir y editar sitios (a mano, ubicación actual o coordenadas), lista por cercanía con botón a Google Maps, filtros combinables, "Sorpréndeme", exportar y restaurar.
-- Añadido después: búsqueda por nombre, mapa, ideas, fotos, registro de viajes (fases 1 a 3) y varias ubicaciones por sitio con aviso de duplicados.
-- Descartado: archivo para Excel (decidido por el usuario el 2026-12-24).
+- Añadido después: búsqueda por nombre, mapa, ideas, fotos, registro de viajes (fases 1 a 3), varias ubicaciones por sitio con aviso de duplicados y Plus Codes.
+- Descartado: archivo para Excel (decidido por el usuario el 2026-12-24) y pasar los viajes de Been (2026-12-25).
 
 ### Comportamiento
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
@@ -114,8 +116,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone las banderas y los nombres de la línea temporal.
-2. Pendiente de respuesta: pasar los viajes de Been con capturas o una lista, porque su copia no se puede leer (`docs/plan-viajes.md`).
-3. No quedan más fases pendientes.
+1. El usuario prueba en el iPhone los Plus Codes y los otros lugares de los viajes, con una copia de seguridad hecha antes de actualizar.
+2. No quedan más fases pendientes.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

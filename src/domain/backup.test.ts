@@ -4,11 +4,12 @@ import oldBackup from '../../tests/fixtures/backup-v1.json'
 import secondBackup from '../../tests/fixtures/backup-v2.json'
 import thirdBackup from '../../tests/fixtures/backup-v3.json'
 import fourthBackup from '../../tests/fixtures/backup-v4.json'
-import currentBackup from '../../tests/fixtures/backup-v5.json'
+import fifthBackup from '../../tests/fixtures/backup-v5.json'
+import currentBackup from '../../tests/fixtures/backup-v6.json'
 import { FULL_IDEA, ideaDataArbitrary, sampleIdea } from '../../tests/fixtures/ideas'
 import { photoFilesArbitrary, sampleJpeg, samplePhoto } from '../../tests/fixtures/photos'
 import { FULL_PLACE, placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
-import { FLORENCE, GRANADA, ROME, sampleTrip, tripDataArbitrary } from '../../tests/fixtures/trips'
+import { FLORENCE, GRANADA, ROME, sampleTrip, tripDataArbitrary, WATERFALL } from '../../tests/fixtures/trips'
 import { createBackup, parseBackup } from './backup'
 import { INITIAL_CATEGORIES } from './category'
 import type { Library } from './library'
@@ -19,7 +20,7 @@ const PHOTOS = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3'), samplePhot
 const PLACE = { ...FULL_PLACE, id: 'full', createdAt: 1, updatedAt: 2, photos: ['1', '2'] }
 const IDEA = { ...FULL_IDEA, id: 'full', createdAt: 1, updatedAt: 2, photos: ['3'] }
 const TRIP: Trip = {
-  id: 'full', countries: ['IT', 'ES'], cities: [ROME, GRANADA], name: 'Viaje', dates: { start: '2025-10-05', end: '2025-10-10' },
+  id: 'full', countries: ['IT', 'ES'], cities: [ROME, GRANADA, WATERFALL], name: 'Viaje', dates: { start: '2025-10-05', end: '2025-10-10' },
   placeIds: ['full'], photos: ['4'], rating: 4, notes: 'Volver', createdAt: 1, updatedAt: 2,
 }
 const MARK: Mark = { id: 'JP', state: 'visited', updatedAt: 3 }
@@ -174,14 +175,29 @@ test('does not accept a file with format 4 and no trips', () => {
 })
 
 test('reads a file saved with format 5', () => {
-  const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
+  const { createdAt, places, ideas, categories, trips, marks, home } = fifthBackup
 
-  expect(parseBackup(JSON.stringify(currentBackup)))
+  expect(parseBackup(JSON.stringify(fifthBackup)))
     .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips, marks, home, photos: samplePhotos() } })
   expect(places.some((place) => place.moreLocations?.length === 2)).toBe(true)
 })
 
-test('keeps writing format 5', () => {
+test('reads a file saved with format 6', () => {
+  const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
+
+  expect(parseBackup(JSON.stringify(currentBackup)))
+    .toStrictEqual({ backup: { createdAt, places, ideas, categories, trips, marks, home, photos: samplePhotos() } })
+  expect(trips[0].cities.map(({ name, kind }: { name: string; kind?: string }) => [name, kind]))
+    .toEqual([['Roma', undefined], ['Granada', undefined], ['Cascada Inventada', 'place']])
+})
+
+test('does not accept a place of a trip of an unknown kind', () => {
+  const trips = [{ ...TRIP, cities: [ROME, GRANADA, { ...WATERFALL, kind: 'city' }] }]
+
+  expect(parseBackup(fileWith({ trips }))).toEqual({ problem: 'invalid' })
+})
+
+test('keeps writing format 6', () => {
   const { createdAt, places, ideas, categories, trips, marks, home } = currentBackup
   const library = { places, ideas, categories, trips, marks, home } as Parameters<typeof createBackup>[0]
 
@@ -202,7 +218,7 @@ test.each(['', 'hola', 'null', '3', '"rincones"', '[]', '{}', '{"places":[],"cat
 )
 
 test('recognises a copy of a later version, even if everything else changed', () => {
-  expect(parseBackup('{"app":"rincones","format":6}')).toEqual({ problem: 'newer' })
+  expect(parseBackup('{"app":"rincones","format":7}')).toEqual({ problem: 'newer' })
 })
 
 test.each<[string, Json]>([

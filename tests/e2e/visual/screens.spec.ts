@@ -39,6 +39,15 @@ const LUNA = {
   moreLocations: [{ lat: 40.455, lng: -3.69, label: 'Norte' }, { lat: 40.405, lng: -3.695 }],
 }
 
+/** Writes a Plus Code in the form of a new place and leaves the box. */
+async function fillWithCode(page: Page, code: string): Promise<void> {
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Museo Inventado')
+  await page.getByLabel('Ubicación').fill(code)
+  await page.getByLabel('Ubicación').blur()
+  await expect(page.getByText(/^(Plus Code leído|No encuentro)/)).toBeVisible()
+}
+
 /** Adds the place with several locations to the list. */
 async function addLuna(page: Page): Promise<void> {
   await saveDirectly(page, [LUNA], [])
@@ -147,7 +156,7 @@ async function waitForWorld(page: Page): Promise<void> {
 async function searchDestination(page: Page, text: string): Promise<void> {
   await button(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   await page.getByLabel('Ciudad o país').fill('florencia')
   await page.getByRole('listitem').first().getByRole('button').tap()
   await page.getByLabel('Ciudad o país').fill(text)
@@ -431,6 +440,46 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Hecho').tap()
     await button(page, 'Año').tap()
     await button(page, 'Más detalles').tap()
+  },
+  'plus-code': async (page) => {
+    await fillWithCode(page, 'C875+G4 Madrid')
+    await button(page, 'Añadir otra ubicación').scrollIntoViewIfNeeded()
+  },
+  'plus-code-cities': async (page) => {
+    await fillWithCode(page, 'C875+G4 Madrid')
+    await button(page, 'Cambiar de ciudad').tap()
+    await expect(button(page, 'Madrid, Colombia')).toBeVisible()
+    await button(page, 'Añadir otra ubicación').scrollIntoViewIfNeeded()
+  },
+  'unread-plus-code': async (page) => {
+    // Nobody knows the invented town.
+    await fakeSearch(page, photonAnswer())
+    await fillWithCode(page, 'C875+G4 Aldea Inventada')
+    await expect(page.getByText(/^No encuentro «Aldea Inventada»/)).toBeVisible()
+    await button(page, 'Guardar').tap()
+    await page.getByText(/^Este Plus Code no se ha podido leer/).scrollIntoViewIfNeeded()
+  },
+  'other-place-search': async (page) => {
+    await fakeSearch(page, photonAnswer(
+      { name: 'Aldea Inventada', state: 'Lacio', country: 'Italia', countrycode: 'IT', lat: 42, lng: 13, type: 'city' },
+      { name: 'Cascada Inventada', state: 'Lacio', country: 'Italia', countrycode: 'IT', lat: 42, lng: 13, type: 'other' },
+    ))
+    await searchDestination(page, 'inventada')
+    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+    await button(page, 'Buscar').tap()
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'other-place-code': async (page) => {
+    await searchDestination(page, 'C875+G4 Madrid')
+    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+    await button(page, 'Buscar').tap()
+    await page.getByLabel('Nombre del lugar').fill('Mirador Inventado')
+  },
+  'trip-with-other-places': async (page) => {
+    const waterfall = { ...city('Cascada Inventada', 'IT', 42.01, 13.01), kind: 'place' }
+    await openTrips(page, 'Viajes', [{ countries: ['IT'], cities: [city('Roma', 'IT', 41.89, 12.48), city('Siena', 'IT', 43.32, 11.33), waterfall] }])
+    await page.getByText('Roma y 2 lugares más').tap()
+    await expect(page.getByText('Otros lugares')).toBeVisible()
   },
   'destination-search': async (page) => {
     await searchDestination(page, 'gran')

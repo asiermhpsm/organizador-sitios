@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { setTripRating } from '../data/trips'
 import type { Category } from '../domain/category'
 import type { Place } from '../domain/place'
-import { describeCities, describeCountries, tripTitle, type Trip } from '../domain/trip'
+import { describeCities, describeCountries, isTown, tripTitle, type Trip } from '../domain/trip'
 import { describeTripDates } from '../domain/tripDates'
 import { placesOfTrip } from '../domain/tripPlaces'
 import { Stars } from './Choices'
@@ -31,7 +31,12 @@ export function TripScreen(props: TripScreenProps) {
   const [viewing, setViewing] = useState(false)
   const title = tripTitle(trip)
   const countries = describeCountries(trip)
-  const cities = describeCities(trip)
+  // Without a name, one or two are already the title.
+  const cities = describeCities(trip) === title ? [] : trip.cities
+  const details = [
+    { label: 'Ciudades', value: describeCities({ cities: cities.filter(isTown) }) },
+    { label: 'Otros lugares', value: describeCities({ cities: cities.filter((city) => !isTown(city)) }) },
+  ].filter(({ value }) => value)
   const visited = placesOfTrip(trip, places)
   const subtitle = [countries !== title && countries, trip.dates ? describeTripDates(trip.dates) : 'Sin fecha']
 
@@ -62,13 +67,14 @@ export function TripScreen(props: TripScreenProps) {
           }}
         />
         {failure && <p role="alert" className="error">{failure}</p>}
-        {/* Without a name, one or two are already the title. */}
-        {cities && cities !== title && (
+        {details.length > 0 && (
           <dl>
-            <div>
-              <dt>Ciudades</dt>
-              <dd>{cities}</dd>
-            </div>
+            {details.map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
           </dl>
         )}
         <section className="field">

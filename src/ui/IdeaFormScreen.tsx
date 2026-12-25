@@ -181,6 +181,8 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
               onChange={(shop) => { change({ shop }) }}
             />
             <LocationField
+              name={form.shop}
+              position={position}
               value={form.coordinates}
               error={errors.coordinates}
               onChange={(coordinates) => { change({ coordinates }) }}
@@ -188,6 +190,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
               onLocatingChange={setLocating}
               message={locationMessage}
               onMessageChange={setLocationMessage}
+              onCodeRead={() => { if (errors.coordinates) setErrors({ ...errors, coordinates: undefined }) }}
               onSearch={() => { setSearching(true) }}
             />
             <section className="field">

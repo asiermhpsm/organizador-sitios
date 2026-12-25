@@ -126,9 +126,18 @@ async function searchDestination(page: Page, text: string): Promise<void> {
   await page.goto('./')
   await button(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
   await page.getByLabel('Ciudad o país').fill(text)
+}
+
+/** Writes a Plus Code in the form of a new place and leaves the box. */
+async function fillWithCode(page: Page, code: string): Promise<void> {
+  await page.goto('./')
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Bar Inventado')
+  await page.getByLabel('Ubicación').fill(code)
+  await page.getByLabel('Ubicación').blur()
 }
 
 /** A place with three locations, two of them with a zone. */
@@ -273,9 +282,27 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'search of a town': async (page) => {
     await fakeSearch(page, photonAnswer({ name: 'Aldea Inventada', country: 'España', lat: 40, lng: -3 }))
     await searchDestination(page, 'aldea inventada')
-    await button(page, 'No está: buscar un pueblo por internet').tap()
+    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
     await button(page, 'Buscar').tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'place of a trip with a code': async (page) => {
+    await searchDestination(page, 'C875+G4 Madrid')
+    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+    await button(page, 'Buscar').tap()
+    await button(page, 'Cambiar de ciudad').tap()
+    await expect(page.getByLabel('Nombre del lugar')).toBeVisible()
+  },
+  'form with a code and its cities': async (page) => {
+    await fillWithCode(page, 'C875+G4 Madrid')
+    await button(page, 'Cambiar de ciudad').tap()
+    await expect(button(page, 'Madrid, Colombia')).toBeVisible()
+  },
+  'form with a code without its city': async (page) => {
+    await fillWithCode(page, 'C875+G4')
+    await expect(page.getByText(/^Falta la ciudad/)).toBeVisible()
+    await button(page, 'Guardar').tap()
+    await expect(page.getByText(/^Este Plus Code no se ha podido leer/)).toBeVisible()
   },
   'empty form': async (page) => {
     await page.goto('./')

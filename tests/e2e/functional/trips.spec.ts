@@ -19,7 +19,7 @@ const PORTUGAL = { countries: ['PT'], dates: { start: '2018', end: '2018' } }
 
 /** Adds cities or countries to the trip that is being written, choosing the first result of each. */
 async function choose(page: Page, ...texts: string[]): Promise<void> {
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   for (const text of texts) {
     await page.getByLabel('Ciudad o país').fill(text)
     await rows(page).first().getByRole('button').tap()
@@ -142,13 +142,15 @@ test('a trip with many cities is short in the list until it gets a name', async 
 })
 
 test('a town that is not in the list is found on the Internet', async ({ page }) => {
-  const calls = await fakeSearch(page, photonAnswer({ name: 'Aldea Inventada', country: 'España', lat: 40.01, lng: -3.02 }))
+  const calls = await fakeSearch(page, photonAnswer(
+    { name: 'Aldea Inventada', country: 'España', lat: 40.01, lng: -3.02, osm_key: 'place', osm_value: 'village', type: 'city' },
+  ))
   await page.goto('./')
   await tab(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   await page.getByLabel('Ciudad o país').fill('aldea inventada')
-  await button(page, 'No está: buscar un pueblo por internet').tap()
+  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
   expect(calls).toEqual([])
   await button(page, 'Buscar').tap()
   await rows(page).getByRole('button').tap()
@@ -157,10 +159,12 @@ test('a town that is not in the list is found on the Internet', async ({ page })
   await button(page, 'Guardar').tap()
 
   await expect(rows(page)).toHaveText(['Aldea Inventada 🇪🇸España'])
-  expect(calls).toEqual(['https://photon.komoot.io/api/?q=aldea+inventada&limit=10&lang=default&osm_tag=place'])
+  expect(calls).toEqual(['https://photon.komoot.io/api/?q=aldea+inventada&limit=10&lang=default'])
   expect(await readDatabase(page)).toMatchObject({
     trips: [{ countries: ['ES'], cities: [{ name: 'Aldea Inventada', country: 'ES', location: { lat: 40.01, lng: -3.02 } }] }],
   })
+  await button(page, 'Resumen').tap()
+  await expect(page.getByText('Otros lugares')).toHaveCount(0)
 })
 
 test('countries are marked one after another, and are red on the map', async ({ page }) => {
@@ -358,7 +362,7 @@ test('long texts and many cities fit the screen', async ({ page }) => {
   await button(page, 'Borrar viaje').scrollIntoViewIfNeeded()
   await expect(button(page, 'Borrar viaje')).toBeInViewport({ ratio: 1 })
   await expect(button(page, 'Guardar')).toBeInViewport({ ratio: 1 })
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   expect(await overflow()).toBe(0)
 })
 
@@ -413,7 +417,7 @@ test('with 1,000 trips nothing is slow, nor the search of cities, nor the years 
   times.countries = await measure(page, { label: 'Buscar un país', text: 'italia' }, 1)
 
   await button(page, 'Añadir viaje').tap()
-  await button(page, 'Añadir ciudad o país').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
   for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure(page, { label: 'Ciudad o país', text }, 20)
 

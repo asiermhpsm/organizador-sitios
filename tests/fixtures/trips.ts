@@ -6,6 +6,10 @@ export const ROME: City = { name: 'Roma', country: 'IT', location: { lat: 41.89,
 export const FLORENCE: City = { name: 'Florencia', country: 'IT', location: { lat: 43.78, lng: 11.25 } }
 export const TOKYO: City = { name: 'Tokio', country: 'JP', location: { lat: 35.69, lng: 139.69 } }
 export const GRANADA: City = { name: 'Granada', country: 'ES', location: { lat: 37.19, lng: -3.61 }, province: 'ES-GR' }
+/** A place that is not a town. */
+export const WATERFALL: City = {
+  name: 'Cascada Inventada', kind: 'place', country: 'IT', location: { lat: 42.01, lng: 13.01 },
+}
 
 let created = 0
 
@@ -34,6 +38,7 @@ const code = fc.constantFrom(...COUNTRIES.map((country) => country.code))
 export const cityArbitrary: fc.Arbitrary<City> = fc.record(
   {
     name: text,
+    kind: fc.constant('place' as const),
     country: code,
     location: fc.record({ lat: degrees(90), lng: degrees(180) }, { noNullPrototype: true }),
     province: fc.constantFrom('ES-M', 'ES-GR'),

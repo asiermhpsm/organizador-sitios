@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test'
+import { photonAnswer } from '../../fixtures/photon'
+import { fakeSearch } from '../fakeSearch'
+import { readDatabase } from '../oldDatabase'
+import { openWith } from '../openWith'
+import { paste } from '../paste'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const title = (page: Page) => page.getByRole('heading', { level: 1 })
+const rows = (page: Page) => page.getByRole('listitem')
+const location = (page: Page) => page.getByLabel('Ubicación')
+const PRADO = '40.413812, -3.692188'
+const VILLAGE = { osm_key: 'place', osm_value: 'village', type: 'city' }
+
+test.describe('with permission', () => {
+  test.use({ permissions: ['geolocation'], geolocation: { latitude: 40.4138, longitude: -3.7063 } })
+
+  test('a pasted code gives the location of a place without the Internet', async ({ page }) => {
+    const calls = await fakeSearch(page, {})
+    await openWith(page, [{ name: 'Sitio guardado', location: { lat: 40.41, lng: -3.7 } }])
+    await expect(title(page)).toHaveText('Cerca de ti')
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Museo Inventado')
+    await expect(page.getByRole('link', { name: 'Buscar en Google Maps' }))
+      .toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Museo+Inventado')
+
+    await paste(page, 'Ubicación', 'C875+G4 Madrid')
+
+    await expect(location(page)).toHaveValue(PRADO)
+    await expect(page.getByText('Plus Code leído: Madrid, España, a 1,2 km de ti.')).toBeVisible()
+    await button(page, 'Guardar').tap()
+    await expect(title(page)).toHaveText('Museo Inventado')
+    await page.reload()
+    await expect(rows(page).filter({ hasText: 'Museo Inventado' })).toHaveText('Museo InventadoOtros1,2 kmPendiente')
+    expect(calls).toEqual([])
+  })
+
+  test('pressing save with a code written by hand reads it first', async ({ page }) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Bar Inventado')
+    await location(page).pressSequentially('c875+g4 madrid')
+    await button(page, 'Guardar').tap()
+    await expect(location(page)).toHaveValue(PRADO)
+    await button(page, 'Guardar').tap()
+
+    await expect(title(page)).toHaveText('Bar Inventado')
+    expect(await readDatabase(page)).toMatchObject({ places: [{ location: { lat: 40.413812, lng: -3.692188 } }] })
+  })
+})
+
+test('the city of a code can be changed, and only the name of the town leaves the phone', async ({ page }) => {
+  const calls = await fakeSearch(page, photonAnswer({ name: 'Madrid', state: 'Aragón', country: 'España', lat: 41.5, lng: -0.9, ...VILLAGE }))
+  await page.goto('./')
+  await button(page, 'Añadir sitio').tap()
+  await page.getByLabel('Nombre').fill('Bar Inventado')
+  await paste(page, 'Ubicación', 'C875+G4 Madrid, España')
+  await expect(page.getByText('Plus Code leído: Madrid, España.')).toBeVisible()
+  await button(page, 'Cambiar de ciudad').tap()
+  expect(calls).toEqual([])
+
+  await button(page, 'Buscar otra por internet').tap()
+  await button(page, 'Madrid, Aragón, España').tap()
+
+  await expect(location(page)).toHaveValue('41.413812, -0.692188')
+  expect(calls).toEqual(['https://photon.komoot.io/api/?q=Madrid%2C+Espa%C3%B1a&limit=10&lang=default&osm_tag=place'])
+})
+
+test('the shop of an idea can have a code', async ({ page }) => {
+  await page.goto('./')
+  await button(page, 'Ideas').tap()
+  await button(page, 'Añadir idea').tap()
+  await page.getByLabel('Nombre').fill('Libro')
+  await button(page, 'Más detalles').tap()
+  await paste(page, 'Ubicación', '8CGRC875+G4')
+  await expect(location(page)).toHaveValue(PRADO)
+  await button(page, 'Guardar').tap()
+
+  await expect(title(page)).toHaveText('Libro')
+  expect(await readDatabase(page)).toMatchObject({ ideas: [{ location: { lat: 40.413812, lng: -3.692188 } }] })
+})
+
+test('a trip can have places that are not towns, found by their name or with their code', async ({ page }) => {
+  const calls = await fakeSearch(page, photonAnswer(
+    { name: 'Cascada Inventada', country: 'Italia', countrycode: 'IT', lat: 42.01, lng: 13.01, type: 'other', osm_key: 'waterway', osm_value: 'waterfall' },
+  ))
+  await page.goto('./')
+  await button(page, 'Viajes').tap()
+  await button(page, 'Añadir viaje').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
+  await page.getByLabel('Ciudad o país').fill('roma')
+  await rows(page).first().getByRole('button').tap()
+
+  await page.getByLabel('Ciudad o país').fill('cascada inventada')
+  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+  await button(page, 'Buscar').tap()
+  await expect(rows(page)).toHaveText(['Cascada InventadaOtro lugar · Italia'])
+  await rows(page).getByRole('button').tap()
+
+  await page.getByLabel('Ciudad o país').fill('c875+g4 roma, italia')
+  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+  await button(page, 'Buscar').tap()
+  await expect(page.getByText('Plus Code leído: Roma, Italia.')).toBeVisible()
+  await page.getByLabel('Nombre del lugar').fill('Mirador Inventado')
+  await button(page, 'Añadir al viaje').tap()
+  await expect(button(page, 'Quitar Mirador Inventado, Italia')).toBeVisible()
+  await button(page, 'Hecho').tap()
+  await button(page, 'No lo sé').tap()
+  await button(page, 'Guardar').tap()
+  await expect(rows(page)).toHaveText(['Roma y 2 lugares más 🇮🇹Italia'])
+  await page.reload()
+
+  await button(page, 'Viajes').tap()
+  await expect(page.locator('dl > div').filter({ hasText: 'Ciudades' })).toHaveText('Ciudades1')
+  await expect(page.locator('dl > div').filter({ hasText: 'Otros lugares' })).toHaveText('Otros lugares2')
+  await page.getByRole('group', { name: 'Qué se ve' }).getByRole('button', { name: 'Viajes' }).tap()
+  await rows(page).getByRole('button').tap()
+  await expect(page.getByRole('definition')).toHaveText(['Roma', 'Cascada Inventada y Mirador Inventado'])
+  // The code never leaves the phone.
+  expect(calls).toEqual(['https://photon.komoot.io/api/?q=cascada+inventada&limit=10&lang=default'])
+})

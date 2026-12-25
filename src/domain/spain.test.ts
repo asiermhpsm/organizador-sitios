@@ -66,6 +66,12 @@ test('the trips give the province of their Spanish cities, also of those that do
   expect([...provincesOfTrips(trips)]).toEqual(['ES-GR', 'ES-BI'])
 })
 
+test('a place that is not a town also gives its province', () => {
+  const peak: City = { name: 'Pico Inventado', kind: 'place', country: 'ES', location: { lat: 37.05, lng: -3.31 } }
+
+  expect(provincesOfTrips([sampleTrip({ cities: [peak] })])).toEqual(new Set(['ES-GR']))
+})
+
 test('counts the provinces and their communities once, without Ceuta nor Melilla', () => {
   const trips = [sampleTrip({ cities: [GRANADA] })]
   const marks = [mark('ES-GR'), mark('ES-MA'), mark('ES-M'), mark('ES-CE'), mark('ES-B', 'wanted'), mark('ES')]

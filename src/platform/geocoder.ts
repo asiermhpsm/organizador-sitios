@@ -10,7 +10,7 @@ export type SearchResult = { places: FoundPlace[] } | { problem: SearchProblem }
 
 /**
  * Looks for places by name on the Internet. It never fails. This is the only code that sends anything
- * out of the phone: the text and, if there is a position, its zone.
+ * out of the phone: the text and, if there is a position, its zone. Of a Plus Code, only its town is sent.
  */
 export async function findPlaces(text: string, position?: Coordinates, onlyTowns = false): Promise<SearchResult> {
   try {

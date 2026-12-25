@@ -11,6 +11,8 @@ export interface FoundPlace {
   location: Coordinates
   /** Code of its country, if the service knows it. */
   country?: string
+  /** Whether it is a city, a town or a village. */
+  isTown?: true
 }
 
 /** Keeps one decimal, about 10 km, so that the service never knows where the user is. */
@@ -48,6 +50,10 @@ function readLocation(feature: unknown): Coordinates | undefined {
     : undefined
 }
 
+/** The service gives the type `city` to everything from a city to a village. A smaller one only has its own tag. */
+const isTown = (type: string, tag: string) => type === 'city'
+  || ['place city', 'place town', 'place village', 'place hamlet'].includes(tag)
+
 function readPlace(feature: unknown): FoundPlace[] {
   const text = (field: string) => {
     const value = read(read(feature, 'properties'), field)
@@ -60,7 +66,8 @@ function readPlace(feature: unknown): FoundPlace[] {
   if (!name || !location) return []
   const address = [street, text('city') || text('state'), text('country')].filter((part) => part && part !== name)
   const country = text('countrycode').toUpperCase()
-  return [{ name, address: address.join(', '), location, ...(country && { country }) }]
+  const town = isTown(text('type'), `${text('osm_key')} ${text('osm_value')}`)
+  return [{ name, address: address.join(', '), location, ...(country && { country }), ...(town && { isTown: true }) }]
 }
 
 /** Reads the answer of the service, without the places that are wrong. Undefined if it is not an answer. */

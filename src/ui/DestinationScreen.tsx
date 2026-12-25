@@ -10,7 +10,7 @@ interface DestinationScreenProps {
   /** What the trip already has. */
   chosen: ReactNode
   onAdd: (destination: Destination) => void
-  /** Looks for a small town on the Internet. */
+  /** Looks for a small town, or another place of a trip, on the Internet. */
   onSearchTown: (text: string) => void
   onDone: () => void
 }
@@ -66,7 +66,7 @@ export function DestinationScreen(props: DestinationScreenProps) {
         )}
         {text.trim() && (
           <button type="button" className="link" onClick={() => { onSearchTown(text.trim()) }}>
-            No está: buscar un pueblo por internet
+            {onlyCities ? 'No está: buscar un pueblo por internet' : 'No está: buscar por internet o con un Plus Code'}
           </button>
         )}
       </main>

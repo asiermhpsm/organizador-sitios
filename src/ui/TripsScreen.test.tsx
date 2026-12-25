@@ -72,7 +72,7 @@ async function openTrips(trips: Partial<Trip>[] = [], marks: string[] = [], part
 
 /** Writes in the search of cities and countries and presses the first result. */
 async function choose(...texts: string[]) {
-  await press('Añadir ciudad o país')
+  await press('Añadir ciudad, país o lugar')
   for (const text of texts) {
     await userEvent.type(field('Ciudad o país'), text)
     await userEvent.click(within((await screen.findAllByRole('listitem'))[0]).getByRole('button'))
@@ -175,7 +175,7 @@ test('explains what is wrong and takes the user to it', async () => {
 test('a city is added once, and the search is empty for the next one', async () => {
   await openTrips()
   await press('Añadir viaje')
-  await press('Añadir ciudad o país')
+  await press('Añadir ciudad, país o lugar')
 
   await userEvent.type(field('Ciudad o país'), 'rom')
   expect(await screen.findByText('Ciudad · Italia')).toBeInTheDocument()
@@ -194,7 +194,7 @@ test('while the list of cities opens, or if it cannot, the countries can be adde
   vi.mocked(loadCities).mockReturnValue(new Promise((_resolve, reject) => { fail = reject }))
   await openTrips()
   await press('Añadir viaje')
-  await press('Añadir ciudad o país')
+  await press('Añadir ciudad, país o lugar')
   expect(screen.getByText('Abriendo la lista de ciudades...')).toBeInTheDocument()
 
   await act(async () => {
@@ -209,19 +209,20 @@ test('while the list of cities opens, or if it cannot, the countries can be adde
   expect(screen.queryByRole('button', { name: 'Quitar Portugal' })).not.toBeInTheDocument()
 })
 
-const TOWN = { name: 'Aldea Inventada', address: 'Italia', location: { lat: 42, lng: 13 }, country: 'IT' }
+const TOWN = { name: 'Aldea Inventada', address: 'Italia', location: { lat: 42, lng: 13 }, country: 'IT', isTown: true as const }
 
-/** Opens the search of a town on the Internet, with this answer. */
+/** Opens the search on the Internet, with this answer. */
 async function searchTown(answer: SearchResult) {
   vi.mocked(findPlaces).mockResolvedValue(answer)
   await openTrips()
   await press('Añadir viaje')
-  await press('Añadir ciudad o país')
-  expect(screen.queryByRole('button', { name: /buscar un pueblo/ })).not.toBeInTheDocument()
+  await press('Añadir ciudad, país o lugar')
+  expect(screen.queryByRole('button', { name: /por internet/ })).not.toBeInTheDocument()
   await userEvent.type(field('Ciudad o país'), ' Aldea ')
   expect(await screen.findByText('No está en la lista.')).toBeInTheDocument()
-  await press('No está: buscar un pueblo por internet')
-  expect(await heading('Buscar un pueblo')).toBeInTheDocument()
+  await press('No está: buscar por internet o con un Plus Code')
+  expect(await heading('Buscar un lugar')).toBeInTheDocument()
+  expect(screen.getByText('También puedes pegar el Plus Code que enseña Google Maps.')).toBeInTheDocument()
   expect(findPlaces).not.toHaveBeenCalled()
   await press('Buscar')
 }
@@ -229,8 +230,8 @@ async function searchTown(answer: SearchResult) {
 test('a town that is not in the list is looked for on the Internet, without saying where the user is', async () => {
   await searchTown({ places: [{ ...TOWN, name: 'Sin país', country: undefined }, { ...TOWN, country: 'XX' }, TOWN] })
 
-  expect(vi.mocked(findPlaces).mock.calls).toEqual([['Aldea', undefined, true]])
-  await waitFor(() => { expect(rows()).toEqual(['Aldea InventadaItalia']) })
+  expect(vi.mocked(findPlaces).mock.calls).toEqual([['Aldea', undefined, false]])
+  await waitFor(() => { expect(rows()).toEqual(['Aldea InventadaCiudad o pueblo · Italia']) })
   await press(/^Aldea Inventada/)
 
   expect(await heading('Dónde')).toBeInTheDocument()
@@ -243,13 +244,14 @@ test('a town that is not in the list is looked for on the Internet, without sayi
     ])
   })
   expect((await db.trips.toArray())[0].cities[0]).not.toHaveProperty('address')
+  expect((await db.trips.toArray())[0].cities[0]).not.toHaveProperty('kind')
 })
 
 test.each<[SearchResult, string]>([
-  [{ places: [] }, 'No hay resultados. Revisa cómo está escrito.'],
-  [{ problem: 'offline' }, 'Para buscar hace falta conexión. Puedes añadir solo el país y completar el viaje más tarde.'],
-  [{ problem: 'unavailable' }, 'El buscador no responde. Inténtalo más tarde o añade solo el país.'],
-])('explains that no town was found: %j', async (answer, text) => {
+  [{ places: [] }, 'No hay resultados. Revisa cómo está escrito o pega su Plus Code de Google Maps.'],
+  [{ problem: 'offline' }, 'Para buscar hace falta conexión. Puedes pegar un Plus Code, o añadir solo el país y completar el viaje más tarde.'],
+  [{ problem: 'unavailable' }, 'El buscador no responde. Inténtalo más tarde, pega un Plus Code o añade solo el país.'],
+])('explains that nothing was found: %j', async (answer, text) => {
   await searchTown(answer)
 
   expect(await screen.findByText(text)).toBeInTheDocument()

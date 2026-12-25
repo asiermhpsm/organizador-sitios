@@ -5,6 +5,7 @@ import { countryName } from '../domain/countries'
 import { toDay } from '../domain/dates'
 import type { FoundPlace } from '../domain/geocoding'
 import { MAX_TRIP_PHOTOS } from '../domain/photo'
+import type { Coordinates } from '../domain/place'
 import { tripTitle, type Trip } from '../domain/trip'
 import {
   addCity, addCountry, EMPTY_TRIP_FORM, parseTripForm, toTripForm, type DateKind, type TripForm, type TripFormErrors,
@@ -29,21 +30,23 @@ const DATE_KINDS: { value: DateKind; label: string }[] = [
 interface TripFormScreenProps {
   /** Trip to edit; without it, a new one is added. */
   trip?: Trip
+  /** Where the user is, if known. */
+  position?: Coordinates
   onCancel: () => void
   onSaved: () => void
   onDeleted: () => void
 }
 
 /** Screen to add or edit a trip already made. */
-export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
+export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
   const [form, setForm] = useState<TripForm>(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM))
   const [errors, setErrors] = useState<TripFormErrors>({})
   const [expanded, setExpanded] = useState(Boolean(trip && (trip.photos ?? trip.rating ?? trip.notes)))
   const photos = usePhotoDraft(trip?.photos, MAX_TRIP_PHOTOS)
   // Read as soon as the form opens, so that it is ready when the user searches.
   const cities = useCities()
-  // What is open over the form. A town starts with the text that was not found.
-  const [search, setSearch] = useState<{ town?: string }>()
+  // What is open over the form. The search on the Internet starts with the text that was not found.
+  const [search, setSearch] = useState<{ place?: string }>()
   const [message, setMessage] = useState('')
   const { run, working, failure } = useAction()
   const notesId = useId()
@@ -96,8 +99,8 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
       : addCountry(current, destination.country.code)))
   }
 
-  const addTown = ({ name, location, country = '' }: FoundPlace) => {
-    add({ city: { name, location, country } })
+  const addFound = ({ name, location, country = '', isTown }: FoundPlace) => {
+    add({ city: { name, ...(!isTown && { kind: 'place' }), location, country } })
     setSearch({})
   }
 
@@ -131,12 +134,13 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
     </div>
   )
 
-  if (search?.town !== undefined) {
+  if (search?.place !== undefined) {
     return (
       <PlaceSearchScreen
-        initialText={search.town}
+        initialText={search.place}
         saving="el viaje"
-        onChoose={addTown}
+        near={form.cities.at(-1)?.location ?? position}
+        onChoose={addFound}
         onCancel={() => { setSearch({}) }}
       />
     )
@@ -147,7 +151,7 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
         cities={cities}
         chosen={chosen}
         onAdd={add}
-        onSearchTown={(town) => { setSearch({ town }) }}
+        onSearchTown={(place) => { setSearch({ place }) }}
         onDone={() => { setSearch(undefined) }}
       />
     )
@@ -174,7 +178,7 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
           {chosen}
           <button type="button" className="secondary locate" onClick={() => { setSearch({}) }}>
             <Icon path={ICONS.search} />
-            Añadir ciudad o país
+            Añadir ciudad, país o lugar
           </button>
         </section>
         <Choices

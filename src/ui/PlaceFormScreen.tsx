@@ -161,6 +161,8 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
         />
         <LocationsField
           form={form}
+          name={form.name}
+          position={position}
           error={errors.coordinates}
           onErrorChange={(coordinates) => { setErrors({ ...errors, coordinates }) }}
           onChange={change}

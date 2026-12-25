@@ -136,4 +136,4 @@ La cobertura es un mínimo, no el objetivo: indica qué código se ejecuta, no s
 - Reloj, azar y ubicación se simulan, para que el resultado sea siempre el mismo. Una prueba que falle a veces se arregla; no se repite hasta que pase.
 
 ## Después de la versión mínima
-Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), viajes (`docs/plan-viajes.md`) y varias ubicaciones por sitio con aviso de duplicados (`docs/plan-ubicaciones.md`). El archivo para Excel se ha descartado.
+Mapa con OpenFreeMap (`docs/plan-mapa.md`), búsqueda por nombre con Photon (`docs/plan-busqueda.md`), sección de Ideas (`docs/plan-ideas.md`), fotos (`docs/plan-fotos.md`), viajes (`docs/plan-viajes.md`) y varias ubicaciones por sitio con aviso de duplicados (`docs/plan-ubicaciones.md`). Después, Plus Codes de Google Maps y otros lugares en los viajes (`docs/plan-google-maps.md`). El archivo para Excel se ha descartado.

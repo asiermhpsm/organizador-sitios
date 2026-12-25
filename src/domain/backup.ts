@@ -12,7 +12,7 @@ import { areTripDates, type TripDates } from './tripDates'
  * Format of the file. A change adds 1, converts the old copies in `parseBackup` and keeps a sample of
  * the previous one in `tests/fixtures`.
  */
-const FORMAT = 5
+const FORMAT = 6
 
 /** Copy of everything saved. */
 export interface Backup extends Library {
@@ -151,6 +151,7 @@ const isCountry: Check = (value) => typeof value === 'string' && findCountry(val
 
 const isCity = hasFields<City>({
   name: isFilled,
+  kind: optional(isOneOf('place')),
   country: isCountry,
   location: isLocation,
   province: optional(isFilled),
@@ -190,6 +191,7 @@ const MISSING: Partial<Record<number, string[]>> = {
   2: ['photos', 'trips', 'marks', 'home'],
   3: ['trips', 'marks', 'home'],
   4: [],
+  5: [],
 }
 
 /** Turns an old copy into one without what did not exist. Without photos, it is as a copy made without them. */

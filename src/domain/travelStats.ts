@@ -1,6 +1,6 @@
 import { CONTINENT_NAMES, COUNTRIES, COUNTRY_COUNT, findCountry, type Continent, type Country } from './countries'
 import { markedProvinces } from './provinces'
-import { isSameCity, type City, type Mark, type Trip } from './trip'
+import { isSameCity, isTown, type City, type Mark, type Trip } from './trip'
 import { tripDays } from './tripDates'
 
 /** How much of a continent has been visited. */
@@ -23,6 +23,8 @@ export interface TravelStats {
   /** From the most to the least visited. The Antarctica, which has no countries, is only there if it was visited. */
   continents: ContinentStats[]
   cities: number
+  /** Places of the trips that are not towns. */
+  otherPlaces: number
   trips: number
   /** Days away, and the trips with exact dates that they come from. */
   days: number
@@ -48,7 +50,7 @@ export function wantedCountries(trips: Trip[], marks: Mark[]): Set<string> {
   return new Set(markedCountries(marks, 'wanted').filter((code) => !visited.has(code)))
 }
 
-/** Returns the cities of the trips once each, in the same order. */
+/** Returns the cities and other places of the trips once each, in the same order. */
 export function distinctCities(trips: Trip[]): City[] {
   const byName = new Map<string, City[]>()
   for (const city of trips.flatMap(({ cities }) => cities)) {
@@ -65,6 +67,8 @@ export function summarizeTravels(trips: Trip[], marks: Mark[]): TravelStats {
   const countries = visited.filter(({ counts }) => counts)
   const reached = new Set(visited.map(({ continent }) => continent))
   const days = trips.flatMap(({ dates }) => (dates && tripDays(dates)) ?? [])
+  const cities = distinctCities(trips)
+  const towns = cities.filter(isTown).length
 
   const isIn = (continent: Continent) => (country: Country) => country.continent === continent
   const continents = (Object.keys(CONTINENT_NAMES) as Continent[])
@@ -82,7 +86,8 @@ export function summarizeTravels(trips: Trip[], marks: Mark[]): TravelStats {
     territories: visited.length - countries.length,
     continentCount: reached.size,
     continents,
-    cities: distinctCities(trips).length,
+    cities: towns,
+    otherPlaces: cities.length - towns,
     trips: trips.length,
     days: days.reduce((sum, count) => sum + count, 0),
     exactTrips: days.length,
@@ -92,6 +97,7 @@ export function summarizeTravels(trips: Trip[], marks: Mark[]): TravelStats {
 /** What is known about the visits to a country. */
 export interface CountryVisits {
   trips: Trip[]
+  /** Its cities and other places. */
   cities: City[]
   /** First and last known dates, as precise as they were written. */
   first?: string

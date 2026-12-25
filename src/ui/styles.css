@@ -863,6 +863,13 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* What a place of a trip still needs once its code has been read. */
+.code-place {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* The lines between results reach the edge, as in the list of places. */
 .search-results {
   margin-right: -20px;

@@ -39,6 +39,38 @@ export function countryView({ features }: Outlines, code: string, size: Size): M
   return fitView(points, size, MAX_COUNTRY_ZOOM, COUNTRY_MARGIN)
 }
 
+/** Says whether a point is inside a ring: a line from it to the east crosses the ring an odd number of times. */
+function isInside({ lat, lng }: Coordinates, ring: Position[]): boolean {
+  let inside = false
+  for (let i = 1; i < ring.length; i++) {
+    const [[lngA, latA], [lngB, latB]] = [ring[i - 1], ring[i]]
+    if (latA > lat !== latB > lat && lng < lngA + ((lat - latA) / (latB - latA)) * (lngB - lngA)) inside = !inside
+  }
+  return inside
+}
+
+/**
+ * Returns the code of the shape where a point is. The outlines are simplified, so a town on the coast can be out of all
+ * of them: it belongs to the nearest one.
+ */
+export function shapeAt({ features }: Outlines, point: Coordinates): string {
+  const shapes = features.map(({ properties: { code }, geometry }) => (
+    { code, rings: geometry.type === 'Point' ? [[geometry.coordinates]] : geometry.coordinates.flat() }
+  ))
+  // A hole is another ring, which makes the number even again.
+  const found = shapes.find(({ rings }) => rings.filter((ring) => isInside(point, ring)).length % 2 === 1)
+  if (found) return found.code
+
+  const narrowing = Math.cos((point.lat * Math.PI) / 180)
+  const distances = shapes.map(({ code, rings }) => ({
+    code,
+    distance: rings.flat().reduce((least, [lng, lat]) => (
+      Math.min(least, Math.hypot((lng - point.lng) * narrowing, lat - point.lat))
+    ), Infinity),
+  }))
+  return distances.reduce((nearest, other) => (other.distance < nearest.distance ? other : nearest)).code
+}
+
 /** Returns how high a latitude is in a flat map, in the same units as the degrees of longitude. */
 export function mercator(latitude: number): number {
   const limited = Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude))

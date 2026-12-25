@@ -71,6 +71,21 @@ test.each([
     .toStrictEqual([{ name: 'Bar', address: '', location: AT, ...expected }])
 })
 
+test.each([
+  [{ type: 'city', osm_key: 'boundary', osm_value: 'administrative' }, true],
+  [{ type: 'city', osm_key: 'place', osm_value: 'village' }, true],
+  [{ type: 'district', osm_key: 'place', osm_value: 'hamlet' }, true],
+  [{ osm_key: 'place', osm_value: 'town' }, true],
+  [{ type: 'other', osm_key: 'natural', osm_value: 'peak' }, false],
+  [{ type: 'other', osm_key: 'waterway', osm_value: 'waterfall' }, false],
+  [{ type: 'other', osm_key: 'place', osm_value: 'island' }, false],
+  [{ type: 'house', osm_key: 'amenity', osm_value: 'village' }, false],
+  [{}, false],
+])('tells a town from another place: %j', (properties, isTown) => {
+  expect(parseSearchResults(photonAnswer({ name: 'Bar', ...properties, ...AT })))
+    .toStrictEqual([{ name: 'Bar', address: '', location: AT, country: 'ES', ...(isTown && { isTown: true }) }])
+})
+
 test('accepts the limits of the coordinates', () => {
   const corners = [{ lat: 90, lng: 180 }, { lat: -90, lng: -180 }]
   const places = parseSearchResults(photonAnswer(...corners.map((corner) => ({ name: 'Polo', ...corner }))))

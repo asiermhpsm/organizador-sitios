@@ -4,9 +4,14 @@ import type { Coordinates, Rating } from './place'
 import { normalizeText } from './text'
 import type { TripDates } from './tripDates'
 
-/** City of a trip. It is copied from the list of cities, so that an update of the list never changes a trip. */
+/**
+ * City of a trip, or another place that is not a town, such as a waterfall. It is copied from the list of cities, so
+ * that an update of the list never changes a trip.
+ */
 export interface City {
   name: string
+  /** Absent in a city or a town. Another place counts apart. */
+  kind?: 'place'
   /** Code of its country. */
   country: string
   location: Coordinates
@@ -61,16 +66,27 @@ export function tripFlags({ countries }: TripData): string {
   return countries.map(countryFlag).join('')
 }
 
-/** Writes the cities of a trip, for example "Roma y Florencia". */
-export function describeCities({ cities }: TripData): string {
+/** Says whether it is a city or a town, and not another place. */
+export function isTown({ kind }: City): boolean {
+  return kind === undefined
+}
+
+/** Writes some cities, for example "Roma y Florencia". */
+export function describeCities({ cities }: Pick<TripData, 'cities'>): string {
   return joinWords(cities.map(({ name }) => name))
 }
 
-/** Returns the name of a trip or, without it, its cities or its countries. Of three or more cities, only the first is written. */
+/**
+ * Returns the name of a trip or, without it, its cities and other places, or its countries. Of three or more, only the
+ * first is written.
+ */
 export function tripTitle(trip: TripData): string {
   const { name, cities } = trip
   if (name) return name
-  if (cities.length > 2) return joinWords([cities[0].name, `${String(cities.length - 1)} ciudades más`])
+  if (cities.length > 2) {
+    const others = cities.slice(1)
+    return joinWords([cities[0].name, `${String(others.length)} ${others.every(isTown) ? 'ciudades' : 'lugares'} más`])
+  }
   return cities.length > 0 ? describeCities(trip) : describeCountries(trip)
 }
 

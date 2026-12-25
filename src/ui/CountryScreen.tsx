@@ -1,8 +1,8 @@
 import { setMark } from '../data/marks'
 import { CONTINENT_NAMES, type Country } from '../domain/countries'
-import { countTrips, joinWords } from '../domain/describe'
+import { countTrips } from '../domain/describe'
 import { fixedCountries, visitedCountries, visitsTo, wantedCountries } from '../domain/travelStats'
-import { sortTrips, type Mark, type Trip } from '../domain/trip'
+import { describeCities, isTown, sortTrips, type Mark, type Trip } from '../domain/trip'
 import { describeMonth, describeTripDates } from '../domain/tripDates'
 import { Icon, ICONS } from './Icon'
 import { TripRows } from './TripRows'
@@ -30,7 +30,8 @@ export function CountryScreen({ country, trips, marks, backLabel, onBack, onOpen
   const details = [
     { label: 'Primera vez', value: first },
     { label: 'Última vez', value: last === first ? undefined : last },
-    { label: 'Ciudades', value: joinWords(visits.cities.map((city) => city.name)) },
+    { label: 'Ciudades', value: describeCities({ cities: visits.cities.filter(isTown) }) },
+    { label: 'Otros lugares', value: describeCities({ cities: visits.cities.filter((city) => !isTown(city)) }) },
   ].filter(({ value }) => value)
   const state = visits.trips.length > 0
     ? countTrips(visits.trips.length)

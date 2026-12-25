@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatCoordinates } from '../domain/coordinates'
 import { describeLocation } from '../domain/describe'
+import type { Coordinates } from '../domain/place'
 import {
   addLocation, openLocation, removeLocation, removeOpenLocation, type LocationsForm,
 } from '../domain/locationForm'
@@ -10,6 +11,10 @@ import { TextField } from './TextField'
 
 interface LocationsFieldProps {
   form: LocationsForm
+  /** Name of the place, to look for it in Google Maps. */
+  name: string
+  /** Where the user is, if known. */
+  position?: Coordinates
   onChange: (changes: Partial<LocationsForm>) => void
   /** Why the location being written is wrong. */
   error?: string
@@ -87,6 +92,7 @@ export function LocationsField(props: LocationsFieldProps) {
             locating={locating}
             message={message}
             onMessageChange={onMessageChange}
+            onCodeRead={() => { if (error) onErrorChange(undefined) }}
           />
           {closed.length > 0 && (
             <button

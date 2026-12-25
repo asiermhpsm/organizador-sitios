@@ -2,7 +2,7 @@ import { countryName } from './countries'
 import { joinWords } from './describe'
 import { distanceBetween, formatDistance } from './distance'
 import { distinctCities } from './travelStats'
-import { tripTitle, type City, type Trip } from './trip'
+import { isTown, tripTitle, type City, type Trip } from './trip'
 import { describeMonth } from './tripDates'
 
 /** Something curious about all the trips, ready to show. */
@@ -33,7 +33,7 @@ export function travelFacts(trips: Trip[], home?: City): Fact[] {
   const cities = distinctCities(trips)
   const starts = trips.flatMap(({ dates }) => dates?.start ?? [])
   const farthest = home && best(cities, ({ location }) => distanceBetween(home.location, location))
-  const northernmost = best(cities, ({ location }) => location.lat)
+  const northernmost = best(cities.filter(isTown), ({ location }) => location.lat)
   // As in the list of trips: of those in the same year, the one that only has the year is the oldest.
   const [first] = [...starts].sort()
   const oldest = trips.filter(({ dates }) => first && dates?.start === first).map(tripTitle)

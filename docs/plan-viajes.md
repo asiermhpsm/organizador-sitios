@@ -1,6 +1,6 @@
 # Plan: viajes
 
-Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 aprobada en el iPhone el 2026-12-24. Retoque de la línea temporal (banderas y nombres) programado el 2026-12-25; falta probarlo en el iPhone.
+Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 aprobada en el iPhone el 2026-12-24. Retoque de la línea temporal (banderas y nombres) aprobado en el iPhone el 2026-12-25.
 
 ## Objetivo
 Registrar los viajes ya hechos (países, ciudades y fechas) y ver resúmenes de dónde ha estado el usuario, en la línea de la aplicación Been.
@@ -95,7 +95,7 @@ Propuestos por el asistente; el usuario puede cambiarlos.
 Pedido por el usuario: ver las banderas de los países y un nombre en lugar de todas las ciudades.
 
 - Las banderas van detrás del nombre, una por país, solo en la lista de viajes. Son emojis: no hace falta ninguna librería ni archivo. En Windows se ven como dos letras, porque no trae esos dibujos.
-- El nombre pasa de "Más detalles" a ser el primer campo del formulario. Sigue siendo opcional (propuesto por el asistente; el usuario puede cambiarlo).
+- El nombre pasa de "Más detalles" a ser el primer campo del formulario. Sigue siendo opcional (confirmado por el usuario el 2026-12-25).
 - La ficha dice todas las ciudades siempre que no estén ya en el título.
 - No cambian la base de datos ni las copias.
 
@@ -104,7 +104,7 @@ Se diseña entero ahora para cambiar la base de datos una sola vez.
 
 **Trip:** `id`, `countries` (códigos ISO de dos letras, al menos uno), `cities`, `createdAt`, `updatedAt`. Opcionales: `name`, `dates`, `placeIds`, `photos`, `rating`, `notes`.
 
-- `cities`: nombre, país, posición y, si es de España, provincia. Se copian en el viaje, para que una actualización de la lista de ciudades no lo cambie.
+- `cities`: nombre, país, posición y, si es de España, provincia. Los lugares que no son ciudades llevan `kind: 'place'` (`docs/plan-google-maps.md`). Se copian en el viaje, para que una actualización de la lista de ciudades no lo cambie.
 - `dates`: `start` y `end`, como `2025`, `2025-10` o `2025-10-05`, igual de precisas las dos.
 
 **Mark:** `id` (código de país o provincia), `state` (`visited` o `wanted`), `updatedAt`.
@@ -138,7 +138,7 @@ Con el motor de Safari para ordenador y tamaño de iPhone:
 - MapLibre, que la app ya usa, dibuja el mapa plano y el globo solo con estos datos y sin ninguna conexión externa. Tarda entre 2 y 3 segundos la primera vez. No hace falta ninguna librería nueva.
 - `world-atlas` no sirve: deja rayas horizontales en el mapa plano y une los territorios de ultramar a su país. Con los archivos originales de Natural Earth no pasa.
 - 6.668 ciudades tienen nombre propio en español (Londres, Pekín, Burdeos); el resto usa el original.
-- Been exporta una copia `.been`, pero su contenido no se distingue de datos aleatorios: casi seguro está cifrada, y no hay documentación del formato (comprobado el 2026-12-24). No se puede importar. Alternativa ofrecida al usuario: preparar un archivo de Rincones con capturas o una lista de sus viajes y restaurarlo con "Mezclar".
+- Been exporta una copia `.been`, pero su contenido no se distingue de datos aleatorios: casi seguro está cifrada, y no hay documentación del formato (comprobado el 2026-12-24). No se puede importar. Descartado por el usuario el 2026-12-25, también la alternativa de prepararlo con capturas.
 
 ## Datos reales del usuario
 Es el tercer cambio de formato con datos reales en el iPhone. Mismas precauciones: prueba de actualización desde la versión publicada, en los motores de Safari y Chrome, y copia de seguridad antes de actualizar.

@@ -1,6 +1,6 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, tripDataArbitrary } from '../../tests/fixtures/trips'
+import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO, tripDataArbitrary, WATERFALL } from '../../tests/fixtures/trips'
 import { COUNTRIES } from './countries'
 import { fixedCountries, summarizeTravels, visitedCountries, visitsTo, wantedCountries } from './travelStats'
 import type { Mark } from './trip'
@@ -32,6 +32,13 @@ test('the user does not want to go to a country any more once it is visited', ()
   expect([...wantedCountries([sampleTrip({ cities: [ROME] })], [...marks, mark('ES-M')])]).toEqual(['PE'])
 })
 
+test('the places that are not towns count apart, once each, and their countries as any other', () => {
+  const trips = [sampleTrip({ cities: [ROME, WATERFALL] }), sampleTrip({ cities: [WATERFALL, { ...WATERFALL, name: 'Parque' }] })]
+
+  expect(summarizeTravels(trips, [])).toMatchObject({ countries: 1, cities: 1, otherPlaces: 2, trips: 2 })
+  expect(visitsTo('IT', trips).cities.map(({ name }) => name)).toEqual(['Roma', 'Cascada Inventada', 'Parque'])
+})
+
 test('works out every figure', () => {
   const trips = [
     sampleTrip({ cities: [ROME, FLORENCE], dates: { start: '2025-10-05', end: '2025-10-10' } }),
@@ -55,6 +62,7 @@ test('works out every figure', () => {
       { name: 'Oceanía', visited: 0, total: 15 },
     ],
     cities: 4,
+    otherPlaces: 0,
     trips: 4,
     days: 7,
     exactTrips: 2,

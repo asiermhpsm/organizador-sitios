@@ -28,6 +28,7 @@ export function TravelSummary(props: TravelSummaryProps) {
     { label: 'Continentes', value: stats.continentCount },
     ...(stats.territories > 0 ? [{ label: 'Otros territorios', value: stats.territories }] : []),
     { label: 'Ciudades', value: stats.cities },
+    ...(stats.otherPlaces > 0 ? [{ label: 'Otros lugares', value: stats.otherPlaces }] : []),
     { label: 'Viajes', value: stats.trips },
     ...(stats.exactTrips > 0
       ? [{ label: `Días fuera, en ${countTrips(stats.exactTrips)} con fechas exactas`, value: stats.days }]
@@ -92,7 +93,7 @@ export function TravelSummary(props: TravelSummaryProps) {
               </div>
             ))}
           </dl>
-          {stats.cities > 0 && (
+          {stats.cities + stats.otherPlaces > 0 && (
             <button type="button" className="link" onClick={onChooseHome}>
               {home ? `Cambiar mi ciudad (${home.name})` : 'Elegir mi ciudad para saber lo más lejos de casa'}
             </button>

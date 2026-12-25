@@ -1,5 +1,6 @@
 import { formatCoordinates, parseCoordinates } from './coordinates'
 import { locationsOf, type PlaceData, type PlaceLocation } from './place'
+import { parsePlusCode } from './plusCode'
 
 /**
  * Locations of a place in its form. Only one is written at a time: the others are closed, and are always right.
@@ -15,6 +16,7 @@ export interface LocationsForm {
 }
 
 export const WRONG_COORDINATES = 'No reconozco estas coordenadas. Ejemplo: 40.41, -3.70'
+export const UNREAD_CODE = 'Este Plus Code no se ha podido leer. Escribe detrás su ciudad. Ejemplo: C875+G4 Madrid'
 export const REPEATED_LOCATION = 'Esta ubicación ya está añadida.'
 
 /** A place without locations, ready to write the first one. */
@@ -27,6 +29,11 @@ const open = ({ label = '', ...location }: PlaceLocation, closed: PlaceLocation[
 const allClosed = (closed: PlaceLocation[]): LocationsForm => (
   { coordinates: '', label: '', closed, openAt: undefined }
 )
+
+/** Explains why a text is not a location. */
+export function explainLocation(text: string): string {
+  return parsePlusCode(text) ? UNREAD_CODE : WRONG_COORDINATES
+}
 
 /** Fills the form with the locations of a place. If there are several, all of them are closed. */
 export function toLocationsForm(place: PlaceData): LocationsForm {
@@ -41,7 +48,7 @@ export function parseLocations({ coordinates, label, closed, openAt }: Locations
 ) {
   if (openAt === undefined || !coordinates.trim()) return { locations: closed }
   const location = parseCoordinates(coordinates)
-  if (!location) return { error: WRONG_COORDINATES }
+  if (!location) return { error: explainLocation(coordinates) }
   const written = formatCoordinates(location)
   if (closed.some((other) => formatCoordinates(other) === written)) return { error: REPEATED_LOCATION }
   const name = label.trim()
