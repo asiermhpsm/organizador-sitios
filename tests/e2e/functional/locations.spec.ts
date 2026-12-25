@@ -51,12 +51,14 @@ test('a place with three locations is added, seen everywhere and changed', async
   await button(page, 'Mapa').tap()
   await expect(button(page, 'Café Luna, Norte, Otros, pendiente')).toBeInViewport({ ratio: 1 })
   await page.getByRole('region', { name: 'Mapa' }).focus()
-  for (let i = 0; i < 5; i++) {
+  const sol = button(page, 'Café Luna, Sol, Otros, pendiente')
+  // A key pressed before the map stops zooms out less than a whole step, so they are not counted.
+  await expect(async () => {
     await page.keyboard.press('-')
-    await page.waitForTimeout(400)
-  }
+    await expect(sol).toBeInViewport({ ratio: 1, timeout: 400 })
+  }).toPass()
   await expect(button(page, /^Café Luna, .*, Otros, pendiente$/)).toHaveCount(3)
-  await button(page, 'Café Luna, Sol, Otros, pendiente').tap()
+  await sol.tap()
   await expect(rows(page)).toHaveText(['Café LunaSolOtros9,7 kmPendiente'])
   await rows(page).getByRole('button').tap()
   await expect(ways(page)).toHaveCount(3)
