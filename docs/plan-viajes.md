@@ -1,6 +1,6 @@
 # Plan: viajes
 
-Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 aprobada en el iPhone el 2026-12-24.
+Estado: plan y maquetas aprobados el 2026-12-24. Fase 1 aprobada en el iPhone el 2026-12-24. Fase 2 aprobada en el iPhone el 2026-12-24. Fase 3 aprobada en el iPhone el 2026-12-24. Retoque de la línea temporal (banderas y nombres) programado el 2026-12-25; falta probarlo en el iPhone.
 
 ## Objetivo
 Registrar los viajes ya hechos (países, ciudades y fechas) y ver resúmenes de dónde ha estado el usuario, en la línea de la aplicación Been.
@@ -36,7 +36,7 @@ Maquetas: https://claude.ai/artifact/XobcCtim6rHD1mi4BJEvCT (privadas, con viaje
 - Una sola búsqueda para ciudades y países. Elegir una ciudad añade su país. Primero, las que empiezan por lo escrito y las más pobladas; no importan las tildes y vale el nombre español o el original.
 - "Cuándo": días, mes, año o "No lo sé". No se admiten fechas futuras ni una vuelta anterior a la ida.
 - "Guardar y añadir otro" deja el formulario vacío para el siguiente, con el mismo tipo de fecha.
-- Sin nombre, el viaje se llama como sus ciudades o, si no tiene, como sus países.
+- El nombre es el primer campo y es opcional. Sin él, el viaje se llama como sus ciudades o, si no tiene, como sus países. Con tres ciudades o más solo dice la primera: "Roma y 3 ciudades más".
 - Borrar un viaje pide confirmación. Los países que solo estaban en ese viaje dejan de salir como visitados, salvo que se hubieran marcado a mano.
 
 ### Mapa
@@ -91,6 +91,14 @@ Propuestos por el asistente; el usuario puede cambiarlos.
 - **Foto, valoración y notas:** la foto sale en pequeño a la derecha en las listas de viajes y a pantalla completa al tocarla. La valoración se cambia en la propia ficha. "Más detalles" sale abierto si el viaje tiene alguno.
 - Ajustes y las copias cuentan las provincias aparte de los países.
 
+## Retoque de la línea temporal (2026-12-25)
+Pedido por el usuario: ver las banderas de los países y un nombre en lugar de todas las ciudades.
+
+- Las banderas van detrás del nombre, una por país, solo en la lista de viajes. Son emojis: no hace falta ninguna librería ni archivo. En Windows se ven como dos letras, porque no trae esos dibujos.
+- El nombre pasa de "Más detalles" a ser el primer campo del formulario. Sigue siendo opcional (propuesto por el asistente; el usuario puede cambiarlo).
+- La ficha dice todas las ciudades siempre que no estén ya en el título.
+- No cambian la base de datos ni las copias.
+
 ## Datos
 Se diseña entero ahora para cambiar la base de datos una sola vez.
 
@@ -130,7 +138,7 @@ Con el motor de Safari para ordenador y tamaño de iPhone:
 - MapLibre, que la app ya usa, dibuja el mapa plano y el globo solo con estos datos y sin ninguna conexión externa. Tarda entre 2 y 3 segundos la primera vez. No hace falta ninguna librería nueva.
 - `world-atlas` no sirve: deja rayas horizontales en el mapa plano y une los territorios de ultramar a su país. Con los archivos originales de Natural Earth no pasa.
 - 6.668 ciudades tienen nombre propio en español (Londres, Pekín, Burdeos); el resto usa el original.
-- Been [no documenta ninguna forma de exportar los viajes](https://been.app/), solo una imagen. Hay que añadirlos a mano.
+- Been exporta una copia `.been`, pero su contenido no se distingue de datos aleatorios: casi seguro está cifrada, y no hay documentación del formato (comprobado el 2026-12-24). No se puede importar. Alternativa ofrecida al usuario: preparar un archivo de Rincones con capturas o una lista de sus viajes y restaurarlo con "Mezclar".
 
 ## Datos reales del usuario
 Es el tercer cambio de formato con datos reales en el iPhone. Mismas precauciones: prueba de actualización desde la versión publicada, en los motores de Safari y Chrome, y copia de seguridad antes de actualizar.
@@ -192,7 +200,7 @@ Hechos los cinco primeros. Del sexto falta la prueba en el iPhone. Tampoco cambi
 | Volumen | 1.000 viajes sin retrasos, búsqueda de ciudades fluida y elección entre 1.000 sitios |
 | Accesibilidad y visuales | Todas las pantallas nuevas, en claro y oscuro |
 
-Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra. En la fase 2, las que tocaban un viaje, que ahora abre su ficha, y las cifras del resumen, que tiene una sección más. En la fase 3: una provincia marcada a mano, que antes no contaba, ahora hace visitada a España; editar un viaje cambia también sus notas y su valoración, que antes conservaba porque el formulario no las mostraba; el resumen tiene dos filas más, y los recuentos dicen las provincias.
+Cambian las pruebas del comportamiento que cambia: la barra inferior con cuatro pestañas, el formato de las copias, los textos de Ajustes y de restaurar, y las capturas en las que sale la barra. En la fase 2, las que tocaban un viaje, que ahora abre su ficha, y las cifras del resumen, que tiene una sección más. En la fase 3: una provincia marcada a mano, que antes no contaba, ahora hace visitada a España; editar un viaje cambia también sus notas y su valoración, que antes conservaba porque el formulario no las mostraba; el resumen tiene dos filas más, y los recuentos dicen las provincias. En el retoque de la línea temporal: las filas de la lista llevan banderas, el nombre ya no se busca en "Más detalles" y un viaje con tres ciudades o más ya no las dice todas en el título.
 
 ## Solo se puede comprobar en el iPhone
 - La fluidez del mapa y del globo, y la memoria que usan.

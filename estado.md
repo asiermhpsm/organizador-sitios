@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
-Última actualización: 2026-12-24
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: programado y publicado el 2026-12-24, falta probarlo en el iPhone (`docs/plan-ubicaciones.md`)
+Última actualización: 2026-12-25
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: publicado el 2026-12-25, falta probarlo en el iPhone
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -70,6 +70,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - España por provincias: las de los viajes se marcan solas y las demás, a mano. Cuentan 50 provincias y 17 comunidades.
 - Países a los que quiere ir, en azul, hasta que los visita.
 - Cada viaje puede tener una foto, valoración y notas.
+- En la línea temporal, cada viaje lleva las banderas de sus países y un nombre corto, nunca todas sus ciudades. El nombre se escribe en el primer campo del formulario.
 - Imagen para compartir con el mapa y las cifras, sin nada más de los viajes. El mapa grande se ve plano o como un globo.
 
 ### Copias de seguridad
@@ -113,7 +114,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone las varias ubicaciones y el aviso de duplicados. Antes de actualizar, crea una copia de seguridad.
-2. No quedan más fases pendientes.
+1. El usuario prueba en el iPhone las banderas y los nombres de la línea temporal.
+2. Pendiente de respuesta: pasar los viajes de Been con capturas o una lista, porque su copia no se puede leer (`docs/plan-viajes.md`).
+3. No quedan más fases pendientes.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

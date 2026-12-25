@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
-import { FLORENCE, ROME, sampleTrip, TOKYO } from '../../tests/fixtures/trips'
-import { describeCountries, groupByYear, isSameCity, searchTrips, sortTrips, tripTitle } from './trip'
+import { FLORENCE, GRANADA, ROME, sampleTrip, TOKYO } from '../../tests/fixtures/trips'
+import {
+  describeCities, describeCountries, groupByYear, isSameCity, searchTrips, sortTrips, tripFlags, tripTitle,
+} from './trip'
 
 const at = (start: string, createdAt = 1) => sampleTrip({ name: `${start} ${String(createdAt)}`, dates: { start, end: start }, createdAt })
 
@@ -8,6 +10,22 @@ test('a trip is called as its cities, or as its countries, unless it has a name'
   expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE] }))).toBe('Roma y Florencia')
   expect(tripTitle(sampleTrip({ countries: ['NL', 'BE'] }))).toBe('Países Bajos y Bélgica')
   expect(tripTitle(sampleTrip({ cities: [ROME], name: 'Luna de miel' }))).toBe('Luna de miel')
+})
+
+test('a trip without a name and with many cities only says the first one', () => {
+  expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE, TOKYO] }))).toBe('Roma y 2 ciudades más')
+  expect(tripTitle(sampleTrip({ cities: [TOKYO, ROME, FLORENCE, GRANADA] }))).toBe('Tokio y 3 ciudades más')
+  expect(tripTitle(sampleTrip({ cities: [ROME, FLORENCE, TOKYO], name: 'Vuelta al mundo' }))).toBe('Vuelta al mundo')
+})
+
+test('writes all the cities', () => {
+  expect(describeCities(sampleTrip({ cities: [ROME, FLORENCE, TOKYO] }))).toBe('Roma, Florencia y Tokio')
+  expect(describeCities(sampleTrip())).toBe('')
+})
+
+test('has the flag of each country, in the same order', () => {
+  expect(tripFlags(sampleTrip({ cities: [TOKYO, ROME, FLORENCE] }))).toBe('🇯🇵🇮🇹')
+  expect(tripFlags(sampleTrip({ countries: ['PT'] }))).toBe('🇵🇹')
 })
 
 test('writes the countries', () => {

@@ -203,7 +203,7 @@ test('adds a trip and sees the summary and the map without connection', async ({
   await page.getByRole('button', { name: 'Hecho' }).click()
   await page.getByRole('button', { name: 'No lo sé' }).click()
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-  await expect(page.getByRole('listitem')).toHaveText(['FlorenciaItalia'])
+  await expect(page.getByRole('listitem')).toHaveText(['Florencia 🇮🇹Italia'])
 
   await page.getByRole('button', { name: 'Resumen' }).click()
   await expect(page.getByText('1 país')).toBeVisible()

@@ -97,6 +97,12 @@ const TRIPS = [
   { countries: ['PT', 'GL', 'BR'] },
 ]
 
+/** Trip without a name and with too many cities to write them all. */
+const ROUTE = {
+  countries: ['CH', 'AT', 'DE'], dates: { start: '2025-07', end: '2025-07' },
+  cities: [city('Zúrich', 'CH', 47.37, 8.55), city('Viena', 'AT', 48.21, 16.37), city('Berlín', 'DE', 52.52, 13.41)],
+}
+
 /** Countries to visit and provinces marked by hand. */
 const MARKS = [
   ...['PE', 'IS', 'NZ'].map((id) => ({ id, state: 'wanted' })),
@@ -337,7 +343,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByLabel('Ciudad').fill('gran')
     await expect(page.getByRole('listitem').first()).toBeVisible()
   },
-  trips: async (page) => { await openTrips(page, 'Viajes') },
+  trips: async (page) => { await openTrips(page, 'Viajes', [...TRIPS, ROUTE]) },
   trip: async (page) => {
     await openTrips(page, 'Viajes')
     await page.getByText('Roma y Florencia').tap()

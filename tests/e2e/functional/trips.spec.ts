@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { COUNTRIES } from '../../../src/domain/countries'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeSearch } from '../fakeSearch'
 import { createOldDatabase, OLD_DATABASES, readDatabase } from '../oldDatabase'
@@ -44,7 +45,7 @@ test('what the previous version saved is all there, and trips can be added next 
   await choose(page, 'portugal')
   await button(page, 'No lo sé').tap()
   await button(page, 'Guardar').tap()
-  await expect(rows(page)).toHaveText(['Portugal'])
+  await expect(rows(page)).toHaveText(['Portugal 🇵🇹'])
   await page.reload()
 
   await tab(page, 'Viajes').tap()
@@ -67,7 +68,6 @@ test('several trips can be added in a row, and everything is counted', async ({ 
   await choose(page, 'tokio')
   await button(page, 'Mes').tap()
   await page.getByLabel('Mes del viaje').fill('2019-04')
-  await button(page, 'Más detalles').tap()
   await page.getByLabel('Nombre del viaje').fill('Cerezos')
   await button(page, 'Guardar y añadir otro').tap()
   await expect(page.getByText('Guardado: Cerezos.')).toBeInViewport()
@@ -78,7 +78,7 @@ test('several trips can be added in a row, and everything is counted', async ({ 
   await button(page, 'Guardar').tap()
 
   await expect(rows(page)).toHaveText([
-    'Florencia y RomaItalia · 5 al 10 oct · 6 días', 'CerezosJapón · abril', 'Portugal',
+    'Florencia y Roma 🇮🇹Italia · 5 al 10 oct · 6 días', 'Cerezos 🇯🇵Japón · abril', 'Portugal 🇵🇹',
   ])
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['2025', '2019', '2018'])
   await page.reload()
@@ -111,13 +111,34 @@ test('a wrong date is explained, and a trip can be edited and deleted', async ({
   await button(page, 'Guardar').tap()
   await expect(page.getByText('Italia · 5 al 12 de octubre de 2025 · 8 días')).toBeVisible()
   await button(page, 'Viajes').tap()
-  await expect(rows(page).first()).toHaveText('RomaItalia · 5 al 12 oct · 8 días')
+  await expect(rows(page).first()).toHaveText('Roma 🇮🇹Italia · 5 al 12 oct · 8 días')
 
   await rows(page).first().getByRole('button').tap()
   await button(page, 'Editar').tap()
   page.once('dialog', (dialog) => { void dialog.accept() })
   await button(page, 'Borrar viaje').tap()
-  await expect(rows(page)).toHaveText(['Portugal'])
+  await expect(rows(page)).toHaveText(['Portugal 🇵🇹'])
+})
+
+test('a trip with many cities is short in the list until it gets a name', async ({ page }) => {
+  const cities = ['Roma', 'Siena', 'Pisa', 'Lucca'].map((name) => ({ ...ROME, name }))
+  await openWith(page, [], [], [{ ...ITALY, countries: ['IT', 'VA'], cities }])
+  await tab(page, 'Viajes').tap()
+  await part(page, 'Viajes').tap()
+  await expect(rows(page)).toHaveText(['Roma y 3 ciudades más 🇮🇹🇻🇦Italia y Ciudad del Vaticano · 5 al 10 oct · 6 días'])
+
+  await rows(page).getByRole('button').tap()
+  await expect(page.getByRole('definition')).toHaveText(['Roma, Siena, Pisa y Lucca'])
+  await button(page, 'Editar').tap()
+  await page.getByLabel('Nombre del viaje').fill('Ruta por la Toscana')
+  await button(page, 'Guardar').tap()
+  await expect(title(page)).toHaveText('Ruta por la Toscana')
+  await page.reload()
+
+  await tab(page, 'Viajes').tap()
+  await part(page, 'Viajes').tap()
+  await expect(rows(page)).toHaveText(['Ruta por la Toscana 🇮🇹🇻🇦Italia y Ciudad del Vaticano · 5 al 10 oct · 6 días'])
+  expect(await readDatabase(page)).toMatchObject({ trips: [{ name: 'Ruta por la Toscana', cities, countries: ['IT', 'VA'] }] })
 })
 
 test('a town that is not in the list is found on the Internet', async ({ page }) => {
@@ -135,7 +156,7 @@ test('a town that is not in the list is found on the Internet', async ({ page })
   await button(page, 'No lo sé').tap()
   await button(page, 'Guardar').tap()
 
-  await expect(rows(page)).toHaveText(['Aldea InventadaEspaña'])
+  await expect(rows(page)).toHaveText(['Aldea Inventada 🇪🇸España'])
   expect(calls).toEqual(['https://photon.komoot.io/api/?q=aldea+inventada&limit=10&lang=default&osm_tag=place'])
   expect(await readDatabase(page)).toMatchObject({
     trips: [{ countries: ['ES'], cities: [{ name: 'Aldea Inventada', country: 'ES', location: { lat: 40.01, lng: -3.02 } }] }],
@@ -299,6 +320,7 @@ test('long texts and many cities fit the screen', async ({ page }) => {
   const cities = Array.from({ length: 30 }, (_, i) => ({ ...ROME, name: `${i ? 'Ciudad' : long} ${String(i)}` }))
   await openWith(page, [{ name: long, location: ROME.location }], [], [
     { ...ITALY, cities, countries: ['IT', 'GS', 'CD', 'VC'], placeIds: ['0'] }, { ...PORTUGAL, name: long },
+    { countries: COUNTRIES.slice(0, 60).map(({ code }) => code), name: 'Vuelta al mundo' },
   ])
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth
     + [...document.querySelectorAll('main, .place-list')].reduce((sum, box) => sum + box.scrollWidth - box.clientWidth, 0))

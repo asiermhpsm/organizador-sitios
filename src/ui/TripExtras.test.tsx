@@ -118,7 +118,7 @@ test('adds a trip with its cover, its rating and its notes, and all is on its pa
   await userEvent.type(field('Notas'), 'Volver en primavera.')
   await press('Guardar')
 
-  await waitFor(() => { expect(rows()).toEqual(['RomaItalia']) })
+  await waitFor(() => { expect(rows()).toEqual(['Roma 🇮🇹Italia']) })
   await waitForPhoto(() => document.querySelector('.thumbnail img'), photo.thumbnail)
   await press(/^Roma/)
   expect(await heading('Roma')).toBeInTheDocument()

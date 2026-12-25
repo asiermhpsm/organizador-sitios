@@ -1,6 +1,6 @@
 # Plan: varias ubicaciones y aviso de duplicados
 
-Estado: plan rehecho el 2026-12-24 para añadir las varias ubicaciones, a petición del usuario. Preguntas respondidas el 2026-12-24. Maquetas aprobadas y fase programada el 2026-12-24. Falta probarla en el iPhone.
+Estado: plan rehecho el 2026-12-24 para añadir las varias ubicaciones, a petición del usuario. Preguntas respondidas el 2026-12-24. Maquetas aprobadas y fase programada el 2026-12-24. Aprobada en el iPhone el 2026-12-25.
 
 ## Objetivo
 1. Guardar un sitio con varios locales (una cadena, un parque con varias entradas) una sola vez, con todas sus ubicaciones.

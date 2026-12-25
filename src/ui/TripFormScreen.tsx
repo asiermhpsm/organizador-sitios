@@ -38,7 +38,7 @@ interface TripFormScreenProps {
 export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
   const [form, setForm] = useState<TripForm>(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM))
   const [errors, setErrors] = useState<TripFormErrors>({})
-  const [expanded, setExpanded] = useState(Boolean(trip && (trip.name ?? trip.photos ?? trip.rating ?? trip.notes)))
+  const [expanded, setExpanded] = useState(Boolean(trip && (trip.photos ?? trip.rating ?? trip.notes)))
   const photos = usePhotoDraft(trip?.photos, MAX_TRIP_PHOTOS)
   // Read as soon as the form opens, so that it is ready when the user searches.
   const cities = useCities()
@@ -163,6 +163,12 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
         <p role="status" className="hint">{message}</p>
+        <TextField
+          label="Nombre del viaje"
+          placeholder="Opcional. Ejemplo: Luna de miel"
+          value={form.name}
+          onChange={(name) => { change({ name }) }}
+        />
         <section className="field">
           <h2>Dónde</h2>
           {chosen}
@@ -234,12 +240,6 @@ export function TripFormScreen({ trip, onCancel, onSaved, onDeleted }: TripFormS
         </button>
         {expanded && (
           <>
-            <TextField
-              label="Nombre del viaje"
-              placeholder="Si no, se llama como sus ciudades"
-              value={form.name}
-              onChange={(name) => { change({ name }) }}
-            />
             <PhotoField title="Foto de portada" draft={photos} />
             <Stars label="Valoración" value={form.rating} onChange={(rating) => { change({ rating }) }} />
             <div className="field">

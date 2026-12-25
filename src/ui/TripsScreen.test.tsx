@@ -115,7 +115,7 @@ test('adds a trip with several cities and its days', async () => {
   await press('Guardar')
 
   expect(await heading('Viajes')).toBeInTheDocument()
-  await waitFor(() => { expect(rows()).toEqual(['RomaItalia y Japón · 5 al 10 oct · 6 días']) })
+  await waitFor(() => { expect(rows()).toEqual(['Roma 🇮🇹🇯🇵Italia y Japón · 5 al 10 oct · 6 días']) })
   expect(await db.trips.toArray()).toMatchObject([
     { countries: ['IT', 'JP'], cities: [ROME], dates: { start: '2025-10-05', end: '2025-10-10' } },
   ])
@@ -127,14 +127,13 @@ test('adds several trips in a row, with the same kind of date', async () => {
   await choose('roma')
   await press('Año')
   await userEvent.type(field('Año del viaje'), '2019')
-  await press('Más detalles')
   await userEvent.type(field('Nombre del viaje'), 'Escapada')
   await press('Guardar y añadir otro')
 
   expect(await screen.findByText('Guardado: Escapada.')).toBeInTheDocument()
   expect(button('Año')).toHaveAttribute('aria-pressed', 'true')
   expect(field('Año del viaje')).toHaveValue('')
-  expect(screen.queryByLabelText('Nombre del viaje')).not.toBeInTheDocument()
+  expect(field('Nombre del viaje')).toHaveValue('')
   expect(button('Guardar y añadir otro')).toBeDisabled()
 
   await choose('francia')
@@ -170,7 +169,7 @@ test('explains what is wrong and takes the user to it', async () => {
   await press('Mes')
   await press('Guardar')
 
-  await waitFor(() => { expect(rows()).toEqual(['RomaItalia · octubre']) })
+  await waitFor(() => { expect(rows()).toEqual(['Roma 🇮🇹Italia · octubre']) })
 })
 
 test('a city is added once, and the search is empty for the next one', async () => {
@@ -262,15 +261,15 @@ test('lists the trips by year, from the latest, and searches in them', async () 
   await openTrips([UNDATED, JAPAN, ITALY], [], 'Viajes')
 
   expect(titles()).toEqual(['2025', '2018', 'Sin fecha'])
-  expect(rows()).toEqual(['Roma y FlorenciaItalia · 5 al 10 oct · 6 días', 'Luna de mielJapón', 'Francia'])
+  expect(rows()).toEqual(['Roma y Florencia 🇮🇹Italia · 5 al 10 oct · 6 días', 'Luna de miel 🇯🇵Japón', 'Francia 🇫🇷'])
 
   await userEvent.type(field('Buscar en tus viajes'), 'japon')
-  expect(rows()).toEqual(['Luna de mielJapón'])
+  expect(rows()).toEqual(['Luna de miel 🇯🇵Japón'])
   expect(field('Buscar en tus viajes')).toHaveFocus()
   // Enter only hides the keyboard.
   await userEvent.type(field('Buscar en tus viajes'), '{Enter}')
   expect(field('Buscar en tus viajes')).not.toHaveFocus()
-  expect(rows()).toEqual(['Luna de mielJapón'])
+  expect(rows()).toEqual(['Luna de miel 🇯🇵Japón'])
   await userEvent.type(field('Buscar en tus viajes'), 'x')
   expect(screen.getByText('Ningún viaje coincide con la búsqueda.')).toBeInTheDocument()
 
@@ -297,7 +296,7 @@ test('edits a trip starting from its data', async () => {
 
   expect(await heading('Tokio y Roma')).toBeInTheDocument()
   await press('Viajes')
-  expect(rows()).toEqual(['Tokio y RomaJapón e Italia'])
+  expect(rows()).toEqual(['Tokio y Roma 🇯🇵🇮🇹Japón e Italia'])
   const saved = await db.trips.get('a')
   expect(saved).toMatchObject({ countries: ['JP', 'IT'], notes: 'Volver', dates: JAPAN.dates })
   expect(saved).not.toHaveProperty('name')
@@ -312,7 +311,7 @@ test('cancelling changes nothing', async () => {
 
   expect(await heading('Roma y Florencia')).toBeInTheDocument()
   await press('Viajes')
-  expect(rows()).toEqual(['Roma y FlorenciaItalia · 5 al 10 oct · 6 días'])
+  expect(rows()).toEqual(['Roma y Florencia 🇮🇹Italia · 5 al 10 oct · 6 días'])
 })
 
 test('deletes a trip only if the user confirms it', async () => {
@@ -327,7 +326,7 @@ test('deletes a trip only if the user confirms it', async () => {
 
   confirm.mockReturnValueOnce(true)
   await press('Borrar viaje')
-  await waitFor(() => { expect(rows()).toEqual(['Roma y FlorenciaItalia · 5 al 10 oct · 6 días']) })
+  await waitFor(() => { expect(rows()).toEqual(['Roma y Florencia 🇮🇹Italia · 5 al 10 oct · 6 días']) })
 })
 
 test('if the trip cannot be saved, nothing that was written is lost', async () => {
@@ -488,7 +487,7 @@ test('the page of a country has its trips, its cities and when it was visited', 
   expect(screen.getByText('Europa · 3 viajes')).toBeInTheDocument()
   expect(definitions()).toEqual([['Primera vez', '2018'], ['Última vez', 'octubre de 2025'], ['Ciudades', 'Roma y Florencia']])
   expect(rows()).toEqual([
-    'Roma, Florencia y Tokio5 al 10 de octubre de 2025 · 6 días', 'Roma2018', 'ItaliaSin fecha',
+    'Roma y 2 ciudades más5 al 10 de octubre de 2025 · 6 días', 'Roma2018', 'ItaliaSin fecha',
   ])
   expect(screen.queryByRole('button', { name: /visitado/ })).not.toBeInTheDocument()
   expect(screen.getByRole('img', { name: 'Mapa de Italia' })).toBeInTheDocument()
@@ -525,6 +524,30 @@ test('the trips stay where the user left them after visiting other tabs', async 
   await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Viajes' }))
 
   expect(rows()).toHaveLength(1)
+})
+
+test('a trip with many cities and without a name is short in the list, and its page says them all', async () => {
+  await openTrips([{ ...ITALY, cities: [ROME, FLORENCE, TOKYO], countries: ['IT', 'JP'] }], [], 'Viajes')
+
+  expect(rows()).toEqual(['Roma y 2 ciudades más 🇮🇹🇯🇵Italia y Japón · 5 al 10 oct · 6 días'])
+  // It is still found by those that are not seen.
+  await userEvent.type(field('Buscar en tus viajes'), 'florencia')
+  // A screen reader does not say the flags, only the countries.
+  await press('Roma y 2 ciudades másItalia y Japón · 5 al 10 oct · 6 días')
+  expect(await heading('Roma y 2 ciudades más')).toBeInTheDocument()
+  expect(definitions()).toEqual([['Ciudades', 'Roma, Florencia y Tokio']])
+
+  // The name is the first thing in the form, and it takes the place of the cities.
+  await press('Editar')
+  expect(button('Más detalles')).toBeInTheDocument()
+  expect(screen.getAllByRole('textbox')[0]).toBe(field('Nombre del viaje'))
+  await userEvent.type(field('Nombre del viaje'), 'Vuelta al mundo')
+  await press('Guardar')
+  expect(await heading('Vuelta al mundo')).toBeInTheDocument()
+  expect(definitions()).toEqual([['Ciudades', 'Roma, Florencia y Tokio']])
+  await press('Viajes')
+  await userEvent.clear(field('Buscar en tus viajes'))
+  expect(rows()).toEqual(['Vuelta al mundo 🇮🇹🇯🇵Italia y Japón · 5 al 10 oct · 6 días'])
 })
 
 test('the page of a trip says when it was and, if it has a name, its cities', async () => {

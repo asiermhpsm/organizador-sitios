@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { setTripRating } from '../data/trips'
 import type { Category } from '../domain/category'
-import { joinWords } from '../domain/describe'
 import type { Place } from '../domain/place'
-import { describeCountries, tripTitle, type Trip } from '../domain/trip'
+import { describeCities, describeCountries, tripTitle, type Trip } from '../domain/trip'
 import { describeTripDates } from '../domain/tripDates'
 import { placesOfTrip } from '../domain/tripPlaces'
 import { Stars } from './Choices'
@@ -32,6 +31,7 @@ export function TripScreen(props: TripScreenProps) {
   const [viewing, setViewing] = useState(false)
   const title = tripTitle(trip)
   const countries = describeCountries(trip)
+  const cities = describeCities(trip)
   const visited = placesOfTrip(trip, places)
   const subtitle = [countries !== title && countries, trip.dates ? describeTripDates(trip.dates) : 'Sin fecha']
 
@@ -62,12 +62,12 @@ export function TripScreen(props: TripScreenProps) {
           }}
         />
         {failure && <p role="alert" className="error">{failure}</p>}
-        {/* Without a name, they are already the title. */}
-        {trip.name && trip.cities.length > 0 && (
+        {/* Without a name, one or two are already the title. */}
+        {cities && cities !== title && (
           <dl>
             <div>
               <dt>Ciudades</dt>
-              <dd>{joinWords(trip.cities.map(({ name }) => name))}</dd>
+              <dd>{cities}</dd>
             </div>
           </dl>
         )}

@@ -28,7 +28,7 @@ export function TripList({ trips, query, onQueryChange, onOpen }: TripListProps)
         {years.map(({ year = 'Sin fecha', trips: sameYear }) => (
           <section key={year}>
             <h2>{year}</h2>
-            <TripRows trips={sameYear} describe={describe} onOpen={onOpen} />
+            <TripRows trips={sameYear} describe={describe} withFlags onOpen={onOpen} />
           </section>
         ))}
       </div>

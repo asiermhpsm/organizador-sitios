@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CONTINENT_NAMES, COUNTRIES, COUNTRY_COUNT, countryName, findCountry, type Continent } from './countries'
+import { CONTINENT_NAMES, COUNTRIES, COUNTRY_COUNT, countryFlag, countryName, findCountry, type Continent } from './countries'
 
 test('counts the 195 countries of the world, divided as expected', () => {
   const total = (continent: Continent) => COUNTRIES.filter((country) => country.counts && country.continent === continent).length
@@ -29,6 +29,10 @@ test.each([
 ])('%s is %s, and counts: %s', (code, name, counts) => {
   expect(findCountry(code)).toMatchObject({ name, counts })
   expect(countryName(code)).toBe(name)
+})
+
+test.each([['ES', '🇪🇸'], ['AZ', '🇦🇿'], ['ZA', '🇿🇦'], ['XK', '🇽🇰']])('the flag of %s is %s', (code, flag) => {
+  expect(countryFlag(code)).toBe(flag)
 })
 
 test('an unknown code has no country', () => {

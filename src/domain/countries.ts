@@ -76,3 +76,8 @@ export function findCountry(code: string): Country | undefined {
 export function countryName(code: string): string {
   return findCountry(code)?.name ?? code
 }
+
+/** Returns the flag of a country, which is written with the two letters of its code turned into special ones. */
+export function countryFlag(code: string): string {
+  return code.replace(/./g, (letter) => String.fromCodePoint(0x1F1E6 + letter.charCodeAt(0) - 'A'.charCodeAt(0)))
+}

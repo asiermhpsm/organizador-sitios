@@ -1,4 +1,4 @@
-import { countryName } from './countries'
+import { countryFlag, countryName } from './countries'
 import { joinWords } from './describe'
 import type { Coordinates, Rating } from './place'
 import { normalizeText } from './text'
@@ -56,9 +56,22 @@ export function describeCountries({ countries }: TripData): string {
   return joinWords(countries.map(countryName))
 }
 
-/** Returns the name of a trip or, without it, its cities or its countries. */
+/** Writes the flags of the countries of a trip, one after another. */
+export function tripFlags({ countries }: TripData): string {
+  return countries.map(countryFlag).join('')
+}
+
+/** Writes the cities of a trip, for example "Roma y Florencia". */
+export function describeCities({ cities }: TripData): string {
+  return joinWords(cities.map(({ name }) => name))
+}
+
+/** Returns the name of a trip or, without it, its cities or its countries. Of three or more cities, only the first is written. */
 export function tripTitle(trip: TripData): string {
-  return trip.name ?? (trip.cities.length > 0 ? joinWords(trip.cities.map(({ name }) => name)) : describeCountries(trip))
+  const { name, cities } = trip
+  if (name) return name
+  if (cities.length > 2) return joinWords([cities[0].name, `${String(cities.length - 1)} ciudades más`])
+  return cities.length > 0 ? describeCities(trip) : describeCountries(trip)
 }
 
 /**
