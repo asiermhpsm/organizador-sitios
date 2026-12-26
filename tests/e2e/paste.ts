@@ -7,9 +7,11 @@ import type { Page } from '@playwright/test'
 export async function paste(page: Page, label: string, text: string): Promise<void> {
   const box = page.getByLabel(label, { exact: true })
   await box.focus()
-  await box.evaluate((element, copied) => {
+  const isAllowed = await box.evaluate((element, copied) => {
     const clipboardData = new DataTransfer()
     clipboardData.setData('text/plain', copied)
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    return element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
   }, text)
+  // Unless the app does something else with it, the browser writes it.
+  if (isAllowed) await page.keyboard.insertText(text)
 }
