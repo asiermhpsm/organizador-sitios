@@ -280,3 +280,16 @@ test('marks a province and sees the globe and the picture to share without conne
   await page.getByRole('button', { name: 'Globo' }).click()
   await expect.poll(() => isGlobeDrawn(page), DRAWING).toBe(true)
 })
+
+test('creates the list for an AI without connection', async ({ page, context }) => {
+  await openWith(page, [{ name: 'Café Alfil', notes: 'Prestan tableros' }])
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Ajustes' }).click()
+  await page.getByRole('button', { name: 'Lista para la IA' }).click()
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Crear la lista' }).click()])
+
+  await expect(page.getByText('Lista creada con 1 sitio.')).toBeVisible()
+})

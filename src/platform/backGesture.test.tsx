@@ -76,7 +76,7 @@ test('the gesture closes the last screen, first the ones inside another', async 
   rerender(screens(0, 0))
   await settle()
 
-  expect(depth()).toBe(0)
+  await expectDepth(0)
 })
 
 test('a screen that stays open keeps its step', async () => {

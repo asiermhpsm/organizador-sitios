@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
 import { INITIAL_CATEGORIES } from './category'
-import { countFilters, filterPlaces, knownCuisines, NO_FILTERS, type Filters } from './filters'
+import { availableOptions, countFilters, filterPlaces, knownCuisines, NO_FILTERS, type Filters } from './filters'
 import type { Place } from './place'
 
 const DAY = '2026-12-22'
@@ -126,3 +126,60 @@ test('lists each cuisine once, in alphabetical order', () => {
 
   expect(knownCuisines(places)).toEqual(['Árabe', 'Italiana', 'Japonesa'])
 })
+
+const available = (places: Partial<Place>[], filters: Partial<Filters> = {}) =>
+  availableOptions(places.map(samplePlace), INITIAL_CATEGORIES, { ...NO_FILTERS, ...filters }, DAY)
+
+const OFFERED: Partial<Place>[] = [
+  { categoryId: 'restaurant', cuisine: 'Japonesa', price: 1, tags: ['ramen', 'terraza'] },
+  { categoryId: 'restaurant', cuisine: 'Griega', price: 3, tags: ['romántico'] },
+  { categoryId: 'bar', tags: ['terraza', 'cerveza'] },
+  { categoryId: 'route', routeKm: 8, routeDifficulty: 'hard', tags: ['bosque'] },
+  { categoryId: 'route', routeDifficulty: 'easy', visited: true },
+]
+
+test('without filters, offers what any place has', () => {
+  expect(available(OFFERED)).toEqual({
+    cuisines: ['Griega', 'Japonesa'],
+    tags: ['terraza', 'bosque', 'cerveza', 'ramen', 'romántico'],
+    routeDifficulties: ['easy', 'hard'],
+    routeKm: true,
+  })
+  expect(available([])).toEqual({ cuisines: [], tags: [], routeDifficulties: [], routeKm: false })
+})
+
+test.each<[string, Partial<Filters>, Partial<ReturnType<typeof availableOptions>>]>([
+  ['a category', { categories: ['bar'] }, { cuisines: [], tags: ['cerveza', 'terraza'], routeDifficulties: [], routeKm: false }],
+  ['two categories', { categories: ['bar', 'route'] }, { tags: ['bosque', 'cerveza', 'terraza'], routeKm: true }],
+  ['a price, also with the places without it', { prices: [1] }, { cuisines: ['Japonesa'], tags: ['terraza', 'bosque', 'cerveza', 'ramen'] }],
+  ['a category and a price', { categories: ['restaurant'], prices: [3] }, { cuisines: ['Griega'], tags: ['romántico'] }],
+  ['a cuisine', { cuisines: ['Griega'] }, { cuisines: ['Griega', 'Japonesa'], tags: ['romántico'], routeDifficulties: [] }],
+  ['a tag, which does not reduce the tags', { tags: ['ramen'] }, { cuisines: ['Japonesa'], tags: ['terraza', 'bosque', 'cerveza', 'ramen', 'romántico'] }],
+  ['the visited ones', { visited: true }, { tags: [], routeDifficulties: ['easy'], routeKm: false }],
+  ['a difficulty, which does not reduce the difficulties', { routeDifficulties: ['hard'] }, { tags: ['bosque'], routeDifficulties: ['easy', 'hard'] }],
+])('with %s, offers what the rest have', (_name, filters, expected) => {
+  expect(available(OFFERED, filters)).toMatchObject(expected)
+})
+
+test('keeps offering what is chosen, although no place has it', () => {
+  expect(available(OFFERED, {
+    categories: ['bar'], tags: ['ramen'], cuisines: ['Japonesa'], routeDifficulties: ['moderate'], maxRouteKm: 5,
+  })).toEqual({ cuisines: ['Japonesa'], tags: ['ramen'], routeDifficulties: ['moderate'], routeKm: true })
+})
+
+test('a chosen cuisine is offered once and as it was chosen, although the places left write it differently', () => {
+  const places = [{ cuisine: 'Japonesa', price: 3 }, { cuisine: 'japonésa', price: 1 }] as const
+
+  expect(available([...places], { prices: [1], cuisines: ['Japonesa'] }).cuisines).toEqual(['Japonesa'])
+})
+
+test('any tag or cuisine that is offered, and was not chosen, finds some place', () =>
+  fc.assert(fc.property(placesArbitrary, filtersArbitrary, (places, filters) => {
+    const { tags, cuisines } = availableOptions(places, INITIAL_CATEGORIES, filters, DAY)
+    const found = (chosen: Partial<Filters>) => {
+      const { matching, unknown } = filter(places, { ...filters, ...chosen })
+      return matching.length + unknown.length
+    }
+    for (const tag of tags) if (!filters.tags.includes(tag)) expect(found({ tags: [tag] })).toBeGreaterThan(0)
+    for (const cuisine of cuisines) if (!filters.cuisines.includes(cuisine)) expect(found({ cuisines: [cuisine] })).toBeGreaterThan(0)
+  })))

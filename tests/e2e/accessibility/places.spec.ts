@@ -399,9 +399,21 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   filters: async (page) => {
     await openWith(page, [{ name: 'Ruta', cuisine: 'Griega', routeKm: 5, tags: ['otoño'], visited: true }])
     await button(page, 'Filtros').tap()
-    await button(page, 'Bar').tap()
+    // Its category, because another one would hide its tags, its cuisine and its route.
+    await button(page, 'Otros').tap()
     await button(page, '3 de 5').tap()
-    await expect(button(page, 'Ver 0 sitios')).toBeVisible()
+    await expect(button(page, 'otoño')).toBeVisible()
+    await expect(button(page, 'Ver 0 sitios y 1 sin dato')).toBeVisible()
+  },
+  'list for an AI': async (page) => {
+    await openWith(page, [{ name: 'Bar', price: 1 }, { name: 'Museo' }])
+    await button(page, 'Ajustes').tap()
+    await button(page, 'Lista para la IA').tap()
+    await button(page, 'Filtros').tap()
+    await button(page, '€').tap()
+    await button(page, 'Cerrar').tap()
+    await button(page, 'Crear la lista').tap()
+    await expect(page.getByText('Lista creada con 1 sitio.')).toBeVisible()
   },
   categories: async (page) => {
     await openCategories(page)

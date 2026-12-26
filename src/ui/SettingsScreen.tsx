@@ -20,6 +20,9 @@ const BACKUP_PROBLEMS: Record<BackupProblem, string> = {
 }
 const SAVING_FAILURE = 'No se ha podido crear la copia. Inténtalo de nuevo.'
 
+/** Brings a button to the part of the screen that is seen, when it appears. */
+const bringIntoView = (button: HTMLButtonElement | null) => { button?.scrollIntoView({ block: 'nearest' }) }
+
 /** Copy ready to be saved, and what it contains in words. */
 interface PreparedCopy {
   file: File
@@ -33,11 +36,12 @@ interface PreparedCopy {
 interface SettingsScreenProps {
   library: Library
   onOpenCategories: () => void
+  onOpenPlaceList: () => void
   onRestored: () => void
 }
 
-/** Settings: categories and backups. */
-export function SettingsScreen({ library, onOpenCategories, onRestored }: SettingsScreenProps) {
+/** Settings: categories, list of places for an AI and backups. */
+export function SettingsScreen({ library, onOpenCategories, onOpenPlaceList, onRestored }: SettingsScreenProps) {
   const [backup, setBackup] = useState<Backup>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState<BackupProblem>()
@@ -133,6 +137,10 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
         Categorías
         <Icon path={ICONS.forward} />
       </button>
+      <button type="button" className="disclosure" onClick={onOpenPlaceList}>
+        Lista para la IA
+        <Icon path={ICONS.forward} />
+      </button>
       <section className="field">
         <h2>Copia de seguridad</h2>
         <p className="hint">
@@ -171,6 +179,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
         <p role="status" className="hint">{prepared ? 'La copia está lista.' : message}</p>
         {prepared && (
           <button
+            ref={bringIntoView}
             type="button"
             className="primary"
             onClick={() => { start(() => share(prepared), SAVING_FAILURE) }}

@@ -545,6 +545,18 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
+  'place-list': async (page) => {
+    await button(page, 'Ajustes').tap()
+    await button(page, 'Lista para la IA').tap()
+  },
+  'filtered-place-list': async (page) => {
+    await button(page, 'Ajustes').tap()
+    await button(page, 'Lista para la IA').tap()
+    await button(page, 'Filtros').tap()
+    await button(page, '€').tap()
+    await button(page, 'Cerrar').tap()
+    await expect(page.getByText('Sin incluir: 2 sitios')).toBeVisible()
+  },
   categories: async (page) => {
     await button(page, 'Ajustes').tap()
     await button(page, 'Categorías').tap()

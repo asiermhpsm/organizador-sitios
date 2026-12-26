@@ -117,8 +117,8 @@ test('removes a filter by pressing it again, choosing "Todos" or clearing them a
   await choose('Fechas', 'Disponible ahora')
   expect(button('Ver 4 sitios')).toBeInTheDocument()
 
-  await choose('Categoría', 'Bar')
   await choose('Etiquetas', 'tranquilo')
+  await choose('Categoría', 'Bar')
   await press('Limpiar')
   await press('Ver 4 sitios')
   expect(button('Filtros')).toBeInTheDocument()
@@ -197,4 +197,50 @@ test('offers only the options that some place has, and those still chosen', asyn
     await choose(title, option)
     expect(screen.queryByRole('group', { name: title })).not.toBeInTheDocument()
   }
+})
+
+const options = (title: string) => group(title).getAllByRole('button').map((option) => option.textContent)
+
+test('each filter leaves only the options that the places of the others have', async () => {
+  await openWith(PLACES)
+  await press('Filtros')
+  expect(options('Etiquetas')).toEqual(['picante', 'tranquilo'])
+
+  await choose('Categoría', 'Café')
+  expect(options('Etiquetas')).toEqual(['tranquilo'])
+  for (const name of ['Tipo de cocina', 'Distancia de la ruta', 'Dificultad de la ruta']) {
+    expect(screen.queryByRole('group', { name })).not.toBeInTheDocument()
+  }
+  await choose('Categoría', 'Ruta')
+  expect(options('Dificultad de la ruta')).toEqual(['Fácil'])
+  await choose('Categoría', 'Café')
+  expect(screen.queryByRole('group', { name: 'Etiquetas' })).not.toBeInTheDocument()
+
+  // These are always whole.
+  expect(options('Categoría')).toHaveLength(12)
+  expect(options('Precio')).toHaveLength(4)
+  await press('Limpiar')
+  expect(options('Etiquetas')).toEqual(['picante', 'tranquilo'])
+})
+
+test('a chosen tag stays, although the next filter leaves no place with it', async () => {
+  await openWith(PLACES)
+  await press('Filtros')
+  await choose('Etiquetas', 'picante')
+  await choose('Categoría', 'Café')
+
+  expect(group('Etiquetas').getByRole('button', { name: 'picante' })).toHaveAttribute('aria-pressed', 'true')
+  expect(button('Ver 0 sitios')).toBeInTheDocument()
+
+  await choose('Etiquetas', 'picante')
+  expect(options('Etiquetas')).toEqual(['tranquilo'])
+  expect(button('Ver 1 sitio')).toBeInTheDocument()
+})
+
+test('offers only what the places of the search have', async () => {
+  await openWith(PLACES)
+  await userEvent.type(screen.getByRole('searchbox'), 'ramen')
+  await press('Filtros')
+
+  expect(options('Etiquetas')).toEqual(['picante'])
 })

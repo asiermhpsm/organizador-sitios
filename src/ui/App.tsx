@@ -24,6 +24,7 @@ import { IdeaScreen } from './IdeaScreen'
 import { IdeasScreen } from './IdeasScreen'
 import { MapScreen, type MapState } from './MapScreen'
 import { PlaceFormScreen } from './PlaceFormScreen'
+import { PlaceListScreen } from './PlaceListScreen'
 import { PlaceScreen } from './PlaceScreen'
 import { PlacesScreen } from './PlacesScreen'
 import { SettingsScreen } from './SettingsScreen'
@@ -42,7 +43,7 @@ import { ZoneScreen } from './ZoneScreen'
 
 /** What is open over the tabs. `from` is what was open before, if it was not the tab. */
 type Overlay =
-  | { screen: 'filters' | 'ideaFilters' | 'categories' | 'home' | 'spain' | 'share' | 'zone' }
+  | { screen: 'filters' | 'ideaFilters' | 'categories' | 'home' | 'spain' | 'share' | 'zone' | 'placeList' }
   | { screen: 'add' | 'addIdea' | 'addTrip'; draft?: OpenDraft }
   | { screen: 'edit' | 'editIdea' | 'editTrip'; id: string; from?: Overlay; draft?: OpenDraft }
   | { screen: 'idea'; id: string }
@@ -112,8 +113,9 @@ export function App() {
   // A place, an idea or a trip that no longer exists shows the tabs instead.
   const overlay = place || idea || trip || (requested && !('id' in requested)) ? requested : undefined
 
+  const searched = searchPlaces(places, categories, query)
   const found: Found = {
-    ...filterPlaces(searchPlaces(places, categories, query), categories, filters, toDay(new Date())),
+    ...filterPlaces(searched, categories, filters, toDay(new Date())),
     ideas: ideasAmongPlaces(searchIdeas(ideas, query), filters),
   }
   const foundIdeas = filterIdeas(searchIdeas(ideas, ideaQuery), ideaFilters)
@@ -338,7 +340,7 @@ export function App() {
     if (overlay?.screen === 'filters') {
       return (
         <FiltersScreen
-          places={places}
+          places={searched}
           categories={categories}
           filters={filters}
           onChange={setFilters}
@@ -346,6 +348,9 @@ export function App() {
           onClose={openPlaces}
         />
       )
+    }
+    if (overlay?.screen === 'placeList') {
+      return <PlaceListScreen places={places} categories={categories} onBack={closeOverlay} />
     }
     if (overlay?.screen === 'categories') {
       return (
@@ -382,7 +387,14 @@ export function App() {
     }
     if (!library) return undefined
     if (tab === 'settings') {
-      return <SettingsScreen library={library} onOpenCategories={openCategories} onRestored={showEverything} />
+      return (
+        <SettingsScreen
+          library={library}
+          onOpenCategories={openCategories}
+          onOpenPlaceList={() => { setOverlay({ screen: 'placeList' }) }}
+          onRestored={showEverything}
+        />
+      )
     }
     if (tab === 'trips') {
       return (

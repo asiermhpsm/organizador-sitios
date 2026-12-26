@@ -1,15 +1,16 @@
 import type { Category } from '../domain/category'
+import { toDay } from '../domain/dates'
 import { countIdeas, countPlaces, joinWords } from '../domain/describe'
-import { knownCuisines, NO_FILTERS, type Filters } from '../domain/filters'
+import { availableOptions, NO_FILTERS, type Filters } from '../domain/filters'
 import type { Place } from '../domain/place'
 import type { Found } from '../domain/spot'
-import { knownTags } from '../domain/tags'
 import { AnyOrOne, Choices, MultiChoices, Stars } from './Choices'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS, textOptions } from './options'
 
 const KM_OPTIONS = [5, 10, 20].map((value) => ({ value, label: `Hasta ${String(value)} km` }))
 
 interface FiltersScreenProps {
+  /** Those that the filters choose from. */
   places: Place[]
   categories: Category[]
   filters: Filters
@@ -19,13 +20,10 @@ interface FiltersScreenProps {
   onClose: () => void
 }
 
-/** Every filter of the list. They apply as soon as they are chosen. */
+/** Every filter of the list. They apply as soon as they are chosen, and reduce what the others offer. */
 export function FiltersScreen({ places, categories, filters, onChange, found, onClose }: FiltersScreenProps) {
   const change = (changes: Partial<Filters>) => { onChange({ ...filters, ...changes }) }
-  const cuisines = textOptions(knownCuisines(places), filters.cuisines)
-  const tags = textOptions(knownTags(places), filters.tags)
-  const showRoutes = filters.routeDifficulties.length > 0 || filters.maxRouteKm !== undefined
-    || places.some(({ routeKm, routeDifficulty }) => routeKm !== undefined || routeDifficulty !== undefined)
+  const available = availableOptions(places, categories, filters, toDay(new Date()))
   const counts = [
     countPlaces(found.matching.length),
     ...(found.ideas.length > 0 ? [countIdeas(found.ideas.length)] : []),
@@ -82,35 +80,35 @@ export function FiltersScreen({ places, categories, filters, onChange, found, on
           value={filters.availableNow}
           onChange={(availableNow) => { change({ availableNow }) }}
         />
-        {cuisines.length > 0 && (
+        {available.cuisines.length > 0 && (
           <MultiChoices
             label="Tipo de cocina"
-            options={cuisines}
+            options={textOptions(available.cuisines)}
             values={filters.cuisines}
             onChange={(chosen) => { change({ cuisines: chosen }) }}
           />
         )}
-        {showRoutes && (
-          <>
-            <Choices
-              label="Distancia de la ruta"
-              look="chips"
-              options={KM_OPTIONS}
-              value={filters.maxRouteKm}
-              onChange={(maxRouteKm) => { change({ maxRouteKm }) }}
-            />
-            <MultiChoices
-              label="Dificultad de la ruta"
-              options={DIFFICULTY_OPTIONS}
-              values={filters.routeDifficulties}
-              onChange={(routeDifficulties) => { change({ routeDifficulties }) }}
-            />
-          </>
+        {available.routeKm && (
+          <Choices
+            label="Distancia de la ruta"
+            look="chips"
+            options={KM_OPTIONS}
+            value={filters.maxRouteKm}
+            onChange={(maxRouteKm) => { change({ maxRouteKm }) }}
+          />
         )}
-        {tags.length > 0 && (
+        {available.routeDifficulties.length > 0 && (
+          <MultiChoices
+            label="Dificultad de la ruta"
+            options={DIFFICULTY_OPTIONS.filter(({ value }) => available.routeDifficulties.includes(value))}
+            values={filters.routeDifficulties}
+            onChange={(routeDifficulties) => { change({ routeDifficulties }) }}
+          />
+        )}
+        {available.tags.length > 0 && (
           <MultiChoices
             label="Etiquetas"
-            options={tags}
+            options={textOptions(available.tags)}
             values={filters.tags}
             onChange={(chosen) => { change({ tags: chosen }) }}
           />

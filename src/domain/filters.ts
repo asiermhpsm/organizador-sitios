@@ -1,6 +1,7 @@
 import { CUISINE_CATEGORY_ID, findCategory, ROUTE_CATEGORY_ID, type Category } from './category'
 import { isAvailable } from './dates'
 import type { Place, Price, Rating, RouteDifficulty, Setting } from './place'
+import { knownTags } from './tags'
 import { normalizeText } from './text'
 
 /** What the user wants to see. An empty list or an absent field does not filter. */
@@ -79,10 +80,42 @@ export function filterPlaces(places: Place[], categories: Category[], filters: F
 }
 
 /** Returns the cuisines in use in alphabetical order, once each even if they are written differently. */
-export function knownCuisines(places: Place[]): string[] {
+export function knownCuisines(places: Pick<Place, 'cuisine'>[]): string[] {
   const cuisines = new Map<string, string>()
   for (const { cuisine } of places) {
     if (cuisine && !cuisines.has(normalizeText(cuisine))) cuisines.set(normalizeText(cuisine), cuisine)
   }
   return [...cuisines.values()].sort((a, b) => a.localeCompare(b, 'es'))
+}
+
+/** Options worth offering with the other filters as they are. */
+export interface FilterOptions {
+  cuisines: string[]
+  tags: string[]
+  routeDifficulties: RouteDifficulty[]
+  /** Whether it makes sense to filter by the length of the route. */
+  routeKm: boolean
+}
+
+const DIFFICULTIES: RouteDifficulty[] = ['easy', 'moderate', 'hard']
+
+/**
+ * Returns the options of the filters that some place left by the other filters has, and the ones already chosen.
+ * A filter does not reduce its own options, because several of them add up.
+ */
+export function availableOptions(places: Place[], categories: Category[], filters: Filters, day: string): FilterOptions {
+  /** Places in the list, also those without enough data, if this filter was not used. */
+  const without = (key: keyof Filters) => {
+    const { matching, unknown } = filterPlaces(places, categories, { ...filters, [key]: NO_FILTERS[key] }, day)
+    return [...matching, ...unknown]
+  }
+  const difficulties = [...filters.routeDifficulties, ...without('routeDifficulties').map((place) => place.routeDifficulty)]
+
+  return {
+    // The chosen ones go first to keep their spelling.
+    cuisines: knownCuisines([...filters.cuisines.map((cuisine) => ({ cuisine })), ...without('cuisines')]),
+    tags: [...new Set([...knownTags(without('tags')), ...filters.tags])],
+    routeDifficulties: DIFFICULTIES.filter((difficulty) => difficulties.includes(difficulty)),
+    routeKm: filters.maxRouteKm !== undefined || without('maxRouteKm').some(({ routeKm }) => routeKm !== undefined),
+  }
 }

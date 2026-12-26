@@ -18,3 +18,6 @@ afterEach(async () => {
   await draftsDb.delete()
   await draftsDb.open()
 })
+
+// jsdom does not draw, so it cannot scroll.
+Element.prototype.scrollIntoView = () => undefined

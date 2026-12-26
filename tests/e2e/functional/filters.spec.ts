@@ -85,3 +85,24 @@ test('filters 1,000 places without delay', { tag: '@speed' }, async ({ page }) =
   await expect(names(page)).toHaveCount(100)
   expect(elapsed).toBeLessThan(1000)
 })
+
+test('a category leaves only its tags, and going back to all of them brings the rest', async ({ page }) => {
+  await openWith(page, [
+    { name: 'Bar Uno', categoryId: 'bar', tags: ['cerveza'] },
+    { name: 'Ramen', categoryId: 'restaurant', cuisine: 'Japonesa', tags: ['picante'] },
+  ])
+  const tags = page.getByRole('group', { name: 'Etiquetas' }).getByRole('button')
+  await button(page, 'Filtros').tap()
+  await expect(tags).toHaveText(['cerveza', 'picante'])
+
+  await choose(page, 'Categoría', 'Bar')
+  await expect(tags).toHaveText(['cerveza'])
+  await expect(page.getByRole('group', { name: 'Tipo de cocina' })).toBeHidden()
+  await choose(page, 'Etiquetas', 'cerveza')
+  await button(page, 'Ver 1 sitio').tap()
+  await expect(names(page)).toHaveText(['Bar Uno'])
+
+  await button(page, 'Filtros (2)').tap()
+  await button(page, 'Limpiar').tap()
+  await expect(tags).toHaveText(['cerveza', 'picante'])
+})
