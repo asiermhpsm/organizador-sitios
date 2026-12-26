@@ -3,6 +3,12 @@ import type { Page } from '@playwright/test'
 /** The drawing of the countries. It is there, empty, before they are painted. */
 export const world = (page: Page) => page.locator('.world-map canvas')
 
+/**
+ * How long a map can take to be painted. The browsers of the tests do it without a graphics card: the first picture of
+ * the globe is a single step of about 2 seconds, and of more than 4 with several browsers at once.
+ */
+export const DRAWING = { timeout: 15_000 }
+
 /** Part of the map that the countries take, at least. The points of the cities, which can be painted before them, take less. */
 const COUNTRIES_PART = 0.05
 

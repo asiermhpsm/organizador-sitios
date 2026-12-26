@@ -3,7 +3,7 @@ import { fakeMap, isOutside } from '../fakeMap'
 import { locationOf, searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith } from '../openWith'
 import { GREEN, pngFile, readPhoto } from '../photos'
-import { isGlobeDrawn } from '../worldMap'
+import { DRAWING, isGlobeDrawn } from '../worldMap'
 
 test('opens and works without connection after the first visit', async ({ page, context }) => {
   await page.goto('./')
@@ -278,5 +278,5 @@ test('marks a province and sees the globe and the picture to share without conne
   await page.getByRole('button', { name: 'Cerrar' }).click()
   await page.getByRole('button', { name: 'Ampliar' }).click()
   await page.getByRole('button', { name: 'Globo' }).click()
-  await expect.poll(() => isGlobeDrawn(page)).toBe(true)
+  await expect.poll(() => isGlobeDrawn(page), DRAWING).toBe(true)
 })

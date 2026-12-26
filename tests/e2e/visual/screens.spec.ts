@@ -5,7 +5,7 @@ import { fakeSearch } from '../fakeSearch'
 import { leaveNewPlace, locationOf, searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith, saveDirectly } from '../openWith'
 import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
-import { isGlobeDrawn, isWorldDrawn } from '../worldMap'
+import { DRAWING, isGlobeDrawn, isWorldDrawn } from '../worldMap'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -153,7 +153,7 @@ async function openTripWithPlaces(page: Page): Promise<void> {
 
 /** Waits until the map of the countries is painted. */
 async function waitForWorld(page: Page): Promise<void> {
-  await expect.poll(() => isWorldDrawn(page)).toBe(true)
+  await expect.poll(() => isWorldDrawn(page), DRAWING).toBe(true)
 }
 
 /** Starts a trip with a city and opens the search again, with this text. */
@@ -457,7 +457,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ampliar').tap()
     await expect(page.getByText('Toca un país')).toBeVisible()
     await button(page, 'Globo').tap()
-    await expect.poll(() => isGlobeDrawn(page)).toBe(true)
+    await expect.poll(() => isGlobeDrawn(page), DRAWING).toBe(true)
   },
   'summary-links': async (page) => {
     await openTrips(page, 'Resumen', TRIPS, MARKS)
