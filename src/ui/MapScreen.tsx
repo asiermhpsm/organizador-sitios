@@ -4,10 +4,12 @@ import { sortByDistance } from '../domain/distance'
 import { countFilters, type Filters } from '../domain/filters'
 import { describeMissing, pinId, placesOnMap, withoutRepeated, type MapView } from '../domain/map'
 import type { Found, Spot } from '../domain/spot'
+import type { Zone } from '../domain/zone'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
 import { MapBoundary } from './MapBoundary'
 import { PlaceRows } from './PlaceRows'
+import { ZoneNotice } from './ZoneNotice'
 
 // The map library is large: it is only loaded when the map opens.
 const MapCanvas = lazy(() => import('./MapCanvas'))
@@ -34,6 +36,9 @@ interface MapScreenProps {
   /** Whether there is nothing to show, not even without search or filters. */
   empty: boolean
   location: UserLocation
+  /** Where the distances are measured from, instead of where the user is. */
+  zone?: Zone
+  onLeaveZone: () => void
   query: string
   filters: Filters
   state: MapState
@@ -45,13 +50,14 @@ interface MapScreenProps {
 
 /** The places of the list on a map. */
 export function MapScreen(props: MapScreenProps) {
-  const { notice, categories, found, empty, location, query, filters, state, onStateChange } = props
-  const { onOpenFilters, onOpenList, onOpen } = props
+  const { notice, categories, found, empty, location, zone, onLeaveZone, query, filters } = props
+  const { state, onStateChange, onOpenFilters, onOpenList, onOpen } = props
   const { position, problem, retry } = location
+  const centre = zone?.location ?? position
   const places = placesOnMap(found)
   const chosen = places.filter((place) => state.selected.includes(pinId(place)))
   // Several locations of a place can be too close to be told apart.
-  const card = withoutRepeated(sortByDistance(chosen, position), ({ place }) => place.id)
+  const card = withoutRepeated(sortByDistance(chosen, centre), ({ place }) => place.id)
   const chosenFilters = countFilters(filters)
   const nothingFound = found.matching.length + found.unknown.length + found.ideas.length === 0
   const missing = describeMissing(found)
@@ -69,7 +75,8 @@ export function MapScreen(props: MapScreenProps) {
         </button>
       </div>
       {notice}
-      {problem && (
+      {zone && <ZoneNotice zone={zone} onLeave={onLeaveZone} />}
+      {problem && !zone && (
         <div className="location-notice">
           <p>{LOCATION_PROBLEMS[problem]}</p>
           <button type="button" onClick={retry}>Reintentar</button>
@@ -86,6 +93,7 @@ export function MapScreen(props: MapScreenProps) {
               places={places}
               categories={categories}
               position={position}
+              centre={centre}
               view={state.view}
               onViewChange={(view) => { onStateChange({ view }) }}
               selected={state.selected}

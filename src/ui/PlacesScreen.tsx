@@ -4,10 +4,12 @@ import { sortByDistance } from '../domain/distance'
 import { countFilters, type Filters } from '../domain/filters'
 import { pickRandom } from '../domain/random'
 import type { Found, Spot } from '../domain/spot'
+import type { Zone } from '../domain/zone'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
 import { PlaceRows } from './PlaceRows'
 import { useScrollMemory } from './useScrollMemory'
+import { ZoneNotice } from './ZoneNotice'
 
 const LOCATION_PROBLEMS = {
   denied: 'Sin permiso de ubicación, la lista va por nombre. Revísalo en Ajustes > Privacidad y seguridad > Localización.',
@@ -23,6 +25,10 @@ interface PlacesScreenProps {
   /** Whether there is nothing to show, not even without search or filters. */
   empty: boolean
   location: UserLocation
+  /** Where the distances are measured from, instead of where the user is. */
+  zone?: Zone
+  onChooseZone: () => void
+  onLeaveZone: () => void
   query: string
   onQueryChange: (query: string) => void
   filters: Filters
@@ -34,14 +40,15 @@ interface PlacesScreenProps {
 
 /** List of saved places, with the ideas that have a shop, the nearest first. */
 export function PlacesScreen(props: PlacesScreenProps) {
-  const { notice, categories, found, empty, location, onOpen, onOpenMap } = props
+  const { notice, categories, found, empty, location, zone, onChooseZone, onLeaveZone, onOpen, onOpenMap } = props
   const { query, onQueryChange, filters, onFiltersChange, onOpenFilters } = props
-  const { position, problem, retry } = location
+  const { problem, retry } = location
+  const position = zone?.location ?? location.position
   const matching = sortByDistance<Spot>([...found.matching, ...found.ideas], position)
   const unknown = sortByDistance(found.unknown, position)
   const chosenFilters = countFilters(filters)
   const onlyPending = filters.visited === false
-  const list = useScrollMemory<HTMLDivElement>('places', JSON.stringify([query, filters]))
+  const list = useScrollMemory<HTMLDivElement>('places', JSON.stringify([query, filters, zone]))
 
   const surprise = () => {
     const chosen = pickRandom(sortByDistance(found.matching, position))
@@ -51,7 +58,14 @@ export function PlacesScreen(props: PlacesScreenProps) {
   return (
     <main className="list-screen">
       <div className="list-header">
-        <h1>{position ? 'Cerca de ti' : 'Sitios'}</h1>
+        <div className="list-title">
+          <h1 className={zone && 'zone'}>{zone ? `Cerca de ${zone.name}` : position ? 'Cerca de ti' : 'Sitios'}</h1>
+          {!empty && (
+            <button type="button" aria-label="Elegir otra zona" onClick={onChooseZone}>
+              <Icon path={ICONS.expand} />
+            </button>
+          )}
+        </div>
         <button type="button" aria-label="Sorpréndeme" disabled={found.matching.length === 0} onClick={surprise}>
           <Icon path={ICONS.surprise} />
         </button>
@@ -61,6 +75,7 @@ export function PlacesScreen(props: PlacesScreenProps) {
         </button>
       </div>
       {notice}
+      {zone && <ZoneNotice zone={zone} onLeave={onLeaveZone} />}
       {empty ? (
         <p className="empty">Todavía no hay sitios. Pulsa el botón + para añadir el primero.</p>
       ) : (

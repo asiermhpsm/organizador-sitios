@@ -5,6 +5,7 @@ import { distanceBetween, formatDistance } from '../domain/distance'
 import type { Idea } from '../domain/idea'
 import { directionsUrl, placePageUrl } from '../domain/maps'
 import type { Coordinates } from '../domain/place'
+import type { Zone } from '../domain/zone'
 import { BoughtChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { Photos } from './Photos'
@@ -16,6 +17,8 @@ interface IdeaScreenProps {
   idea: Idea
   /** Where the user is, if known. */
   position?: Coordinates
+  /** Where the distance is measured from, instead of where the user is. */
+  zone?: Zone
   /** Name of the screen that "back" opens. */
   backLabel: string
   onBack: () => void
@@ -23,12 +26,13 @@ interface IdeaScreenProps {
 }
 
 /** Details of an idea. Whether it is bought is changed here directly. */
-export function IdeaScreen({ notice, idea, position, backLabel, onBack, onEdit }: IdeaScreenProps) {
+export function IdeaScreen({ notice, idea, position, zone, backLabel, onBack, onEdit }: IdeaScreenProps) {
   const [failed, setFailed] = useState(false)
   // Position of the photo that is seen in full screen.
   const [viewed, setViewed] = useState<number>()
   const { name, location, shop, website, bought, notes, photos } = idea
   const details = describeIdeaDetails(idea)
+  const from = zone?.location ?? position
   const hasLinks = [location, shop, website].some(Boolean)
 
   const change = (value: boolean) => {
@@ -53,7 +57,9 @@ export function IdeaScreen({ notice, idea, position, backLabel, onBack, onEdit }
         <div>
           <h1>{name}</h1>
           <p className="subtitle">
-            {position && location ? `Idea · a ${formatDistance(distanceBetween(position, location))}` : 'Idea'}
+            {from && location
+              ? `Idea · a ${formatDistance(distanceBetween(from, location))}${zone ? ` de ${zone.name}` : ''}`
+              : 'Idea'}
           </p>
         </div>
         {photos && <Photos ids={photos} onOpen={setViewed} />}

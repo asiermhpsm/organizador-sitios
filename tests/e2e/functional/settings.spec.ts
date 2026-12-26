@@ -42,7 +42,13 @@ test('a new phone recovers everything from the copy', async ({ page, browser, ba
   await button(page, 'Guardar').tap()
   await expect(button(page, 'Hoteles')).toBeVisible()
   await button(page, 'Ajustes').tap()
+  await button(page, 'Ajustes').tap()
+  await expect(page.getByText(/^Última copia: no consta/)).toBeVisible()
   const copy = await createCopy(page)
+  await expect(page.getByText(/^Última copia: \d+ de .* de \d{4}\.$/)).toBeVisible()
+  await page.reload()
+  await button(page, 'Ajustes').tap()
+  await expect(page.getByText(/^Última copia: \d+ de /)).toBeVisible()
 
   const context = await browser.newContext({ baseURL })
   const phone = await context.newPage()
@@ -53,6 +59,8 @@ test('a new phone recovers everything from the copy', async ({ page, browser, ba
   phone.once('dialog', (dialog) => { void dialog.accept() })
   await button(phone, 'Reemplazar todo').tap()
   await expect(phone.getByText('Copia restaurada.')).toBeVisible()
+  // It is about each phone, not about the data.
+  await expect(phone.getByText(/^Última copia: no consta/)).toBeVisible()
   await phone.reload()
 
   await expect(rows(phone)).toHaveText(ROWS)

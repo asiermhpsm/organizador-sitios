@@ -17,15 +17,29 @@ import { LocationBox } from './LocationBox'
 import { PointForm, type TripPoint } from './PointForm'
 import { useRequest } from './useRequest'
 
+/** What each search is for: the places of a trip, the city where the user lives, or a zone to see what is near it. */
+const PURPOSES = {
+  trip: {
+    title: 'Dónde', label: 'Lugar o Plus Code', listed: 'Ciudades y países', found: 'Otros lugares, por internet',
+  },
+  home: { title: 'Tu ciudad', label: 'Ciudad', listed: 'Ciudades', found: 'Pueblos, por internet' },
+  zone: {
+    title: 'Otra zona', label: 'Ciudad, barrio o dirección', listed: 'Ciudades', found: 'Otros lugares, por internet',
+  },
+}
+
 interface DestinationScreenProps {
   /** Every city, `error` if the list could not be read, and absent while it is read. */
   cities?: ListedCity[] | 'error'
-  /** Whether only a city can be chosen: the one where the user lives. */
-  onlyCities?: boolean
-  /** Where the trip was, or the user is, if known: it chooses between towns of the same name in a Plus Code. */
+  /** For anything but a trip, only one thing is chosen, by its name. */
+  purpose?: keyof typeof PURPOSES
+  /**
+   * Where the trip was, or the user is, if known: it chooses between towns of the same name in a Plus Code. In the
+   * search of a zone, what is around goes first.
+   */
   near?: Coordinates
   /** What the trip already has. */
-  chosen: ReactNode
+  chosen?: ReactNode
   onAdd: (destination: Destination) => void
   onDone: () => void
 }
@@ -41,21 +55,23 @@ interface Search {
 const EMPTY: Search = { text: '' }
 
 /**
- * Looks for the cities, countries and other places of a trip, one after another, or for the city where the user lives.
+ * Looks for the cities, countries and other places of a trip, one after another, or for a single city or zone.
  * It only searches on the Internet when the user asks.
  */
 export function DestinationScreen(props: DestinationScreenProps) {
-  const { cities, onlyCities = false, near, chosen, onAdd, onDone } = props
+  const { cities, purpose = 'trip', near, chosen, onAdd, onDone } = props
+  const { title, label, listed: listedTitle, found: foundTitle } = PURPOSES[purpose]
+  const isTrip = purpose === 'trip'
   const [{ text, result, point }, setSearch] = useState(EMPTY)
   // The name with which the user went to Google Maps, for when they come back with a code.
   const [asked, setAsked] = useState<string>()
   const { busy, message, setMessage, begin } = useRequest<'searching'>()
   const list = Array.isArray(cities) ? cities : []
-  const listed = searchDestinations(list, text, onlyCities ? [] : undefined)
+  const listed = searchDestinations(list, text, isTrip ? undefined : [])
   const written = readLocationText(text)
   const found = result && 'places' in result
-    // The country of everything in a trip has to be known.
-    ? withoutListed(result.places.filter(({ country }) => findCountry(country ?? '')), list, listed)
+    // The country of everything in a trip has to be known, and that of the home.
+    ? withoutListed(result.places.filter(({ country }) => purpose === 'zone' || findCountry(country ?? '')), list, listed)
     : []
 
   const write = (value: string) => {
@@ -69,8 +85,10 @@ export function DestinationScreen(props: DestinationScreenProps) {
     onAdd(destination)
   }
 
-  const addFound = ({ name, location, country = '', isTown }: Pick<FoundPlace, 'name' | 'location' | 'country' | 'isTown'>) => {
-    add({ city: { name, ...(!isTown && !onlyCities && { kind: 'place' }), location, country } })
+  const addFound = (
+    { name, location, country = '', isTown, address }: Omit<FoundPlace, 'address' | 'tag'> & Partial<FoundPlace>,
+  ) => {
+    add({ city: { name, ...(!isTown && isTrip && { kind: 'place' }), location, country }, region: address })
   }
 
   const showPoint = async (location: Coordinates, reading?: PlusCodeReading) => {
@@ -90,7 +108,7 @@ export function DestinationScreen(props: DestinationScreenProps) {
   const find = async (name: string) => {
     const isLast = begin('searching', 'Buscando...')
     setSearch({ text })
-    const answer = await findPlaces(name, undefined, onlyCities)
+    const answer = await findPlaces(name, purpose === 'zone' ? near : undefined, purpose === 'home')
     if (isLast()) setSearch({ text, result: answer })
   }
 
@@ -105,18 +123,18 @@ export function DestinationScreen(props: DestinationScreenProps) {
     if (message) return message
     if (result && 'problem' in result) {
       const reason = result.problem === 'offline' ? 'Para buscar en internet hace falta conexión.' : 'El buscador no responde.'
-      return onlyCities
-        ? `${reason} Inténtalo más tarde o elige una ciudad cercana de la lista.`
-        : `${reason} Pega un Plus Code o añade solo el país y completa el viaje más tarde.`
+      return isTrip
+        ? `${reason} Pega un Plus Code o añade solo el país y completa el viaje más tarde.`
+        : `${reason} Inténtalo más tarde o elige una ciudad cercana de la lista.`
     }
     if (result) {
       if (found.length > 0) return ''
       if (listed.length > 0) return 'En internet no hay nada más.'
-      return `No hay resultados. Revisa cómo está escrito${onlyCities ? '' : ' o pega su Plus Code de Google Maps'}.`
+      return `No hay resultados. Revisa cómo está escrito${isTrip ? ' o pega su Plus Code de Google Maps' : ''}.`
     }
     if (cities === 'error') {
       return 'No se ha podido abrir la lista de ciudades. '
-        + `${onlyCities ? 'Escribe la tuya' : 'Puedes añadir países. Para lo demás'}, pulsa Buscar y se mirará en internet.`
+        + `${{ trip: 'Puedes añadir países. Para lo demás', home: 'Escribe la tuya', zone: 'Escribe la zona' }[purpose]}, pulsa Buscar y se mirará en internet.`
     }
     if (!cities) return 'Abriendo la lista de ciudades...'
     if (written.kind !== 'name' || !written.name) return ''
@@ -126,13 +144,13 @@ export function DestinationScreen(props: DestinationScreenProps) {
   return (
     <>
       <header className="top-bar form-bar">
-        {onlyCities ? <button type="button" onClick={onDone}>Cancelar</button> : <span />}
-        <h1>{onlyCities ? 'Tu ciudad' : 'Dónde'}</h1>
-        {onlyCities ? <span /> : <button type="button" onClick={onDone}>Hecho</button>}
+        {isTrip ? <span /> : <button type="button" onClick={onDone}>Cancelar</button>}
+        <h1>{title}</h1>
+        {isTrip ? <button type="button" onClick={onDone}>Hecho</button> : <span />}
       </header>
       <main className="stack destinations">
         <LocationBox
-          label={onlyCities ? 'Ciudad' : 'Lugar o Plus Code'}
+          label={label}
           text={text}
           hint={describe()}
           onHint={setMessage}
@@ -140,7 +158,7 @@ export function DestinationScreen(props: DestinationScreenProps) {
           onSearch={search}
           searching={busy === 'searching'}
           isOutside={asked !== undefined && text === asked}
-          onlyNames={onlyCities}
+          onlyNames={!isTrip}
           townAdvice="Escribe detrás su ciudad y pulsa Buscar."
           autoFocus
         />
@@ -156,7 +174,7 @@ export function DestinationScreen(props: DestinationScreenProps) {
         )}
         {listed.length > 0 && (
           <section className="place-list search-results">
-            <h2>{onlyCities ? 'Ciudades' : 'Ciudades y países'}</h2>
+            <h2>{listedTitle}</h2>
             <ul>
               {listed.map((destination, i) => (
                 <li key={i}>
@@ -175,11 +193,11 @@ export function DestinationScreen(props: DestinationScreenProps) {
           </section>
         )}
         <FoundPlaces
-          title={onlyCities ? 'Pueblos, por internet' : 'Otros lugares, por internet'}
+          title={foundTitle}
           places={found}
           onChoose={addFound}
         />
-        {result && !onlyCities && (
+        {result && isTrip && (
           <section className="actions">
             <h2>¿No está?</h2>
             <ActionLink

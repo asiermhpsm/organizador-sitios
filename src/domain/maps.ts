@@ -1,5 +1,5 @@
 import { formatCoordinates } from './coordinates'
-import type { Coordinates } from './place'
+import type { Coordinates, PlaceLocation } from './place'
 
 const url = (path: string, parameter: string, value: string) =>
   `https://www.google.com/maps/${path}/?${new URLSearchParams({ api: '1', [parameter]: value }).toString()}`
@@ -16,4 +16,13 @@ export function directionsUrl(location: Coordinates): string {
  */
 export function placePageUrl(name: string): string {
   return name ? url('search', 'query', name) : 'https://www.google.com/maps/@?api=1&map_action=map'
+}
+
+/**
+ * Writes what is sent to share a place: its name, its zone and its link in Google Maps. The link leads to the
+ * exact point, because there can be others with the same name. Without a location, it searches the name.
+ */
+export function describeToShare(name: string, location?: PlaceLocation): string {
+  const link = location ? url('search', 'query', formatCoordinates(location)) : placePageUrl(name)
+  return [name, location?.label, link].filter(Boolean).join('\n')
 }

@@ -18,7 +18,7 @@ export function HomeScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <DestinationScreen
-      onlyCities
+      purpose="home"
       cities={cities}
       chosen={failure && <p role="alert" className="error">{failure}</p>}
       onAdd={(destination) => { if ('city' in destination) choose(destination.city) }}

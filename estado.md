@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-26
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) aprobada en el iPhone el 2026-12-26; fase 2 (añadir primero el sitio) aprobada en el iPhone el 2026-12-26; fase 3 (la misma búsqueda en ideas y viajes) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) aprobada en el iPhone el 2026-12-26; fase 2 (añadir primero el sitio) aprobada en el iPhone el 2026-12-26; fase 3 (la misma búsqueda en ideas y viajes) y fase 4 (otra zona, compartir, mapa en la ficha y última copia) programadas el 2026-12-26, falta confirmar las dos en el iPhone (`docs/plan-anadir.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -36,6 +36,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ### Uso
 - Cercanía: los más próximos primero, sin límite de radio, en línea recta.
+- Tocando el título se mide desde otra ciudad, barrio o dirección, también en el mapa. No se guarda: al abrir la app siempre es "Cerca de ti".
+- Un sitio se comparte con su nombre, su dirección y su punto en Google Maps, nunca con notas, valoración ni fotos.
 - "Sorpréndeme" elige entre los sitios que cumplen los filtros, visitados incluidos.
 - Varias opciones dentro de un mismo filtro suman (Café o Bar); filtros distintos se combinan (Café y pendiente).
 - Filtros combinables por cualquier campo, incluido "disponible ahora". Los sitios sin el dato filtrado se muestran aparte como "sin dato".
@@ -45,7 +47,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - No hacen falta horarios ni "abierto ahora".
 
 ### Servicios externos
-- Mapa: OpenFreeMap con la librería MapLibre, cargado al abrir el mapa y al añadir o editar un sitio con ubicación. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira o donde está el sitio, nunca su nombre ni el punto exacto.
+- Mapa: OpenFreeMap con la librería MapLibre, cargado al abrir el mapa y al ver, añadir o editar un sitio con ubicación. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira o donde está el sitio, nunca su nombre ni el punto exacto.
 - Google Maps: se pega el Plus Code o las coordenadas, sin servicio intermedio ni Atajos. El código se lee dentro de la app; si su pueblo no está en la lista, se envía solo el nombre del pueblo. Un botón abre Google Maps con el nombre escrito, y "Pegar" lo lee al volver.
 - No se usan los resultados de búsqueda de Google: sus condiciones no lo permiten.
 - Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. El resultado da el nombre y una categoría sugerida, pero nunca cambia lo que el usuario ha escrito o elegido.
@@ -77,7 +79,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Imagen para compartir con el mapa y las cifras, sin nada más de los viajes. El mapa grande se ve plano o como un globo.
 
 ### Copias de seguridad
-- Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar.
+- Exportación manual, sin recordatorios: un archivo para restaurar, sin cifrar. Ajustes dice la fecha de la última.
 - Al restaurar se puede elegir entre reemplazar todo o mezclar. Al mezclar, si un sitio está en ambos lados queda el modificado más recientemente.
 
 ## Alcance
@@ -119,7 +121,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone la fase 3 de `docs/plan-anadir.md`: la tienda de una idea y los lugares de un viaje.
-2. Después, la fase 4. Antes, confirmar el mapa en la ficha.
+1. El usuario prueba en el iPhone las fases 3 y 4 de `docs/plan-anadir.md`.
+2. Con eso el plan queda terminado. No hay nada más planificado.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

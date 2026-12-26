@@ -50,7 +50,9 @@ interface MapCanvasProps {
   categories: Category[]
   /** Where the user is, if known. */
   position?: Coordinates
-  /** Where the user left the map. Until they move it, it shows them and their nearest places. */
+  /** Where the user is, or the zone they have chosen instead. */
+  centre?: Coordinates
+  /** Where the user left the map. Until they move it, it shows that centre and its nearest places. */
   view?: MapView
   onViewChange: (view: MapView) => void
   /** Pins whose card is open. */
@@ -62,7 +64,7 @@ interface MapCanvasProps {
 
 /** The map with a circle for each place. */
 export default function MapCanvas(props: MapCanvasProps) {
-  const { places, categories, position, view, onViewChange, selected, onSelect, children } = props
+  const { places, categories, position, centre, view, onViewChange, selected, onSelect, children } = props
   const dark = useDarkMode()
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibre>()
@@ -73,7 +75,7 @@ export default function MapCanvas(props: MapCanvasProps) {
   const createMap = useEffectEvent((element: HTMLElement) => {
     const created = new MapLibre({
       container: element,
-      ...(view ?? initialView(places, position, sizeOf(element))),
+      ...(view ?? initialView(places, centre, sizeOf(element))),
       maxZoom: MAX_ZOOM,
       attributionControl: { compact: true },
       // The north is always up.
@@ -127,12 +129,12 @@ export default function MapCanvas(props: MapCanvasProps) {
     return () => { removeEventListener('online', load) }
   }, [map, dark])
 
-  const followUser = useEffectEvent((drawn: MapLibre) => {
-    if (!view) drawn.jumpTo(initialView(places, position, sizeOf(drawn.getContainer())))
+  const showCentre = useEffectEvent((drawn: MapLibre) => {
+    if (!view) drawn.jumpTo(initialView(places, centre, sizeOf(drawn.getContainer())))
   })
   useEffect(() => {
-    if (map) followUser(map)
-  }, [map, position])
+    if (map) showCentre(map)
+  }, [map, centre])
 
   const goTo = (drawn: MapLibre, next: MapView) => {
     drawn.easeTo(next)

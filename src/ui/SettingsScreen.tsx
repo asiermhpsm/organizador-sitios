@@ -4,10 +4,12 @@ import { readPhotos } from '../data/photos'
 import { createBackup, parseBackup, type Backup, type BackupProblem } from '../domain/backup'
 import { toDay } from '../domain/dates'
 import { countAll } from '../domain/describe'
+import { describeLastCopy } from '../domain/lastCopy'
 import { countLibrary, type Library } from '../domain/library'
 import { photoIds } from '../domain/photo'
 import { useBack } from '../platform/backGesture'
 import { saveFile } from '../platform/files'
+import { readLastCopy, saveLastCopy } from '../platform/lastCopy'
 import { Icon, ICONS } from './Icon'
 import { RestoreScreen } from './RestoreScreen'
 import { useAction } from './useAction'
@@ -22,6 +24,10 @@ const SAVING_FAILURE = 'No se ha podido crear la copia. Inténtalo de nuevo.'
 interface PreparedCopy {
   file: File
   contents: string
+  /** When it was prepared, in milliseconds since 1970. */
+  at: number
+  /** Whether there are photos that it does not have. */
+  withoutPhotos: boolean
 }
 
 interface SettingsScreenProps {
@@ -38,6 +44,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
   const [preparing, setPreparing] = useState(false)
   // Copy that the phone did not let share because preparing it took too long.
   const [prepared, setPrepared] = useState<PreparedCopy>()
+  const [lastCopy, setLastCopy] = useState(readLastCopy)
   const { run, working, failure } = useAction()
   const fileInput = useRef<HTMLInputElement>(null)
   useBack(backup ? 1 : 0, () => { setBackup(undefined) })
@@ -60,11 +67,15 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
     return {
       file: new File([content], `rincones-${toDay(now)}${leftOut ? '-sin-fotos' : ''}.json`, { type: 'application/json' }),
       contents: `${countAll({ ...countLibrary(library), photos: photos.length })}${leftOut ? ', sin fotos' : ''}`,
+      at: now.getTime(),
+      withoutPhotos: leftOut,
     }
   }
 
-  const share = async ({ file, contents }: PreparedCopy) => {
+  const share = async ({ file, contents, at, withoutPhotos }: PreparedCopy) => {
     if (!await saveFile(file)) return
+    saveLastCopy({ at, withoutPhotos })
+    setLastCopy({ at, withoutPhotos })
     setPrepared(undefined)
     setMessage(`Copia creada con ${contents}.`)
   }
@@ -128,6 +139,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
           Tus sitios, tus ideas, sus fotos y tus viajes solo están en este dispositivo: si borras la app, se pierden.
           Guarda la copia en un lugar seguro, porque no va cifrada.
         </p>
+        <p className="hint">{describeLastCopy(lastCopy)}</p>
         <button type="button" className="primary" disabled={preparing} onClick={() => { save(true) }}>
           {preparing ? 'Preparando la copia...' : 'Crear una copia'}
         </button>

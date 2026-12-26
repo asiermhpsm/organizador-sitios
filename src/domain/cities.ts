@@ -18,7 +18,7 @@ export interface ListedCity {
   keys: string[]
 }
 
-/** Something that can be added to a trip. */
+/** Something that can be added to a trip. `region` is where a city or another place is. */
 export type Destination = { country: Country } | { city: City; region?: string }
 
 /** Reads the list of cities that `scripts/geography.py` writes, from the most to the least populated. */

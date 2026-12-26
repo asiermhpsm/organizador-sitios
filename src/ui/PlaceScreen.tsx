@@ -4,16 +4,20 @@ import { findCategory, type Category } from '../domain/category'
 import { formatCoordinates } from '../domain/coordinates'
 import { describeDetails, describeLocation } from '../domain/describe'
 import { formatDistance, nearestFirst } from '../domain/distance'
-import { directionsUrl, placePageUrl } from '../domain/maps'
+import { describeToShare, directionsUrl, placePageUrl } from '../domain/maps'
 import { locationsOf, type Coordinates, type Place } from '../domain/place'
 import { sortTrips, type Trip } from '../domain/trip'
 import { describeTripDates } from '../domain/tripDates'
 import { tripsToPlace } from '../domain/tripPlaces'
+import type { Zone } from '../domain/zone'
+import { shareText } from '../platform/share'
 import { Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
+import { LocationMap } from './LocationMap'
 import { Photos } from './Photos'
 import { PhotoViewer } from './PhotoViewer'
 import { TripRows } from './TripRows'
+import { useAction } from './useAction'
 
 interface PlaceScreenProps {
   /** What goes over the page, if there is anything to say. */
@@ -23,6 +27,8 @@ interface PlaceScreenProps {
   trips: Trip[]
   /** Where the user is, if known. */
   position?: Coordinates
+  /** Where the distances are measured from, instead of where the user is. */
+  zone?: Zone
   /** Name of the screen that "back" opens. */
   backLabel: string
   onBack: () => void
@@ -32,22 +38,32 @@ interface PlaceScreenProps {
 
 /** Details of a place. The state and the rating are changed here directly. */
 export function PlaceScreen(props: PlaceScreenProps) {
-  const { notice, place, categories, trips, position, backLabel, onBack, onEdit, onOpenTrip } = props
+  const { notice, place, categories, trips, position, zone, backLabel, onBack, onEdit, onOpenTrip } = props
   const [failed, setFailed] = useState(false)
   // Position of the photo that is seen in full screen.
   const [viewed, setViewed] = useState<number>()
+  const [copied, setCopied] = useState(false)
+  const sharing = useAction()
   const details = describeDetails(place)
   const visits = sortTrips(tripsToPlace(place.id, trips))
   const { photos } = place
-  const locations = nearestFirst(locationsOf(place), position)
+  const locations = nearestFirst(locationsOf(place), zone?.location ?? position)
   const nearest = locations.at(0)
   const subtitle = [
     findCategory(categories, place.categoryId).name,
-    !nearest ? 'sin ubicación' : nearest.distance !== undefined && `a ${formatDistance(nearest.distance)}`,
+    !nearest ? 'sin ubicación' : nearest.distance !== undefined
+      && `a ${formatDistance(nearest.distance)}${zone ? ` de ${zone.name}` : ''}`,
   ].filter(Boolean).join(' · ')
 
   const save = (change: Promise<void>) => {
     change.then(() => { setFailed(false) }, () => { setFailed(true) })
+  }
+
+  const share = () => {
+    setCopied(false)
+    void sharing.run(async () => {
+      setCopied(await shareText(describeToShare(place.name, nearest?.location)) === 'copied')
+    }, 'No se ha podido compartir. Inténtalo de nuevo.')
   }
 
   if (photos && viewed !== undefined) {
@@ -70,7 +86,8 @@ export function PlaceScreen(props: PlaceScreenProps) {
           <p className="subtitle">{subtitle}</p>
         </div>
         {photos && <Photos ids={photos} onOpen={setViewed} />}
-        <div className="links">
+        {nearest && <LocationMap points={locationsOf(place)} />}
+        <div className={place.website ? 'links tight' : 'links'}>
           {nearest && (
             <a className="primary" href={directionsUrl(nearest.location)} target="_blank" rel="noreferrer">Cómo llegar</a>
           )}
@@ -80,7 +97,10 @@ export function PlaceScreen(props: PlaceScreenProps) {
           {place.website && (
             <a className="secondary" href={place.website} target="_blank" rel="noreferrer">Web</a>
           )}
+          <button type="button" className="secondary" onClick={share}>Compartir</button>
         </div>
+        {copied && <p role="status" className="hint">Copiado. Ya puedes pegarlo donde quieras.</p>}
+        {sharing.failure && <p role="alert" className="error">{sharing.failure}</p>}
         {locations.length > 1 && (
           <section className="routes">
             <h2>Ubicaciones</h2>

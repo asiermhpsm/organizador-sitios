@@ -33,6 +33,9 @@ beforeEach(() => {
 afterEach(async () => {
   await db.delete()
   await db.open()
+  localStorage.clear()
+  // For when a test stops before returning the clock.
+  vi.useRealTimers()
   photoUrls.restore()
 })
 
@@ -49,9 +52,10 @@ const drawing = (name: string) => within(screen.getByRole('group', { name: 'Dibu
 /** Opens the settings with these places saved. */
 async function openSettings(...places: Partial<Place>[]) {
   await db.places.bulkAdd(places.map(samplePlace))
-  render(<App />)
+  const app = render(<App />)
   await screen.findByRole('heading', { level: 1 })
   await press('Ajustes')
+  return app
 }
 
 async function openCategories(...places: Partial<Place>[]) {
@@ -255,7 +259,7 @@ const PHOTOS = [samplePhoto('1'), samplePhoto('2'), samplePhoto('3')]
 async function openWithPhotos() {
   await putPhotos(PHOTOS)
   await db.ideas.add(sampleIdea({ id: 'idea', name: 'Libro', photos: ['3'] }))
-  await openSettings({ id: 'place', name: 'Alfil', photos: ['1', '2'] })
+  return openSettings({ id: 'place', name: 'Alfil', photos: ['1', '2'] })
 }
 
 const readCopy = async (call: number) => {
@@ -431,6 +435,46 @@ test('says nothing when the copy is cancelled, and warns when it fails', async (
   vi.mocked(saveFile).mockRejectedValueOnce(new Error('No space'))
   await press('Crear una copia')
   expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido crear la copia.')
+})
+
+test('says when the last copy was made, also after opening the app again', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T09:00:00') })
+  // The buttons wait while the previous copy is prepared.
+  const copy = async (name: string) => { await userEvent.click(await screen.findByRole('button', { name })) }
+  const { unmount } = await openWithPhotos()
+  expect(screen.getByText('Última copia: no consta. Se apuntará cuando crees la próxima.')).toBeInTheDocument()
+
+  // A copy that is not finished does not count.
+  vi.mocked(saveFile).mockReset().mockResolvedValueOnce(false)
+  await copy('Crear una copia')
+  vi.mocked(saveFile).mockRejectedValueOnce(new Error('No space'))
+  await copy('Crear una copia')
+  await screen.findByRole('alert')
+  expect(screen.getByText(/^Última copia: no consta/)).toBeInTheDocument()
+
+  vi.mocked(saveFile).mockResolvedValue(true)
+  await copy('Crear una copia')
+  expect(await screen.findByText('Última copia: 22 de diciembre de 2026.')).toBeInTheDocument()
+
+  vi.setSystemTime(new Date('2026-12-23T09:00:00'))
+  await copy('Crear una copia sin fotos')
+  expect(await screen.findByText('Última copia: 23 de diciembre de 2026, sin fotos.')).toBeInTheDocument()
+  vi.useRealTimers()
+
+  unmount()
+  render(<App />)
+  await screen.findByRole('heading', { level: 1, name: 'Sitios' })
+  await press('Ajustes')
+  expect(screen.getByText('Última copia: 23 de diciembre de 2026, sin fotos.')).toBeInTheDocument()
+})
+
+test('restoring a copy is not making one', async () => {
+  await openSettings()
+  await chooseFile(backupOf({ name: 'Alfil' }))
+  await press('Mezclar con lo que tengo')
+
+  expect(await screen.findByText('Copia restaurada.')).toBeInTheDocument()
+  expect(screen.getByText(/^Última copia: no consta/)).toBeInTheDocument()
 })
 
 test('the restore button opens the file picker', async () => {

@@ -139,6 +139,26 @@ test('knows where the user is, searches and filters without connection', async (
   await expect(page.getByRole('button', { name: 'Ver 0 sitios' })).toBeVisible()
 })
 
+test('measures from a city and opens a place without connection', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 40.413, longitude: -3.7 })
+  await openWith(page, [{ name: 'Café Alfil', location: { lat: 40.41, lng: -3.7 } }])
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.reload()
+
+  await page.getByRole('button', { name: 'Elegir otra zona' }).click()
+  await page.getByLabel('Ciudad, barrio o dirección').fill('granada')
+  await page.getByRole('listitem').filter({ hasText: 'España' }).first().getByRole('button').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cerca de Granada')
+  await expect(page.getByRole('listitem')).toHaveText([/^Café AlfilOtros3\d\d kmPendiente$/])
+
+  await page.getByRole('listitem').getByRole('button').click()
+  await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible()
+  // There is no map, nor an empty space where it would be.
+  await expect(page.getByRole('group', { name: 'Mapa de la ubicación' })).toHaveCount(0)
+})
+
 test('creates and restores a copy without connection', async ({ page, context }) => {
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)

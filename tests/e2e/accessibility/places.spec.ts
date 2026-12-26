@@ -306,6 +306,22 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openLuna(page)
     await page.getByText('Café Luna').tap()
     await expect(page.getByRole('link', { name: /^Cómo llegar a / })).toHaveCount(3)
+    await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  },
+  'search of another zone': async (page) => {
+    await fakeSearch(page, photonAnswer({ name: 'Granada Vieja', city: 'Madrid', country: 'España', lat: 40.42, lng: -3.7 }))
+    await openLuna(page)
+    await button(page, 'Elegir otra zona').tap()
+    await page.getByLabel('Ciudad, barrio o dirección').fill('granada')
+    await button(page, 'Buscar').tap()
+    await expect(page.getByText('Granada Vieja')).toBeVisible()
+  },
+  'list from another zone': async (page) => {
+    await openLuna(page)
+    await button(page, 'Elegir otra zona').tap()
+    await page.getByLabel('Ciudad, barrio o dirección').fill('granada')
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await expect(button(page, 'Volver a mi ubicación')).toBeVisible()
   },
   'form with several locations': async (page) => {
     await openLuna(page)

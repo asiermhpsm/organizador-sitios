@@ -1,6 +1,6 @@
 # Plan: rehacer «Añadir sitio» y otras mejoras
 
-Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 aprobada en el iPhone el 2026-12-26. Fase 3 programada el 2026-12-26; falta probarla en el iPhone. La fase 4 no está empezada.
+Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 aprobada en el iPhone el 2026-12-26. Fase 3 programada el 2026-12-26; el usuario pidió seguir con la 4 sin decir aún si la ha probado en el iPhone. Fase 4 programada el 2026-12-26; falta probarla en el iPhone.
 
 Maquetas (privadas): https://claude.ai/artifact/TamW7pBi4Lzmhc65M1XtA7
 
@@ -86,11 +86,19 @@ Cada una se publica y se prueba en el iPhone antes de empezar la siguiente. Cada
 - **Borradores de la versión anterior:** `upgradeIdeaForm` los adapta.
 - Borrados: `LocationField`, `PlaceSearchScreen`, `CodePlaceForm`, `describeReading` y `explainLocation`.
 
+## Cómo quedó la fase 4
+- **Mapa en la ficha:** confirmado por el usuario el 2026-12-26. Es el mismo mapa pequeño del formulario (`LocationMap`), con todas las ubicaciones del sitio. Sin ubicación o sin conexión no sale ni deja hueco. Las ideas no lo llevan.
+- **Cerca de otra zona:** la flecha junto al título, o el título entero, abre «Otra zona». Es `DestinationScreen` con `purpose="zone"`: ciudades de la app sin conexión y, con «Buscar», barrios y direcciones por internet. Solo por el nombre, sin Plus Code.
+  - La zona no se guarda: se olvida al volver a abrir la app o con «Volver a mi ubicación».
+  - También la usan el mapa grande, que se abre en ella, y las fichas abiertas desde la lista o el mapa («a 550 m de Sol»). Ideas, Viajes y lo que se añade siguen midiendo desde el usuario.
+  - Funciona sin permiso de ubicación.
+- **Compartir un sitio:** `shareText` abre el menú del móvil, o copia el texto si no lo hay. Van el nombre, la zona o dirección y un enlace de Google Maps al punto exacto. No van notas, valoración, etiquetas ni fotos. Con varias ubicaciones, va la misma a la que lleva «Cómo llegar».
+- **Última copia:** la fecha va en `localStorage` (`rincones-last-copy`), aparte de los datos: es de cada móvil, no se copia ni se restaura. Solo cuenta una copia terminada. Las hechas antes de esta versión no constan.
+
 ## A tener en cuenta
 - «Pegar» usa `navigator.clipboard.readText`: iOS enseña su propio botón de confirmación. Hay que probarlo en el iPhone; si no se da permiso, se pega a mano en el cuadro.
 - Se sugiere una categoría solo si sigue existiendo: el usuario puede haberla borrado o cambiado.
 - Las categorías a la vista son la sugerida y las más usadas; el resto, en «Ver todas».
-- El mapa de la ficha sale en la maqueta E3, pero no se preguntó aparte: confirmarlo antes de la fase 4.
 
 ## Buscador comprobado con respuestas reales (2026-12-26)
 Con siete búsquedas de lugares públicos, los pueblos salen los primeros y el tipo distingue pueblo de otro lugar. No encontró una cascada de Galicia por su nombre: para eso sigue haciendo falta el Plus Code.

@@ -159,6 +159,40 @@ main .error {
   margin: 0;
 }
 
+/* The whole title can be pressed, not only its arrow. */
+.list-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.list-header .list-title h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The name of a zone can be long. The whole of it is under the title. */
+.list-title .zone {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 26px;
+}
+
+.list-header .list-title button {
+  min-width: 24px;
+}
+
+.list-title button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .list-header button {
   min-width: 44px;
   height: 44px;
@@ -689,9 +723,17 @@ textarea {
   flex: 1 0 100%;
 }
 
-.links .secondary:first-of-type,
+.links .secondary:first-child,
 .links .primary + .secondary {
   flex: 1;
+}
+
+/* With one more link, so that they fit in a row. */
+.links.tight .secondary {
+  flex-basis: auto;
+  padding: 0 12px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .primary,
@@ -813,7 +855,9 @@ textarea {
   background: var(--fill);
 }
 
-.location-list .location-map {
+.location-list .location-map,
+.stack > .location-map {
+  flex: none;
   border-radius: 12px;
 }
 

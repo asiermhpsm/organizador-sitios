@@ -9,6 +9,7 @@ import type { Library } from '../domain/library'
 import { searchPlaces } from '../domain/search'
 import { ideasAmongPlaces, isIdea, type Found, type Spot } from '../domain/spot'
 import { knownTags, sortByUse } from '../domain/tags'
+import type { Zone } from '../domain/zone'
 import { useBack } from '../platform/backGesture'
 import { useUserLocation } from '../platform/location'
 import { CategoriesScreen } from './CategoriesScreen'
@@ -37,10 +38,11 @@ import { UpdateNotice } from './UpdateNotice'
 import { useLibrary } from './useLibrary'
 import { ThumbnailsContext, useThumbnails } from './useThumbnails'
 import { WorldMapScreen, type WorldMapState } from './WorldMapScreen'
+import { ZoneScreen } from './ZoneScreen'
 
 /** What is open over the tabs. `from` is what was open before, if it was not the tab. */
 type Overlay =
-  | { screen: 'filters' | 'ideaFilters' | 'categories' | 'home' | 'spain' | 'share' }
+  | { screen: 'filters' | 'ideaFilters' | 'categories' | 'home' | 'spain' | 'share' | 'zone' }
   | { screen: 'add' | 'addIdea' | 'addTrip'; draft?: OpenDraft }
   | { screen: 'edit' | 'editIdea' | 'editTrip'; id: string; from?: Overlay; draft?: OpenDraft }
   | { screen: 'idea'; id: string }
@@ -96,6 +98,8 @@ export function App() {
   const [filters, setFilters] = useState(NO_FILTERS)
   const [ideaQuery, setIdeaQuery] = useState('')
   const [ideaFilters, setIdeaFilters] = useState(NO_IDEA_FILTERS)
+  // Absent while the distances are from where the user is, as when the app opens.
+  const [zone, setZone] = useState<Zone>()
   // Absent while the tab of places shows the list.
   const [map, setMap] = useState<MapState>()
   const [tripsState, setTripsState] = useState(NEW_TRIPS_STATE)
@@ -143,6 +147,11 @@ export function App() {
     if (requested?.screen === 'place' && !next) setTab('places')
   }
   useBack(countOpen(requested), goBack)
+  /** The map also starts again, around the new centre. */
+  const changeZone = (chosen?: Zone) => {
+    setZone(chosen)
+    if (map) setMap(NEW_MAP)
+  }
   const openPlaces = () => {
     setOverlay(undefined)
     setTab('places')
@@ -191,6 +200,7 @@ export function App() {
           categories={categories}
           trips={trips}
           position={location.position}
+          zone={from ? undefined : zone}
           backLabel={from ? 'Viaje' : map ? 'Mapa' : 'Sitios'}
           onBack={goBack}
           onEdit={() => { setOverlay({ screen: 'edit', id: place.id, from }) }}
@@ -222,6 +232,7 @@ export function App() {
           notice={renderNotice(idea.id)}
           idea={idea}
           position={location.position}
+          zone={tab === 'ideas' ? undefined : zone}
           backLabel={tab === 'ideas' ? 'Ideas' : map ? 'Mapa' : 'Sitios'}
           onBack={closeOverlay}
           onEdit={() => { setOverlay({ screen: 'editIdea', id: idea.id }) }}
@@ -275,6 +286,18 @@ export function App() {
       )
     }
     if (overlay?.screen === 'home') return <HomeScreen onClose={closeOverlay} />
+    if (overlay?.screen === 'zone') {
+      return (
+        <ZoneScreen
+          position={location.position}
+          onChoose={(chosen) => {
+            changeZone(chosen)
+            closeOverlay()
+          }}
+          onClose={closeOverlay}
+        />
+      )
+    }
     if (overlay?.screen === 'spain') return <SpainScreen trips={trips} marks={marks} onBack={closeOverlay} />
     if (overlay?.screen === 'share') return <ShareScreen trips={trips} marks={marks} onClose={closeOverlay} />
     if (overlay?.screen === 'worldMap') {
@@ -402,6 +425,8 @@ export function App() {
           found={found}
           empty={nothingToPlace}
           location={location}
+          zone={zone}
+          onLeaveZone={() => { changeZone() }}
           query={query}
           filters={filters}
           state={map}
@@ -419,6 +444,9 @@ export function App() {
         found={found}
         empty={nothingToPlace}
         location={location}
+        zone={zone}
+        onChooseZone={() => { setOverlay({ screen: 'zone' }) }}
+        onLeaveZone={() => { changeZone() }}
         query={query}
         onQueryChange={setQuery}
         filters={filters}

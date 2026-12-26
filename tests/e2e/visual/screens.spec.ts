@@ -82,6 +82,14 @@ async function searchName(page: Page, name: string, answer: object): Promise<voi
   await searchLocation(page, name)
 }
 
+/** Measures the distances from this city of Spain. */
+async function chooseZone(page: Page, name: string): Promise<void> {
+  await button(page, 'Elegir otra zona').tap()
+  await page.getByLabel('Ciudad, barrio o dirección').fill(name)
+  await page.getByRole('listitem').filter({ hasText: 'España' }).first().getByRole('button').tap()
+  await expect(button(page, 'Volver a mi ubicación')).toBeVisible()
+}
+
 /** Opens the map and waits until all its pieces are drawn. */
 async function openMap(page: Page): Promise<void> {
   const calls = await fakeMap(page)
@@ -161,7 +169,25 @@ async function searchDestination(page: Page, text: string): Promise<void> {
 /** Leaves each screen ready for its picture. All of them start in the list, with the places above. */
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   list: async () => { /* It is the first screen. */ },
-  place: async (page) => { await page.getByText('Café Alfil').tap() },
+  place: async (page) => {
+    await page.getByText('Café Alfil').tap()
+    await waitForMap(page)
+  },
+  'zone-search': async (page) => {
+    await fakeSearch(page, photonAnswer(
+      { name: 'Barrio Inventado', city: 'Madrid', country: 'España', lat: 40.43, lng: -3.69, osm_key: 'place', osm_value: 'neighbourhood' },
+    ))
+    await button(page, 'Elegir otra zona').tap()
+    await page.getByLabel('Ciudad, barrio o dirección').fill('barrio')
+    await button(page, 'Buscar').tap()
+    await expect(page.getByText('Barrio Inventado')).toBeVisible()
+  },
+  'list-from-a-zone': async (page) => { await chooseZone(page, 'toledo') },
+  'list-from-a-long-zone': async (page) => { await chooseZone(page, 'san sebastian de los reyes') },
+  'map-from-a-zone': async (page) => {
+    await chooseZone(page, 'toledo')
+    await openMap(page)
+  },
   form: async (page) => {
     await page.getByText('Café Alfil').tap()
     await button(page, 'Editar').tap()
@@ -202,6 +228,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await addLuna(page)
     await page.getByText('Café Luna').tap()
     await expect(page.getByRole('link', { name: /^Cómo llegar a / })).toHaveCount(3)
+    await waitForMap(page)
   },
   'form-with-locations': async (page) => {
     await addLuna(page)
@@ -330,11 +357,13 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await addPhotos(page)
     await page.getByText('Bar El Farolillo').tap()
     await expect(button(page, 'Ver foto 2 a pantalla completa')).toBeVisible()
+    await waitForMap(page)
   },
   'place-with-a-photo': async (page) => {
     await addPhotos(page)
     await page.getByText('Parque').tap()
     await expect(button(page, 'Ver foto a pantalla completa')).toBeVisible()
+    await waitForMap(page)
   },
   photo: async (page) => {
     await addPhotos(page)
@@ -395,6 +424,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'place-with-trips': async (page) => {
     await openTripWithPlaces(page)
     await page.getByRole('listitem').first().getByRole('button').tap()
+    await waitForMap(page)
     await page.getByText('Viajes en los que lo visitaste').scrollIntoViewIfNeeded()
   },
   countries: async (page) => { await openTrips(page, 'Países') },

@@ -1,18 +1,23 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent as events } from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { fakeDarkMode } from '../../tests/fixtures/darkMode'
 import { changeVisibility, fakeGeolocation, type DeviceAnswer } from '../../tests/fixtures/geolocation'
 import { FULL_PLACE, samplePlace } from '../../tests/fixtures/places'
 import { db } from '../data/database'
 import type { PlaceData } from '../domain/place'
 import { useAppUpdate } from '../platform/appUpdate'
+import { shareText } from '../platform/share'
 import { App } from './App'
 
+vi.mock('maplibre-gl', () => import('../../tests/fixtures/maplibre'))
 vi.mock('../platform/appUpdate', () => ({ useAppUpdate: vi.fn() }))
+vi.mock('../platform/share', () => ({ shareText: vi.fn() }))
 
 let requests: DeviceAnswer[]
 
 beforeEach(() => {
+  fakeDarkMode()
   requests = fakeGeolocation().requests
   vi.mocked(useAppUpdate).mockReturnValue({ available: false, apply: vi.fn() })
 })
@@ -499,4 +504,51 @@ test('a place without a location offers its page, but no route or distance', asy
   expect(screen.getByText('Otros · sin ubicación')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Cómo llegar' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Ver en Google Maps' })).toBeInTheDocument()
+})
+
+test('shares the name, the zone and the exact point of a place, but nothing that the user thinks of it', async () => {
+  vi.mocked(shareText).mockReset().mockResolvedValue('shared')
+  await openWith({
+    name: 'Café Alfil', location: { lat: 40.41, lng: -3.7, label: 'Calle Inventada, 3' },
+    notes: 'Mejor sin Luis', rating: 2, tags: ['ajedrez'], visited: true,
+  })
+  await press(/Café Alfil/)
+  await press('Compartir')
+
+  expect(vi.mocked(shareText).mock.calls).toEqual([
+    ['Café Alfil\nCalle Inventada, 3\nhttps://www.google.com/maps/search/?api=1&query=40.41%2C+-3.7'],
+  ])
+  expect(screen.queryByText(/^Copiado/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('says when what is shared was only copied, and when it fails', async () => {
+  vi.mocked(shareText).mockReset().mockResolvedValueOnce('copied')
+  await openWith({ name: 'Café Alfil' })
+  await press(/Café Alfil/)
+  await press('Compartir')
+  expect(shareText).toHaveBeenCalledWith('Café Alfil\nhttps://www.google.com/maps/search/?api=1&query=Caf%C3%A9+Alfil')
+  expect(screen.getByText('Copiado. Ya puedes pegarlo donde quieras.')).toHaveRole('status')
+
+  vi.mocked(shareText).mockRejectedValueOnce(new Error('Not allowed'))
+  await press('Compartir')
+  expect(screen.getByRole('alert')).toHaveTextContent('No se ha podido compartir. Inténtalo de nuevo.')
+  expect(screen.queryByText(/^Copiado/)).not.toBeInTheDocument()
+
+  vi.mocked(shareText).mockResolvedValueOnce('cancelled')
+  await press('Compartir')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.queryByText(/^Copiado/)).not.toBeInTheDocument()
+})
+
+test('a place with several locations shares the nearest one, as the button to go there', async () => {
+  vi.mocked(shareText).mockReset().mockResolvedValue('shared')
+  await openWith({
+    name: 'Café Luna', location: { lat: 40.5, lng: -3.7, label: 'Norte' }, moreLocations: [{ lat: 40.41, lng: -3.7, label: 'Sur' }],
+  })
+  await answerLocation((request) => { request.succeed(40.413, -3.7) })
+  await press(/Café Luna/)
+  await press('Compartir')
+
+  expect(vi.mocked(shareText).mock.calls[0][0]).toMatch(/^Café Luna\nSur\n.*query=40\.41%2C/)
 })

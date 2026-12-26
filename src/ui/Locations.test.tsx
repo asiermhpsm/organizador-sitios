@@ -255,6 +255,24 @@ describe('a place with several locations', () => {
     expect(screen.getByText('Zona o dirección').nextSibling).toHaveTextContent('Sol')
   })
 
+  test('its page has a map with all of them, which is the same one when the user moves', async () => {
+    await openWith(LUNA)
+    await press(/Café Luna/)
+
+    const map = screen.getByRole('group', { name: 'Mapa de la ubicación' })
+    await waitFor(() => { expect(map.querySelectorAll('.pin')).toHaveLength(3) })
+    // The nearest one is another one, but the map does not have to be drawn again.
+    await answerLocation((request) => { request.succeed(40.497, -3.7) })
+    expect(screen.getByText('Café · a 330 m')).toBeInTheDocument()
+    expect(maps.created).toHaveLength(1)
+  })
+
+  test('without a location there is no map', async () => {
+    await openWith({ name: 'Café Luna' })
+    await press(/Café Luna/)
+    expect(screen.queryByRole('group', { name: 'Mapa de la ubicación' })).not.toBeInTheDocument()
+  })
+
   /** Opens the map, and waits until it is ready. */
   const openMap = async () => {
     await press('Mapa')
