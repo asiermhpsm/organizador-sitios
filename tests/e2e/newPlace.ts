@@ -6,6 +6,9 @@ export const searchBox = (page: Page) => page.getByLabel('Nombre o Plus Code')
 /** What the form says of the only location of a place. */
 export const locationOf = (page: Page) => page.getByRole('region', { name: 'Ubicación', exact: true })
 
+/** What the form says of the shop of an idea. */
+export const shopOf = (page: Page) => page.getByRole('region', { name: 'Tienda', exact: true })
+
 /** Searches this text in the box. */
 export async function searchLocation(page: Page, text: string): Promise<void> {
   await searchBox(page).fill(text)

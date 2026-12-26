@@ -968,6 +968,11 @@ textarea {
   margin-right: -20px;
 }
 
+/* Where the results come from, under the last line. */
+.search-results > .hint {
+  padding: 10px 20px 0 0;
+}
+
 /* Keeps the message ready for screen readers without leaving a gap. */
 .hint:empty {
   margin-top: -8px;

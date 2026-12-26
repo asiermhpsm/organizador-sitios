@@ -4,7 +4,6 @@ import type { Destination } from '../domain/cities'
 import { countryName } from '../domain/countries'
 import { toDay } from '../domain/dates'
 import type { OpenDraft } from '../domain/draft'
-import type { FoundPlace } from '../domain/geocoding'
 import { MAX_TRIP_PHOTOS } from '../domain/photo'
 import type { Coordinates } from '../domain/place'
 import { tripTitle, type Trip } from '../domain/trip'
@@ -16,7 +15,6 @@ import { Choices, Stars } from './Choices'
 import { DestinationScreen } from './DestinationScreen'
 import { Icon, ICONS } from './Icon'
 import { PhotoField } from './PhotoField'
-import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
 import { useCities } from './useCities'
@@ -52,14 +50,14 @@ export function TripFormScreen({ trip, draft, position, onCancel, onSaved, onDel
   const forget = useDraft({ kind: 'trip', itemId: trip?.id, draft, before, form, photos: photos.change })
   // Read as soon as the form opens, so that it is ready when the user searches.
   const cities = useCities()
-  // What is open over the form. The search on the Internet starts with the text that was not found.
-  const [search, setSearch] = useState<{ place?: string }>()
+  // Whether the search is open over the form.
+  const [searching, setSearching] = useState(false)
   const [message, setMessage] = useState('')
   const { run, working, failure } = useAction()
   const notesId = useId()
   const fields = useRef<HTMLElement>(null)
   const today = toDay(new Date())
-  useBack(!search ? 0 : search.place === undefined ? 1 : 2, () => { setSearch(search?.place === undefined ? undefined : {}) })
+  useBack(searching ? 1 : 0, () => { setSearching(false) })
   const isEmpty = form.cities.length + form.countries.length === 0
   const cannotSave = isEmpty || working || photos.preparing
 
@@ -111,11 +109,6 @@ export function TripFormScreen({ trip, draft, position, onCancel, onSaved, onDel
       : addCountry(current, destination.country.code)))
   }
 
-  const addFound = ({ name, location, country = '', isTown }: FoundPlace) => {
-    add({ city: { name, ...(!isTown && { kind: 'place' }), location, country } })
-    setSearch({})
-  }
-
   const chosen = !isEmpty && (
     <div className="chips">
       {form.cities.map((city, i) => {
@@ -146,25 +139,14 @@ export function TripFormScreen({ trip, draft, position, onCancel, onSaved, onDel
     </div>
   )
 
-  if (search?.place !== undefined) {
-    return (
-      <PlaceSearchScreen
-        initialText={search.place}
-        saving="el viaje"
-        near={form.cities.at(-1)?.location ?? position}
-        onChoose={addFound}
-        onCancel={() => { setSearch({}) }}
-      />
-    )
-  }
-  if (search) {
+  if (searching) {
     return (
       <DestinationScreen
         cities={cities}
+        near={form.cities.at(-1)?.location ?? position}
         chosen={chosen}
         onAdd={add}
-        onSearchTown={(place) => { setSearch({ place }) }}
-        onDone={() => { setSearch(undefined) }}
+        onDone={() => { setSearching(false) }}
       />
     )
   }
@@ -188,7 +170,7 @@ export function TripFormScreen({ trip, draft, position, onCancel, onSaved, onDel
         <section className="field">
           <h2>Dónde</h2>
           {chosen}
-          <button type="button" className="secondary locate" onClick={() => { setSearch({}) }}>
+          <button type="button" className="secondary locate" onClick={() => { setSearching(true) }}>
             <Icon path={ICONS.search} />
             Añadir ciudad, país o lugar
           </button>

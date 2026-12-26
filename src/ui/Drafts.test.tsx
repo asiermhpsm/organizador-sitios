@@ -158,7 +158,7 @@ test('adding several trips in a row leaves nothing behind', async () => {
   await press('Mes')
   await userEvent.type(field('Nombre del viaje'), 'Fiordos')
   await press('Añadir ciudad, país o lugar')
-  await userEvent.type(field('Ciudad o país'), 'noruega')
+  await userEvent.type(field('Lugar o Plus Code'), 'noruega')
   await userEvent.click(within(screen.getAllByRole('listitem')[0]).getByRole('button'))
   await press('Hecho')
   await press('No lo sé')

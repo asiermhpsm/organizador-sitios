@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-26
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) aprobada en el iPhone el 2026-12-26; fase 2 (añadir primero el sitio) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) aprobada en el iPhone el 2026-12-26; fase 2 (añadir primero el sitio) aprobada en el iPhone el 2026-12-26; fase 3 (la misma búsqueda en ideas y viajes) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -52,6 +52,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 
 ### Ideas (regalos y webs)
 - Sección aparte: para quién, precio en euros, enlace, ocasión, tienda, notas, comprado o no.
+- La tienda se busca con el mismo cuadro que un sitio, y también puede tener solo el nombre.
 - Si la idea tiene tienda física, también sale en "Cerca de ti" y en el mapa. Al comprarla se queda en gris.
 - Los filtros de sitios ocultan las ideas, salvo "Pendientes".
 
@@ -118,7 +119,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone la fase 2 de `docs/plan-anadir.md`, sobre todo "Pegar", que en el ordenador solo se puede imitar.
-2. Después, las fases 3 y 4. Antes de la 4, confirmar el mapa en la ficha.
+1. El usuario prueba en el iPhone la fase 3 de `docs/plan-anadir.md`: la tienda de una idea y los lugares de un viaje.
+2. Después, la fase 4. Antes, confirmar el mapa en la ficha.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

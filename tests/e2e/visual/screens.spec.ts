@@ -153,9 +153,9 @@ async function searchDestination(page: Page, text: string): Promise<void> {
   await button(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('florencia')
+  await page.getByLabel('Lugar o Plus Code').fill('florencia')
   await page.getByRole('listitem').first().getByRole('button').tap()
-  await page.getByLabel('Ciudad o país').fill(text)
+  await page.getByLabel('Lugar o Plus Code').fill(text)
 }
 
 /** Leaves each screen ready for its picture. All of them start in the list, with the places above. */
@@ -270,6 +270,26 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openIdeas(page)
     await page.getByText('Libro de aperturas').tap()
     await button(page, 'Editar').tap()
+  },
+  'shop-search': async (page) => {
+    await fakeSearch(page, photonAnswer(
+      { name: 'Librería El Peón', street: 'Calle Inventada', housenumber: '3', city: 'Madrid', lat: 40.409, lng: -3.7, osm_key: 'shop', osm_value: 'books' },
+      { name: 'El Peón', city: 'Madrid', lat: 40.43, lng: -3.7, osm_key: 'shop', osm_value: 'games' },
+    ))
+    await openIdeas(page)
+    await page.getByText('Libro de aperturas').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Cambiar la tienda').tap()
+    await searchLocation(page, 'peon')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  },
+  'shop-with-a-code': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Añadir idea').tap()
+    await page.getByLabel('Nombre').fill('Juego de ajedrez')
+    await button(page, 'Añadir tienda').tap()
+    await searchLocation(page, 'C875+G4 Madrid, España')
+    await expect(page.getByLabel('Nombre de la tienda')).toBeVisible()
   },
   'idea-filters': async (page) => {
     await openIdeas(page)
@@ -468,16 +488,14 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'other-place-search': async (page) => {
     await fakeSearch(page, photonAnswer(
       { name: 'Aldea Inventada', state: 'Lacio', country: 'Italia', countrycode: 'IT', lat: 42, lng: 13, type: 'city' },
-      { name: 'Cascada Inventada', state: 'Lacio', country: 'Italia', countrycode: 'IT', lat: 42, lng: 13, type: 'other' },
+      { name: 'Cascada Inventada', state: 'Lacio', country: 'Italia', countrycode: 'IT', lat: 42, lng: 13, type: 'other', osm_key: 'waterway', osm_value: 'waterfall' },
     ))
     await searchDestination(page, 'inventada')
-    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
     await button(page, 'Buscar').tap()
     await expect(page.getByRole('listitem')).toHaveCount(2)
   },
   'other-place-code': async (page) => {
     await searchDestination(page, 'C875+G4 Madrid')
-    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
     await button(page, 'Buscar').tap()
     await page.getByLabel('Nombre del lugar').fill('Mirador Inventado')
   },

@@ -1,18 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { addIdea, deleteIdea, updateIdea } from '../data/ideas'
-import { formatCoordinates } from '../domain/coordinates'
+import { roundCoordinates } from '../domain/coordinates'
 import type { OpenDraft } from '../domain/draft'
-import type { FoundPlace } from '../domain/geocoding'
 import type { Idea } from '../domain/idea'
-import { EMPTY_IDEA_FORM, parseIdeaForm, toIdeaForm, type IdeaForm, type IdeaFormErrors } from '../domain/ideaForm'
+import {
+  EMPTY_IDEA_FORM, parseIdeaForm, toIdeaForm, upgradeIdeaForm, type IdeaForm, type IdeaFormErrors,
+} from '../domain/ideaForm'
+import { readLocationText } from '../domain/locationText'
 import type { Coordinates } from '../domain/place'
+import { nameReading } from '../domain/plusCodeReading'
 import { addTag } from '../domain/tags'
 import { useBack } from '../platform/backGesture'
 import { BoughtChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
-import { LocationField } from './LocationField'
+import { LocationScreen, type ChosenLocation, type LocationSearch } from './LocationScreen'
 import { PhotoField } from './PhotoField'
-import { PlaceSearchScreen } from './PlaceSearchScreen'
+import { ShopField, type ShopNote } from './ShopField'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
@@ -37,7 +40,9 @@ interface IdeaFormScreenProps {
 /** Screen to add or edit an idea. */
 export function IdeaFormScreen(props: IdeaFormScreenProps) {
   const { idea, draft, knownRecipients, knownOccasions, position, onCancel, onSaved, onDeleted } = props
-  const { before, now } = useStart(() => (idea ? toIdeaForm(idea) : EMPTY_IDEA_FORM), idea?.photos, draft)
+  const { before, now } = useStart(() => (idea ? toIdeaForm(idea) : EMPTY_IDEA_FORM), idea?.photos, draft && {
+    ...draft, before: upgradeIdeaForm(draft.before), written: upgradeIdeaForm(draft.written),
+  })
   const [form, setForm] = useState<IdeaForm>(now.form)
   const [recipientText, setRecipientText] = useState(now.texts.recipient ?? '')
   const [occasionText, setOccasionText] = useState(now.texts.occasion ?? '')
@@ -55,12 +60,16 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
     photos: photos.change,
   })
   const { run, working, failure } = useAction()
-  const [locating, setLocating] = useState(false)
-  const [locationMessage, setLocationMessage] = useState('')
-  const [searching, setSearching] = useState(false)
+  // The search of the shop, while it is open, and whether there was none yet.
+  const [search, setSearch] = useState<LocationSearch & { isNew: boolean }>()
+  const [note, setNote] = useState<ShopNote>()
+  const [naming, setNaming] = useState(!form.shop.trim() && form.location !== undefined)
+  // A shop with a location is changed for another one. A name alone is what the user calls it, and is kept.
+  const [isOwnShop, setIsOwnShop] = useState(form.shop.trim() !== '' && !form.location)
+  // The name with which the user went to Google Maps, for when they come back with a code.
+  const [asked, setAsked] = useState('')
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
-  useBack(searching ? 1 : 0, () => { setSearching(false) })
 
   const change = (changes: Partial<IdeaForm>) => { setForm((current) => ({ ...current, ...changes })) }
 
@@ -77,7 +86,6 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
     })
     if ('errors' in result) {
       setErrors(result.errors)
-      setExpanded(true)
       return
     }
     void run(async () => {
@@ -97,23 +105,71 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
 
-  const choose = ({ name, address, location }: FoundPlace) => {
-    // The shop that the user wrote is never replaced.
-    change({ coordinates: formatCoordinates(location), shop: form.shop.trim() ? form.shop : name })
-    setErrors({ ...errors, coordinates: undefined })
-    setLocationMessage(`Elegido: ${[name, address].filter(Boolean).join(', ')}`)
-    setSearching(false)
+  const writeShop = (shop: string) => {
+    change({ shop })
+    setIsOwnShop(shop.trim() !== '')
   }
 
-  if (searching) {
+  const closeSearch = () => {
+    setSearch(undefined)
+    setNaming(!form.shop.trim() && form.location !== undefined)
+  }
+  useBack(search ? 1 : 0, closeSearch)
+
+  /** Puts a name that comes from the search. */
+  const nameShop = (shop: string) => {
+    setIsOwnShop(false)
+    setNaming(!shop)
+    setSearch(undefined)
+    return { shop }
+  }
+
+  const choose = ({ location, note: { title, detail, reading }, found }: ChosenLocation, text: string) => {
+    const written = readLocationText(text)
+    const searched = (written.kind === 'name' && written.name) || asked
+    const point = { location: roundCoordinates(location) }
+    const isKept = form.shop.trim() !== '' && (isOwnShop || !found)
+    if (isKept) setSearch(undefined)
+    change({ ...point, ...(!isKept && nameShop(found?.name ?? searched)) })
+    // A result without address is only worth saying if the shop is not called like it.
+    const place = found && (found.address || (isKept ? found.name : undefined))
+    setNote({ title: found ? place : title, detail, reading })
+  }
+
+  if (search) {
+    const { isNew } = search
     return (
-      <PlaceSearchScreen
-        initialText={form.shop.trim()}
-        saving="la idea"
+      <LocationScreen
+        title="Tienda"
+        backLabel="Atrás"
+        onBack={closeSearch}
+        search={search}
+        onSearchChange={(next) => { setSearch({ ...next, isNew }) }}
+        name={form.shop}
         position={position}
-        onChoose={choose}
-        onCancel={() => { setSearching(false) }}
-      />
+        onChoose={(chosen) => { choose(chosen, search.text) }}
+        onLeave={setAsked}
+        start={isNew ? { noun: 'la tienda', onSkip: (name) => { change(nameShop(name)) } } : undefined}
+      >
+        {!isNew && (
+          <>
+            <TextField label="Nombre de la tienda" placeholder="Opcional" value={form.shop} onChange={writeShop} />
+            <button
+              type="button"
+              className="secondary delete"
+              onClick={() => {
+                change({ shop: '', location: undefined })
+                setNote(undefined)
+                setNaming(false)
+                setIsOwnShop(false)
+                setSearch(undefined)
+              }}
+            >
+              Quitar la tienda
+            </button>
+          </>
+        )}
+      </LocationScreen>
     )
   }
 
@@ -124,7 +180,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
         <h1>{idea ? 'Editar idea' : 'Nueva idea'}</h1>
         <button
           type="button"
-          disabled={!form.name.trim() || working || locating || photos.preparing}
+          disabled={!form.name.trim() || working || photos.preparing}
           onClick={save}
         >
           Guardar
@@ -169,6 +225,25 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
           error={errors.website}
           onChange={(website) => { change({ website }) }}
         />
+        <ShopField
+          shop={form.shop}
+          location={form.location}
+          note={note}
+          position={position}
+          naming={naming}
+          onNameChange={writeShop}
+          onSearch={() => {
+            setAsked('')
+            setSearch({
+              text: form.location ? '' : form.shop.trim(),
+              isNew: !form.shop.trim() && !form.location,
+            })
+          }}
+          onTownChange={(reading) => {
+            change({ location: roundCoordinates(reading.location) })
+            setNote({ title: nameReading(reading), reading })
+          }}
+        />
         <PhotoField draft={photos} />
         <button
           type="button"
@@ -193,25 +268,6 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
               text={occasionText}
               onTextChange={setOccasionText}
               known={knownOccasions}
-            />
-            <TextField
-              label="Tienda"
-              placeholder="Si se vende en una tienda física"
-              value={form.shop}
-              onChange={(shop) => { change({ shop }) }}
-            />
-            <LocationField
-              name={form.shop}
-              position={position}
-              value={form.coordinates}
-              error={errors.coordinates}
-              onChange={(coordinates) => { change({ coordinates }) }}
-              locating={locating}
-              onLocatingChange={setLocating}
-              message={locationMessage}
-              onMessageChange={setLocationMessage}
-              onCodeRead={() => { if (errors.coordinates) setErrors({ ...errors, coordinates: undefined }) }}
-              onSearch={() => { setSearching(true) }}
             />
             <section className="field">
               <h2>Estado</h2>

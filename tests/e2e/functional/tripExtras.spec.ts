@@ -130,7 +130,7 @@ test('a country to visit is blue until there is a trip to it', async ({ page }) 
 
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('roma')
+  await page.getByLabel('Lugar o Plus Code').fill('roma')
   await rows(page).first().getByRole('button').tap()
   await button(page, 'Hecho').tap()
   await button(page, 'No lo sé').tap()

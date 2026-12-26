@@ -1,6 +1,7 @@
-import { formatCoordinates, parseCoordinates } from './coordinates'
+import { parseCoordinates } from './coordinates'
+import type { Written } from './draft'
 import type { IdeaData } from './idea'
-import { explainLocation } from './locationForm'
+import type { Coordinates } from './place'
 import { parseWebsite, withoutEmpty, WRONG_WEBSITE } from './placeForm'
 
 /** Contents of the add and edit screen, as the user writes them. */
@@ -11,13 +12,13 @@ export interface IdeaForm {
   price: string
   website: string
   shop: string
-  coordinates: string
+  location?: Coordinates
   bought: boolean
   notes: string
 }
 
 /** Message for each field that cannot be saved. */
-export type IdeaFormErrors = Partial<Record<'name' | 'price' | 'website' | 'coordinates', string>>
+export type IdeaFormErrors = Partial<Record<'name' | 'price' | 'website', string>>
 
 export type IdeaFormResult = { data: IdeaData } | { errors: IdeaFormErrors }
 
@@ -29,7 +30,6 @@ export const EMPTY_IDEA_FORM: IdeaForm = {
   price: '',
   website: '',
   shop: '',
-  coordinates: '',
   bought: false,
   notes: '',
 }
@@ -43,10 +43,18 @@ export function toIdeaForm(idea: IdeaData): IdeaForm {
     price: idea.price === undefined ? '' : String(idea.price).replace('.', ','),
     website: idea.website ?? '',
     shop: idea.shop ?? '',
-    coordinates: idea.location ? formatCoordinates(idea.location) : '',
+    ...(idea.location && { location: idea.location }),
     bought: idea.bought,
     notes: idea.notes ?? '',
   }
+}
+
+/** Reads what was left in a draft of an idea, which can be from when its coordinates were written by hand. */
+export function upgradeIdeaForm(written: Written): Written {
+  if (!('coordinates' in written.form)) return written
+  const { coordinates, ...form } = written.form as { coordinates: string }
+  const location = parseCoordinates(coordinates)
+  return { ...written, form: { ...form, ...(location && { location }) } }
 }
 
 /** Reads "25", "24,95" or "24.95 €". "1.500" is not read, because it could be 1.5 or 1500. */
@@ -60,17 +68,14 @@ export function parseIdeaForm(form: IdeaForm): IdeaFormResult {
   const name = form.name.trim()
   const euros = form.price.trim()
   const web = form.website.trim()
-  const coordinates = form.coordinates.trim()
 
   const price = parseEuros(euros)
   const website = parseWebsite(web)
-  const location = parseCoordinates(coordinates)
 
   const errors: IdeaFormErrors = {
     ...(!name && { name: 'Escribe un nombre.' }),
     ...(euros && price === undefined && { price: 'Escribe solo los euros, sin punto de miles. Ejemplo: 24,95' }),
     ...(web && !website && { website: WRONG_WEBSITE }),
-    ...(coordinates && !location && { coordinates: explainLocation(coordinates) }),
   }
   if (Object.keys(errors).length > 0) return { errors }
 
@@ -83,7 +88,7 @@ export function parseIdeaForm(form: IdeaForm): IdeaFormResult {
       price,
       website: web ? website : undefined,
       shop: form.shop.trim(),
-      location,
+      location: form.location,
       notes: form.notes.trim(),
     }),
   }

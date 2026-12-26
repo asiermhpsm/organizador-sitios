@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { describeDestination, parseCities, searchDestinations, type Destination } from './cities'
+import { describeDestination, parseCities, searchDestinations, withoutListed, type Destination } from './cities'
 
 const CITIES = parseCities([
   'US\tSan Antonio\t\t29.42\t-98.49',
@@ -73,4 +73,19 @@ test('writes what each result is', () => {
   expect(searchDestinations(CITIES, 'portland').map(describeDestination))
     .toEqual(['Ciudad · Oregon, Estados Unidos', 'Ciudad · Maine, Estados Unidos'])
   expect(searchDestinations([], 'gibraltar').map(describeDestination)).toEqual(['Territorio'])
+})
+
+test('leaves out of the Internet only the towns that are already in the results', () => {
+  const venice = { name: 'Comune di Venezia', address: 'Italia', location: { lat: 45.43, lng: 12.33 }, country: 'IT', isTown: true as const }
+  const others = [
+    { ...venice, name: 'Mestre' },
+    { ...venice, country: 'US' },
+    { ...venice, location: { lat: 44, lng: 12.33 } },
+    { ...venice, isTown: undefined },
+  ]
+  const found = [venice, ...others]
+
+  expect(withoutListed(found, CITIES, searchDestinations(CITIES, 'venecia'))).toEqual(others)
+  // It is in the list, but it is not seen.
+  expect(withoutListed(found, CITIES, searchDestinations(CITIES, 'italia'))).toEqual(found)
 })

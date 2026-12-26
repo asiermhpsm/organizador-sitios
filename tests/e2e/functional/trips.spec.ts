@@ -21,9 +21,9 @@ const PORTUGAL = { countries: ['PT'], dates: { start: '2018', end: '2018' } }
 async function choose(page: Page, ...texts: string[]): Promise<void> {
   await button(page, 'Añadir ciudad, país o lugar').tap()
   for (const text of texts) {
-    await page.getByLabel('Ciudad o país').fill(text)
+    await page.getByLabel('Lugar o Plus Code').fill(text)
     await rows(page).first().getByRole('button').tap()
-    await expect(page.getByLabel('Ciudad o país')).toHaveValue('')
+    await expect(page.getByLabel('Lugar o Plus Code')).toHaveValue('')
   }
   await button(page, 'Hecho').tap()
 }
@@ -149,8 +149,7 @@ test('a town that is not in the list is found on the Internet', async ({ page })
   await tab(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('aldea inventada')
-  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+  await page.getByLabel('Lugar o Plus Code').fill('aldea inventada')
   expect(calls).toEqual([])
   await button(page, 'Buscar').tap()
   await rows(page).getByRole('button').tap()
@@ -419,7 +418,7 @@ test('with 1,000 trips nothing is slow, nor the search of cities, nor the years 
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
-  for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure(page, { label: 'Ciudad o país', text }, 20)
+  for (const text of ['m', 'ma', 'mad']) times[`cities ${text}`] = await measure(page, { label: 'Lugar o Plus Code', text }, 20)
 
   expectFast(times)
 })

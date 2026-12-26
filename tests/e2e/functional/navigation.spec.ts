@@ -168,15 +168,28 @@ test('the gesture closes the screens of the trips', async ({ page }) => {
 
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('Pueblo Inventado')
-  await page.getByRole('button', { name: /^No está/ }).tap()
-  await expect(title(page)).toHaveText('Buscar un lugar')
-  await swipeBack(page)
   await expect(title(page)).toHaveText('Dónde')
   await swipeBack(page)
   await expect(title(page)).toHaveText('Nuevo viaje')
   await swipeBack(page)
   await expect(title(page)).toHaveText('Viajes')
+  await expect.poll(() => stepsBack(page)).toBe(0)
+})
+
+test('the gesture closes the search of the shop, and the idea is still being written', async ({ page }) => {
+  await openWith(page, [])
+  await tab(page, 'Ideas').tap()
+  await button(page, 'Añadir idea').tap()
+  await page.getByLabel('Nombre').fill('Libro')
+  await button(page, 'Añadir tienda').tap()
+  await expect(title(page)).toHaveText('Tienda')
+
+  await swipeBack(page)
+
+  await expect(title(page)).toHaveText('Nueva idea')
+  await expect(page.getByLabel('Nombre')).toHaveValue('Libro')
+  await swipeBack(page)
+  await expect(title(page)).toHaveText('Ideas')
   await expect.poll(() => stepsBack(page)).toBe(0)
 })
 

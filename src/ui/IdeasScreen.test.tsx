@@ -7,11 +7,9 @@ import { samplePlace } from '../../tests/fixtures/places'
 import { db } from '../data/database'
 import type { Idea } from '../domain/idea'
 import { useAppUpdate } from '../platform/appUpdate'
-import { findPlaces } from '../platform/geocoder'
 import { App } from './App'
 
 vi.mock('../platform/appUpdate', () => ({ useAppUpdate: vi.fn() }))
-vi.mock('../platform/geocoder', () => ({ findPlaces: vi.fn() }))
 
 let requests: DeviceAnswer[]
 
@@ -132,8 +130,9 @@ test('adds an idea with every field, even the texts not added yet', async () => 
   await userEvent.type(field('Web'), 'libreria.example/aperturas')
   await press('Más detalles')
   await userEvent.type(field('Ocasión'), 'Cumpleaños')
-  await userEvent.type(field('Tienda'), 'Librería El Peón')
-  await userEvent.type(field('Ubicación'), '40.41, -3.7')
+  await press('Añadir tienda')
+  await userEvent.type(field('Nombre o Plus Code'), '40.41, -3.7{Enter}')
+  await userEvent.type(field('Nombre de la tienda'), 'Librería El Peón')
   await press('Comprada')
   await userEvent.type(field('Notas'), 'Tapa dura{Enter}Con dedicatoria')
   await press('Guardar')
@@ -176,18 +175,11 @@ test('explains a wrong field, takes the user to it and saves once it is fixed', 
   await openIdeas()
   await press('Añadir idea')
   await userEvent.type(field('Nombre'), 'Libro')
-  await press('Más detalles')
-  await userEvent.type(field('Ubicación'), 'Madrid')
-  await press('Menos detalles')
-
-  await press('Guardar')
-  expect(field('Ubicación')).toHaveFocus()
-  expect(field('Ubicación')).toHaveAccessibleDescription(/No reconozco estas coordenadas/)
-  await userEvent.clear(field('Ubicación'))
   await userEvent.type(field('Precio aproximado (€)'), 'barato')
   await userEvent.type(field('Web'), 'una web')
   await press('Guardar')
   expect(field('Precio aproximado (€)')).toHaveFocus()
+  expect(field('Precio aproximado (€)')).toHaveAccessibleDescription(/^Escribe solo los euros/)
   expect(field('Web')).toBeInvalid()
   expect(await db.ideas.count()).toBe(0)
 
@@ -195,62 +187,6 @@ test('explains a wrong field, takes the user to it and saves once it is fixed', 
   await userEvent.clear(field('Web'))
   await press('Guardar')
   expect(await screen.findByRole('heading', { level: 1, name: 'Libro' })).toBeInTheDocument()
-})
-
-test('finds the shop by its name, and fills it in only when it is empty', async () => {
-  vi.mocked(findPlaces).mockResolvedValue({
-    places: [{ name: 'El Peón', address: 'Calle Inventada 3, Madrid', location: SHOP }],
-  })
-  await openIdeas()
-  await press('Añadir idea')
-  await userEvent.type(field('Nombre'), 'Libro')
-  await press('Más detalles')
-
-  await press('Buscar por nombre')
-  expect(field('Nombre o dirección')).toHaveValue('')
-  await userEvent.type(field('Nombre o dirección'), 'peon{Enter}')
-  await userEvent.click(await screen.findByRole('button', { name: /El Peón/ }))
-  expect(field('Tienda')).toHaveValue('El Peón')
-  expect(field('Ubicación')).toHaveValue('40.41, -3.7')
-  expect(field('Nombre')).toHaveValue('Libro')
-  expect(screen.getByText('Elegido: El Peón, Calle Inventada 3, Madrid')).toBeInTheDocument()
-
-  await userEvent.type(field('Tienda'), ' Negro')
-  await press('Buscar por nombre')
-  expect(field('Nombre o dirección')).toHaveValue('El Peón Negro')
-  await press('Buscar')
-  await userEvent.click(await screen.findByRole('button', { name: /El Peón/ }))
-  expect(field('Tienda')).toHaveValue('El Peón Negro')
-})
-
-test('without connection says that the idea can be saved anyway', async () => {
-  vi.mocked(findPlaces).mockResolvedValue({ problem: 'offline' })
-  await openIdeas()
-  await press('Añadir idea')
-  await userEvent.type(field('Nombre'), 'Libro')
-  await press('Más detalles')
-  await press('Buscar por nombre')
-  await userEvent.type(field('Nombre o dirección'), 'peon{Enter}')
-
-  expect(await screen.findByText(
-    'Para buscar hace falta conexión. Puedes guardar la idea sin ubicación y añadirla más tarde.',
-  )).toBeInTheDocument()
-  await press('Cancelar')
-  expect(field('Nombre')).toHaveValue('Libro')
-})
-
-test('fills in the current position', async () => {
-  await openIdeas()
-  await press('Añadir idea')
-  await userEvent.type(field('Nombre'), 'Libro')
-  await press('Más detalles')
-
-  await press('Usar mi ubicación actual')
-  expect(button('Guardar')).toBeDisabled()
-  await locate(40.41, -3.7)
-
-  expect(field('Ubicación')).toHaveValue('40.41, -3.7')
-  expect(button('Guardar')).toBeEnabled()
 })
 
 test('shows everything known about an idea', async () => {
@@ -305,7 +241,7 @@ test('edits an idea starting from its data, and cancelling changes nothing', asy
   await press('Editar')
   expect(heading()).toHaveTextContent('Editar idea')
   expect(field('Precio aproximado (€)')).toHaveValue('24,95')
-  expect(field('Tienda')).toHaveValue('Librería El Peón')
+  expect(screen.getByRole('region', { name: 'Tienda' })).toHaveTextContent('Librería El Peón Con ubicaciónCambiar')
   await userEvent.type(field('Nombre'), ' nuevo')
   await press('Cancelar')
   expect(heading()).toHaveTextContent(/^Libro de aperturas$/)

@@ -210,9 +210,8 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           if (isStart && name) change(fill({}, name, true))
         }}
         start={isStart ? {
-          places: saved?.places ?? [],
-          categories,
-          onOpenSaved: openSaved,
+          noun: 'el sitio',
+          saved: { places: saved?.places ?? [], categories, onOpen: openSaved },
           onSkip: (name) => {
             change({ locations: [], ...fill({}, name) })
             setSteps([...steps, { screen: 'data' }])

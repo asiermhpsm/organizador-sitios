@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../test'
-import { locationOf, writeByHand, writeWithLocation } from '../newPlace'
+import { locationOf, searchLocation, shopOf, writeByHand, writeWithLocation } from '../newPlace'
 import { readDatabase } from '../oldDatabase'
 import { openWith } from '../openWith'
 import { pngFile, readPhoto, RED } from '../photos'
@@ -100,14 +100,21 @@ test('an idea and a trip are kept too, one after another, until they are given u
   await button(page, 'Añadir idea').tap()
   await page.getByLabel('Nombre').fill('Dado de madera')
   await page.getByLabel('Para quién').fill('Marta')
-  await expectKept(page, 'Marta')
+  await button(page, 'Añadir tienda').tap()
+  await searchLocation(page, '40.41, -3.70')
+  await page.getByLabel('Nombre de la tienda').fill('El Peón')
+  await expectKept(page, 'El Peón')
+  await page.reload()
+  await tab(page, 'Ideas').tap()
+  await notice(page).getByRole('button', { name: 'Seguir' }).tap()
+  await expect(shopOf(page)).toHaveText('TiendaEl Peón Con ubicaciónCambiar')
   await swipeBack(page)
   await expect(notice(page)).toContainText('Dado de madera')
 
   await tab(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('portugal')
+  await page.getByLabel('Lugar o Plus Code').fill('portugal')
   await page.getByRole('listitem').first().getByRole('button').tap()
   await button(page, 'Hecho').tap()
   await expectKept(page, 'PT')

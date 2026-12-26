@@ -102,7 +102,7 @@ test('adds a trip with its cover, its rating and its notes, and all is on its pa
   await openTrips()
   await press('Añadir viaje')
   await press('Añadir ciudad, país o lugar')
-  await userEvent.type(field('Ciudad o país'), 'roma')
+  await userEvent.type(field('Lugar o Plus Code'), 'roma')
   await userEvent.click(within((await screen.findAllByRole('listitem'))[0]).getByRole('button'))
   await press('Hecho')
   await press('No lo sé')
@@ -189,7 +189,7 @@ test('the next trip starts without the extras of the one before', async () => {
   await press('Añadir viaje')
   const chooseCountry = async (text: string) => {
     await press('Añadir ciudad, país o lugar')
-    await userEvent.type(field('Ciudad o país'), text)
+    await userEvent.type(field('Lugar o Plus Code'), text)
     await userEvent.click(within((await screen.findAllByRole('listitem'))[0]).getByRole('button'))
     await press('Hecho')
   }

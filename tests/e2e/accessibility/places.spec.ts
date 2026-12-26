@@ -125,7 +125,7 @@ async function searchDestination(page: Page, text: string): Promise<void> {
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
-  await page.getByLabel('Ciudad o país').fill(text)
+  await page.getByLabel('Lugar o Plus Code').fill(text)
 }
 
 /** A place with three locations, two of them with a zone. */
@@ -270,13 +270,11 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'search of a town': async (page) => {
     await fakeSearch(page, photonAnswer({ name: 'Aldea Inventada', country: 'España', lat: 40, lng: -3 }))
     await searchDestination(page, 'aldea inventada')
-    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
     await button(page, 'Buscar').tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
   },
   'place of a trip with a code': async (page) => {
     await searchDestination(page, 'C875+G4 Madrid')
-    await button(page, 'No está: buscar por internet o con un Plus Code').tap()
     await button(page, 'Buscar').tap()
     await button(page, 'Cambiar de ciudad').tap()
     await expect(page.getByLabel('Nombre del lugar')).toBeVisible()
@@ -475,6 +473,23 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await page.getByLabel('Para quién').fill('Lu')
     await button(page, 'Guardar').tap()
     await expect(page.getByText('Escribe solo los euros')).toBeVisible()
+  },
+  'search of a shop': async (page) => {
+    await fakeSearch(page, photonAnswer({ name: 'El Peón', city: 'Madrid', lat: 40.41, lng: -3.7, osm_key: 'shop', osm_value: 'games' }))
+    await openIdeas(page)
+    await page.getByRole('listitem').first().getByRole('button').tap()
+    await button(page, 'Editar').tap()
+    await button(page, 'Cambiar la tienda').tap()
+    await searchLocation(page, 'peon')
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+  },
+  'shop with a code': async (page) => {
+    await openIdeas(page)
+    await button(page, 'Añadir idea').tap()
+    await button(page, 'Añadir tienda').tap()
+    await searchLocation(page, 'C875+G4 Madrid')
+    await button(page, 'Cambiar de ciudad').tap()
+    await expect(page.getByLabel('Nombre de la tienda')).toBeVisible()
   },
   'places and ideas': async (page) => {
     await openIdeas(page)

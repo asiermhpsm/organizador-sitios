@@ -2,6 +2,8 @@
 
 Estado: programado y aprobado en el iPhone el 2026-12-24.
 
+Desde el 2026-12-26, la tienda se busca y se cambia como dice `docs/plan-anadir.md` (fase 3). Los datos guardados no cambian.
+
 ## Objetivo
 Apuntar regalos y webs interesantes (un libro, una web de barajas personalizadas, una tienda de espadas), encontrarlos por persona u ocasión y verlos cerca si se venden en una tienda física.
 

@@ -1,8 +1,13 @@
 import { COUNTRIES, countryName, type Country } from './countries'
+import { distanceBetween } from './distance'
+import type { FoundPlace } from './geocoding'
 import { toKey } from './text'
 import type { City } from './trip'
 
 const MAX_RESULTS = 20
+
+/** Two towns with the same name that are nearer than this are the same one, although each source puts it in a point. */
+const SAME_TOWN_METRES = 20_000
 
 /** City of the list that is inside the app, with what is needed to search it. */
 export interface ListedCity {
@@ -58,6 +63,18 @@ export function searchDestinations(cities: ListedCity[], text: string, countries
     if (place !== undefined) found[place].push({ city, region })
   }
   return found.flat().slice(0, MAX_RESULTS)
+}
+
+/**
+ * Leaves out the towns found on the Internet that are already among the results of the list.
+ * @param cities The whole list, which has their names in other languages.
+ */
+export function withoutListed(places: FoundPlace[], cities: ListedCity[], results: Destination[]): FoundPlace[] {
+  const shown = new Set(results.flatMap((result) => ('city' in result ? [result.city] : [])))
+  const known = cities.filter(({ city }) => shown.has(city))
+  return places.filter(({ name, country, location, isTown }) => !isTown || !known.some(({ city, keys }) => (
+    city.country === country && keys.includes(toKey(name)) && distanceBetween(city.location, location) < SAME_TOWN_METRES
+  )))
 }
 
 /** Writes what a result is, for example "Ciudad · Illinois, Estados Unidos". */

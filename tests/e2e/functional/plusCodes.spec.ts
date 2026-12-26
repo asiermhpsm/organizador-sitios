@@ -2,15 +2,13 @@ import { expect, test, type Page } from '../test'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeSearch } from '../fakeSearch'
 import { readDatabase } from '../oldDatabase'
-import { locationOf, searchBox, searchLocation } from '../newPlace'
+import { locationOf, searchBox, searchLocation, shopOf } from '../newPlace'
 import { openWith } from '../openWith'
 import { paste } from '../paste'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const rows = (page: Page) => page.getByRole('listitem')
-const location = (page: Page) => page.getByLabel('Ubicación')
-const PRADO = '40.413812, -3.692188'
 const VILLAGE = { osm_key: 'place', osm_value: 'village', type: 'city' }
 
 test.describe('with permission', () => {
@@ -98,13 +96,41 @@ test('the shop of an idea can have a code', async ({ page }) => {
   await button(page, 'Ideas').tap()
   await button(page, 'Añadir idea').tap()
   await page.getByLabel('Nombre').fill('Libro')
-  await button(page, 'Más detalles').tap()
-  await paste(page, 'Ubicación', '8CGRC875+G4')
-  await expect(location(page)).toHaveValue(PRADO)
+  await button(page, 'Añadir tienda').tap()
+  await paste(page, 'Nombre o Plus Code', 'C875+G4 Madrid, España')
+  await expect(shopOf(page)).toContainText('Plus Code de Madrid, España')
+  await page.getByLabel('Nombre de la tienda').fill('El Peón')
   await button(page, 'Guardar').tap()
 
   await expect(title(page)).toHaveText('Libro')
-  expect(await readDatabase(page)).toMatchObject({ ideas: [{ location: { lat: 40.413812, lng: -3.692188 } }] })
+  expect(await readDatabase(page)).toMatchObject({ ideas: [{ shop: 'El Peón', location: { lat: 40.413812, lng: -3.692188 } }] })
+})
+
+test('a place of a trip that is not found is looked for in Google Maps, and its code comes back with its name', async ({ page, context }) => {
+  // Google is not contacted: only the address matters.
+  await context.route(/google\.com/, (route) => route.fulfill({ body: 'Google Maps' }))
+  // The clipboard cannot be read in the tests without a window of the browser asking for permission.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, 'readText', { value: () => Promise.resolve('C875+G4 Roma, Italia\n') })
+  })
+  await fakeSearch(page, photonAnswer())
+  await page.goto('./')
+  await button(page, 'Viajes').tap()
+  await button(page, 'Añadir viaje').tap()
+  await button(page, 'Añadir ciudad, país o lugar').tap()
+  await page.getByLabel('Lugar o Plus Code').fill('Mirador Inventado')
+  await button(page, 'Buscar').tap()
+  const opened = context.waitForEvent('page')
+  await page.getByRole('link', { name: /^Buscar «Mirador Inventado» en Google Maps/ }).tap()
+  const maps = await opened
+  await maps.waitForURL('https://www.google.com/maps/search/?api=1&query=Mirador+Inventado')
+  await maps.close()
+
+  await button(page, 'Pegar').tap()
+
+  await expect(page.getByLabel('Nombre del lugar')).toHaveValue('Mirador Inventado')
+  await button(page, 'Añadir al viaje').tap()
+  await expect(button(page, 'Quitar Mirador Inventado, Italia')).toBeVisible()
 })
 
 test('a trip can have places that are not towns, found by their name or with their code', async ({ page }) => {
@@ -115,19 +141,17 @@ test('a trip can have places that are not towns, found by their name or with the
   await button(page, 'Viajes').tap()
   await button(page, 'Añadir viaje').tap()
   await button(page, 'Añadir ciudad, país o lugar').tap()
-  await page.getByLabel('Ciudad o país').fill('roma')
+  await page.getByLabel('Lugar o Plus Code').fill('roma')
   await rows(page).first().getByRole('button').tap()
 
-  await page.getByLabel('Ciudad o país').fill('cascada inventada')
-  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
+  await page.getByLabel('Lugar o Plus Code').fill('cascada inventada')
   await button(page, 'Buscar').tap()
-  await expect(rows(page)).toHaveText(['Cascada InventadaOtro lugar · Italia'])
+  await expect(rows(page)).toHaveText(['Cascada InventadaCascada · Italia'])
   await rows(page).getByRole('button').tap()
 
-  await page.getByLabel('Ciudad o país').fill('c875+g4 roma, italia')
-  await button(page, 'No está: buscar por internet o con un Plus Code').tap()
-  await button(page, 'Buscar').tap()
-  await expect(page.getByText('Plus Code leído: Roma, Italia.')).toBeVisible()
+  // A pasted one needs nothing else.
+  await paste(page, 'Lugar o Plus Code', 'C875+G4 Roma, Italia')
+  await expect(page.getByText('Plus Code de Roma, Italia')).toBeVisible()
   await page.getByLabel('Nombre del lugar').fill('Mirador Inventado')
   await button(page, 'Añadir al viaje').tap()
   await expect(button(page, 'Quitar Mirador Inventado, Italia')).toBeVisible()

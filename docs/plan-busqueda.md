@@ -2,7 +2,7 @@
 
 Estado: programado el 2026-12-23. Aprobado por el usuario en el iPhone el 2026-12-24.
 
-Desde el 2026-12-26, en los sitios se busca antes de rellenar el formulario (`docs/plan-anadir.md`). El servicio y lo que se le envía no cambian.
+Desde el 2026-12-26, en los sitios se busca antes de rellenar el formulario, y todas las búsquedas usan el mismo cuadro (`docs/plan-anadir.md`). El servicio y lo que se le envía no cambian.
 
 ## Objetivo
 Encontrar la ubicación de un sitio escribiendo su nombre, sin copiar coordenadas desde Google Maps.

@@ -5,11 +5,10 @@ interface SearchBoxProps {
   label: string
   value: string
   onChange: (value: string) => void
-  autoFocus?: boolean
 }
 
 /** Box that filters what is on the screen while the user writes. */
-export function SearchBox({ label, value, onChange, autoFocus }: SearchBoxProps) {
+export function SearchBox({ label, value, onChange }: SearchBoxProps) {
   return (
     <div className="search">
       <Icon path={ICONS.search} />
@@ -19,7 +18,6 @@ export function SearchBox({ label, value, onChange, autoFocus }: SearchBoxProps)
         placeholder={label}
         autoComplete="off"
         enterKeyHint="search"
-        autoFocus={autoFocus}
         value={value}
         onChange={(event) => { onChange(event.target.value) }}
         // Hides the keyboard, because the results are already on the screen.

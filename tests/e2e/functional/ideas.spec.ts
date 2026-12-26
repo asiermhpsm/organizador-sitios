@@ -3,6 +3,7 @@ import { expect, test, type Page } from '../test'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
+import { searchBox, shopOf } from '../newPlace'
 import { createOldDatabase, OLD_DATABASES, readDatabase } from '../oldDatabase'
 import { openWith } from '../openWith'
 
@@ -56,11 +57,11 @@ test('an idea with every field can be added, read, edited and deleted', async ({
   await button(page, 'Más detalles').tap()
   await page.getByLabel('Ocasión', { exact: true }).fill('Cumpleaños')
   await button(page, 'Añadir ocasión').tap()
-  await button(page, 'Buscar por nombre').tap()
-  await page.getByLabel('Nombre o dirección').fill('peon madrid')
+  await button(page, 'Añadir tienda').tap()
+  await searchBox(page).fill('peon madrid')
   await button(page, 'Buscar').tap()
   await rows(page).getByRole('button').tap()
-  await expect(page.getByLabel('Tienda')).toHaveValue('Librería El Peón')
+  await expect(shopOf(page)).toHaveText('TiendaLibrería El Peón Calle Inventada 3, MadridCambiar')
   await page.getByLabel('Notas').fill('Tapa dura')
   await button(page, 'Guardar').tap()
   await expect(title(page)).toHaveText('Libro de aperturas')

@@ -1,6 +1,6 @@
 # Plan: rehacer «Añadir sitio» y otras mejoras
 
-Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 programada el 2026-12-26; falta probarla en el iPhone. Las fases 3 y 4 no están empezadas.
+Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 aprobada en el iPhone el 2026-12-26. Fase 3 programada el 2026-12-26; falta probarla en el iPhone. La fase 4 no está empezada.
 
 Maquetas (privadas): https://claude.ai/artifact/TamW7pBi4Lzmhc65M1XtA7
 
@@ -72,7 +72,19 @@ Cada una se publica y se prueba en el iPhone antes de empezar la siguiente. Cada
 - **Mapa pequeño:** `LocationMap`. Sin conexión, o si el servicio falla, no sale y no deja hueco. Vuelve con la conexión.
 - **Borradores de la versión anterior:** `upgradePlaceForm` los adapta.
 - **Pruebas:** `tests/e2e/test.ts` hace que falle cualquier prueba que llame a un servicio real.
-- **Quedan para la fase 3**, porque las usan ideas y viajes: `LocationField.tsx`, `PlaceSearchScreen.tsx` y sus textos.
+
+## Cómo quedó la fase 3
+- **Piezas comunes:** `LocationBox` (el cuadro, con «Pegar»), `FoundPlaces` (los resultados con su tipo), `Actions` (las filas) y `useRequest` (lo que tarda y su mensaje). Las usan `LocationScreen` y `DestinationScreen`.
+- **Tienda de una idea:** `ShopField` la enseña en una tarjeta, fuera de «Más detalles». «Cambiar» abre `LocationScreen`, donde también se cambia su nombre o se quita. Sin mapa, como en la maqueta D2.
+  - Elegir otro resultado cambia la tienda entera. Si el nombre lo puso el usuario, o la tienda guardada aún no tenía ubicación, se conserva.
+  - Un código o «Estoy aquí ahora» nunca cambian el nombre. Si no hay ninguno, se pide en el formulario y es opcional.
+  - La dirección del resultado se ve al elegirlo, pero no se guarda: los datos de una idea no cambian.
+  - Los sitios guardados no salen en esta búsqueda.
+- **Lugares de un viaje:** todo está en «Dónde». La lista de la app sale al escribir; lo de internet, debajo y solo al pulsar «Buscar». `withoutListed` quita de internet los pueblos que ya están a la vista.
+  - Un Plus Code o unas coordenadas piden el nombre ahí mismo (`PointForm`). Si se fue a Google Maps con un nombre buscado, ya sale puesto.
+- **Tu ciudad:** la misma pantalla, solo con nombres.
+- **Borradores de la versión anterior:** `upgradeIdeaForm` los adapta.
+- Borrados: `LocationField`, `PlaceSearchScreen`, `CodePlaceForm`, `describeReading` y `explainLocation`.
 
 ## A tener en cuenta
 - «Pegar» usa `navigator.clipboard.readText`: iOS enseña su propio botón de confirmación. Hay que probarlo en el iPhone; si no se da permiso, se pega a mano en el cuadro.
