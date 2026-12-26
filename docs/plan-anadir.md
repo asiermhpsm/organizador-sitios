@@ -1,6 +1,6 @@
 # Plan: rehacer «Añadir sitio» y otras mejoras
 
-Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 aprobada en el iPhone el 2026-12-26. Fase 3 programada el 2026-12-26; el usuario pidió seguir con la 4 sin decir aún si la ha probado en el iPhone. Fase 4 programada el 2026-12-26; falta probarla en el iPhone.
+Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 aprobada en el iPhone el 2026-12-26. Fases 3 y 4 aprobadas en el iPhone el 2026-12-26. Plan terminado.
 
 Maquetas (privadas): https://claude.ai/artifact/TamW7pBi4Lzmhc65M1XtA7
 
