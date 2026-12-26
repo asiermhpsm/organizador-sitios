@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
+import { writeByHand } from '../newPlace'
 import { openWith } from '../openWith'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -127,8 +128,8 @@ test('an own category is used, renamed and deleted', async ({ page }) => {
   await button(page, 'Cama').tap()
   await button(page, 'Guardar').tap()
   await button(page, 'Ajustes').tap()
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('La Posada')
+  await writeByHand(page, 'La Posada')
+  await button(page, 'Ver todas').tap()
   await button(page, 'Hoteles').tap()
   await button(page, 'Guardar').tap()
   await expect(heading(page)).toHaveText('La Posada')

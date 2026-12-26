@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { placeDataArbitrary, samplePlace } from '../../tests/fixtures/places'
 import { INITIAL_CATEGORIES } from './category'
-import { searchPlaces } from './search'
+import { findByName, searchPlaces } from './search'
 
 const CAFE = samplePlace({ name: 'Rincón de Álvaro', categoryId: 'cafe', tags: ['ajedrez', 'muy tranquilo'] })
 const RESTAURANT = samplePlace({ name: 'Taberna Ñandú', categoryId: 'restaurant', cuisine: 'Japonesa' })
@@ -36,4 +36,15 @@ test('finds any place by its own name, and more words never find more places', (
     expect(found).toContain(all[0])
     expect(found).toEqual(expect.arrayContaining(searchPlaces(all, INITIAL_CATEGORIES, `${name} ${extra}`)))
   }))
+})
+
+test('looks for saved places only by their name, in order and not too many', () => {
+  const names = (text: string, places = ALL) => findByName(places, text).map(({ name }) => name)
+
+  expect(names('ALVARO rincon')).toEqual(['Rincón de Álvaro'])
+  expect(names('ajedrez')).toEqual([])
+  expect(names('r')).toEqual(['Mirador', 'Rincón de Álvaro', 'Taberna Ñandú'])
+  expect(names(' ¿? ')).toEqual([])
+  const many = Array.from({ length: 9 }, (_, i) => samplePlace({ name: `Bar ${String(9 - i)}` }))
+  expect(names('bar', many)).toEqual(['Bar 1', 'Bar 2', 'Bar 3', 'Bar 4', 'Bar 5'])
 })

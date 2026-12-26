@@ -71,6 +71,10 @@ test.each([
     .toStrictEqual([{ name: 'Bar', address: '', location: AT, ...expected }])
 })
 
+const tagOf = ({ osm_key, osm_value }: { osm_key?: string; osm_value?: string }) => (
+  osm_key ? { tag: `${osm_key} ${String(osm_value)}` } : {}
+)
+
 test.each([
   [{ type: 'city', osm_key: 'boundary', osm_value: 'administrative' }, true],
   [{ type: 'city', osm_key: 'place', osm_value: 'village' }, true],
@@ -83,7 +87,7 @@ test.each([
   [{}, false],
 ])('tells a town from another place: %j', (properties, isTown) => {
   expect(parseSearchResults(photonAnswer({ name: 'Bar', ...properties, ...AT })))
-    .toStrictEqual([{ name: 'Bar', address: '', location: AT, country: 'ES', ...(isTown && { isTown: true }) }])
+    .toStrictEqual([{ name: 'Bar', address: '', location: AT, country: 'ES', ...(isTown && { isTown: true }), ...tagOf(properties) }])
 })
 
 test('accepts the limits of the coordinates', () => {

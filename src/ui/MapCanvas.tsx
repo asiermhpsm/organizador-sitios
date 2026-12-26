@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { Category } from '../domain/category'
 import { countAll, countLocations } from '../domain/describe'
 import {
@@ -10,11 +9,9 @@ import type { Coordinates } from '../domain/place'
 import { describeSpot, isIdea } from '../domain/spot'
 import { useDarkMode } from '../platform/darkMode'
 import { Icon, ICONS } from './Icon'
-import { MapLibre, Marker } from './mapLibrary'
+import { MAP_TEXTS, MapLibre, styleUrl } from './mapLibrary'
+import { OnMap } from './OnMap'
 import { SpotIcon } from './SpotIcon'
-
-/** Drawings of the map service. It receives which pieces of the map are seen, and nothing about the places. */
-const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'bright'}`
 
 const PROBLEMS = {
   offline: 'Sin conexión: el mapa no se puede cargar, pero tus sitios sí salen.',
@@ -46,22 +43,6 @@ function describeGroup({ places }: PlaceGroup, categories: Category[]): string {
   const ideas = places.filter(isIdea).length
   const count = countAll({ places: places.length - ideas, ideas })
   return `${count} ${ideas === places.length ? 'juntas' : 'juntos'}`
-}
-
-/** Puts something in a point of the map. */
-function OnMap({ map, at: { lat, lng }, children }: {
-  map: MapLibre
-  at: Coordinates
-  children: ReactNode
-}) {
-  const [element] = useState(() => document.createElement('div'))
-
-  useEffect(() => {
-    const marker = new Marker({ element }).setLngLat([lng, lat]).addTo(map)
-    return () => { marker.remove() }
-  }, [map, element, lat, lng])
-
-  return createPortal(children, element)
 }
 
 interface MapCanvasProps {
@@ -99,7 +80,7 @@ export default function MapCanvas(props: MapCanvasProps) {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      locale: { 'Map.Title': 'Mapa', 'AttributionControl.ToggleAttribution': 'Créditos del mapa' },
+      locale: MAP_TEXTS,
     })
     created.touchZoomRotate.disableRotation()
     created.keyboard.disableRotation()

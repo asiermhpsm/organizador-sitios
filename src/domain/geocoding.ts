@@ -13,6 +13,8 @@ export interface FoundPlace {
   country?: string
   /** Whether it is a city, a town or a village. */
   isTown?: true
+  /** What it is in OpenStreetMap, for example "amenity cafe". */
+  tag?: string
 }
 
 /** Keeps one decimal, about 10 km, so that the service never knows where the user is. */
@@ -66,8 +68,15 @@ function readPlace(feature: unknown): FoundPlace[] {
   if (!name || !location) return []
   const address = [street, text('city') || text('state'), text('country')].filter((part) => part && part !== name)
   const country = text('countrycode').toUpperCase()
-  const town = isTown(text('type'), `${text('osm_key')} ${text('osm_value')}`)
-  return [{ name, address: address.join(', '), location, ...(country && { country }), ...(town && { isTown: true }) }]
+  const tag = `${text('osm_key')} ${text('osm_value')}`.trim()
+  return [{
+    name,
+    address: address.join(', '),
+    location,
+    ...(country && { country }),
+    ...(isTown(text('type'), tag) && { isTown: true }),
+    ...(tag && { tag }),
+  }]
 }
 
 /** Reads the answer of the service, without the places that are wrong. Undefined if it is not an answer. */

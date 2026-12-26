@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  findCategory, findCategoryByName, INITIAL_CATEGORIES, nextCategoryOrder, OTHER_CATEGORY_ID, sortCategories,
+  findCategory, findCategoryByName, INITIAL_CATEGORIES, nextCategoryOrder, OTHER_CATEGORY_ID, quickCategories, sortCategories,
 } from './category'
 
 test('starts with the agreed categories, in order', () => {
@@ -55,4 +55,18 @@ test('gives a new category the order after the highest', () => {
 test('finds a category by its name, whatever its capitals and accents', () => {
   expect(findCategoryByName(INITIAL_CATEGORIES, ' CAFE ')?.id).toBe('cafe')
   expect(findCategoryByName(INITIAL_CATEGORIES, 'Caf')).toBeUndefined()
+})
+
+test('the categories at sight are one in particular and the most used ones', () => {
+  const quick = (used: string[], first?: string) => quickCategories(INITIAL_CATEGORIES, used, first).map(({ id }) => id)
+
+  // Without places, the first ones.
+  expect(quick([])).toEqual(['restaurant', 'bar', 'cafe'])
+  expect(quick(['nature', 'shop', 'nature', 'deleted'])).toEqual(['nature', 'shop', 'restaurant'])
+  expect(quick(['nature', 'shop', 'nature'], 'cafe')).toEqual(['cafe', 'nature', 'shop'])
+  expect(quick(['nature', 'nature'], 'nature')).toEqual(['nature', 'restaurant', 'bar'])
+  // "Otros" is only at sight if it is the chosen one.
+  expect(quick(['other', 'other'])).toEqual(['restaurant', 'bar', 'cafe'])
+  expect(quick([], 'other')).toEqual(['other', 'restaurant', 'bar'])
+  expect(quickCategories(INITIAL_CATEGORIES.slice(0, 2), [])).toHaveLength(2)
 })

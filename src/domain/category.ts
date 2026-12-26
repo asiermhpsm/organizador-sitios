@@ -50,6 +50,25 @@ export function sortCategories(categories: Category[]): Category[] {
   return [...categories].sort((a, b) => position(a) - position(b))
 }
 
+/** Categories at sight in the form of a place. */
+const QUICK_CATEGORIES = 3
+
+/**
+ * Returns the few categories that are at sight in the form of a place: one in particular and the most used ones.
+ * @param used Category of each saved place.
+ */
+export function quickCategories(categories: Category[], used: string[], first?: string): Category[] {
+  const uses = ({ id }: Category) => (
+    id === first ? Infinity : id === OTHER_CATEGORY_ID ? -1 : used.filter((other) => other === id).length
+  )
+  // Two of them with the same uses keep their order.
+  return categories
+    .map((category) => ({ category, times: uses(category) }))
+    .sort((a, b) => b.times - a.times)
+    .slice(0, QUICK_CATEGORIES)
+    .map(({ category }) => category)
+}
+
 /** Returns the order of a category added after these. */
 export function nextCategoryOrder(categories: Category[]): number {
   return Math.max(-1, ...categories.map(({ order }) => order)) + 1

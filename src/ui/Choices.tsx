@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Icon, ICONS } from './Icon'
 import type { Rating } from '../domain/place'
 
@@ -9,11 +9,14 @@ interface OptionGroupProps<T> {
   onPress: (value: T) => void
   /** Chips wrap in several lines; segments share one. */
   look: 'chips' | 'segments'
+  /** What goes after the options. */
+  more?: ReactNode
+  hint?: ReactNode
 }
 
 /** Title with a button for each option. */
 function OptionGroup<T extends string | number | boolean>(props: OptionGroupProps<T>) {
-  const { label, options, isChosen, onPress, look } = props
+  const { label, options, isChosen, onPress, look, more, hint } = props
   const titleId = useId()
 
   return (
@@ -30,12 +33,14 @@ function OptionGroup<T extends string | number | boolean>(props: OptionGroupProp
             {option.label}
           </button>
         ))}
+        {more}
       </div>
+      {hint && <p className="hint">{hint}</p>}
     </section>
   )
 }
 
-interface ChoicesProps<T> extends Pick<OptionGroupProps<T>, 'label' | 'options' | 'look'> {
+interface ChoicesProps<T> extends Pick<OptionGroupProps<T>, 'label' | 'options' | 'look' | 'more' | 'hint'> {
   value: T | undefined
   onChange: (value: T | undefined) => void
 }

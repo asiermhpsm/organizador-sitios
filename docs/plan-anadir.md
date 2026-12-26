@@ -1,6 +1,6 @@
 # Plan: rehacer «Añadir sitio» y otras mejoras
 
-Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 programada el 2026-12-26; falta probarla en el iPhone. Las fases 2 a 4 no están empezadas.
+Estado: aprobado el 2026-12-26, con las maquetas. Fase 1 aprobada en el iPhone el 2026-12-26. Fase 2 programada el 2026-12-26; falta probarla en el iPhone. Las fases 3 y 4 no están empezadas.
 
 Maquetas (privadas): https://claude.ai/artifact/TamW7pBi4Lzmhc65M1XtA7
 
@@ -58,7 +58,21 @@ Cada una se publica y se prueba en el iPhone antes de empezar la siguiente. Cada
   - En los formularios de sitios, ideas y viajes, el gesto sale y deja el borrador.
   - Las categorías y los sitios de un viaje no tienen borrador: si hay cambios, se pregunta antes de salir.
   - El gesto de avanzar no abre nada.
-- **En la fase 2**, si cambia un campo de `PlaceForm`, un borrador de la versión anterior puede traerlo con la forma antigua: tenerlo en cuenta en `resumeForm`.
+
+## Cómo quedó la fase 2
+- **Pasos:** `PlaceFormScreen` tiene tres, uno encima de otro: buscar (`LocationScreen`), revisar y cambiar la ubicación (`LocationScreen` otra vez). El gesto de volver los cierra de uno en uno. Al volver a la búsqueda siguen los resultados.
+- **El cuadro:** `readLocationText` decide si el texto es un nombre, un Plus Code o unas coordenadas. Lo que parece unas coordenadas mal escritas no se envía al buscador.
+  - Al pegar un código con su ciudad, o unas coordenadas, se lee sin pulsar nada más. Un código sin ciudad espera a «Buscar».
+  - «Pegar» sale con el cuadro vacío y al volver de Google Maps.
+- **Resultados:** `describeKind` da el tipo y su dibujo. Los sitios guardados salen aparte después de «Buscar», cinco como mucho y solo por el nombre.
+- **Lo que rellena la app:** el nombre y la categoría del resultado sustituyen solo a lo que puso la propia app. Cambiar la ubicación con un código nunca borra el nombre.
+  - Si se va a Google Maps con un nombre buscado, el código que se traiga se queda con ese nombre. También se guarda como borrador, por si iOS cierra la app.
+  - Si hay una categoría llamada como el tipo del resultado, se prefiere a la inicial.
+- **Revisar:** tres categorías a la vista (la elegida o sugerida y las más usadas). Las fotos y «Añadir otra ubicación» están en «Más detalles». «Zona o dirección» y «Quitar esta ubicación» están en «Cambiar».
+- **Mapa pequeño:** `LocationMap`. Sin conexión, o si el servicio falla, no sale y no deja hueco. Vuelve con la conexión.
+- **Borradores de la versión anterior:** `upgradePlaceForm` los adapta.
+- **Pruebas:** `tests/e2e/test.ts` hace que falle cualquier prueba que llame a un servicio real.
+- **Quedan para la fase 3**, porque las usan ideas y viajes: `LocationField.tsx`, `PlaceSearchScreen.tsx` y sus textos.
 
 ## A tener en cuenta
 - «Pegar» usa `navigator.clipboard.readText`: iOS enseña su propio botón de confirmación. Hay que probarlo en el iPhone; si no se da permiso, se pega a mano en el cuadro.

@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeSearch } from '../fakeSearch'
 import { readDatabase } from '../oldDatabase'
+import { locationOf, searchBox, searchLocation } from '../newPlace'
 import { openWith } from '../openWith'
 import { paste } from '../paste'
 
@@ -20,14 +21,11 @@ test.describe('with permission', () => {
     await openWith(page, [{ name: 'Sitio guardado', location: { lat: 40.41, lng: -3.7 } }])
     await expect(title(page)).toHaveText('Cerca de ti')
     await button(page, 'Añadir sitio').tap()
+
+    await paste(page, 'Nombre o Plus Code', 'C875+G4 Madrid')
+
+    await expect(locationOf(page)).toContainText('Plus Code de Madrid, España A 1,2 km de ti')
     await page.getByLabel('Nombre').fill('Museo Inventado')
-    await expect(page.getByRole('link', { name: 'Buscar en Google Maps' }))
-      .toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Museo+Inventado')
-
-    await paste(page, 'Ubicación', 'C875+G4 Madrid')
-
-    await expect(location(page)).toHaveValue(PRADO)
-    await expect(page.getByText('Plus Code leído: Madrid, España, a 1,2 km de ti.')).toBeVisible()
     await button(page, 'Guardar').tap()
     await expect(title(page)).toHaveText('Museo Inventado')
     await page.reload()
@@ -35,13 +33,39 @@ test.describe('with permission', () => {
     expect(calls).toEqual([])
   })
 
-  test('pressing save with a code written by hand reads it first', async ({ page }) => {
+  test('a place that is not found is looked for in Google Maps, and its code is brought with only one button', async ({ page, context }) => {
+    // Google is not contacted: only the address matters.
+    await context.route(/google\.com/, (route) => route.fulfill({ body: 'Google Maps' }))
+    // The clipboard cannot be read in the tests without a window of the browser asking for permission.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.clipboard, 'readText', { value: () => Promise.resolve('C875+G4 Madrid, España\n') })
+    })
+    await fakeSearch(page, photonAnswer())
     await page.goto('./')
     await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Bar Inventado')
-    await location(page).pressSequentially('c875+g4 madrid')
+    await searchLocation(page, 'Museo Inventado')
+    const opened = context.waitForEvent('page')
+    await page.getByRole('link', { name: /^Buscar «Museo Inventado» en Google Maps/ }).tap()
+    const maps = await opened
+    await maps.waitForURL('https://www.google.com/maps/search/?api=1&query=Museo+Inventado')
+    await maps.close()
+
+    await button(page, 'Pegar').tap()
+
+    await expect(locationOf(page)).toContainText('Plus Code de Madrid, España A 1,2 km de ti')
+    await expect(page.getByLabel('Nombre')).toHaveValue('Museo Inventado')
     await button(page, 'Guardar').tap()
-    await expect(location(page)).toHaveValue(PRADO)
+    await expect(title(page)).toHaveText('Museo Inventado')
+    expect(await readDatabase(page)).toMatchObject({ places: [{ name: 'Museo Inventado', location: { lat: 40.413812, lng: -3.692188 } }] })
+  })
+
+  test('a code written by hand is read when searching', async ({ page }) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await searchBox(page).pressSequentially('c875+g4 madrid')
+    await button(page, 'Buscar').tap()
+    await expect(locationOf(page)).toContainText('Plus Code de Madrid, España')
+    await page.getByLabel('Nombre').fill('Bar Inventado')
     await button(page, 'Guardar').tap()
 
     await expect(title(page)).toHaveText('Bar Inventado')
@@ -53,16 +77,19 @@ test('the city of a code can be changed, and only the name of the town leaves th
   const calls = await fakeSearch(page, photonAnswer({ name: 'Madrid', state: 'Aragón', country: 'España', lat: 41.5, lng: -0.9, ...VILLAGE }))
   await page.goto('./')
   await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Bar Inventado')
-  await paste(page, 'Ubicación', 'C875+G4 Madrid, España')
-  await expect(page.getByText('Plus Code leído: Madrid, España.')).toBeVisible()
+  await paste(page, 'Nombre o Plus Code', 'C875+G4 Madrid, España')
+  await expect(locationOf(page)).toContainText('Plus Code de Madrid, España')
   await button(page, 'Cambiar de ciudad').tap()
   expect(calls).toEqual([])
 
   await button(page, 'Buscar otra por internet').tap()
   await button(page, 'Madrid, Aragón, España').tap()
 
-  await expect(location(page)).toHaveValue('41.413812, -0.692188')
+  await expect(locationOf(page)).toContainText('Plus Code de Madrid, Aragón, España')
+  await page.getByLabel('Nombre').fill('Bar Inventado')
+  await button(page, 'Guardar').tap()
+  await expect(title(page)).toHaveText('Bar Inventado')
+  expect(await readDatabase(page)).toMatchObject({ places: [{ location: { lat: 41.413812, lng: -0.692188 } }] })
   expect(calls).toEqual(['https://photon.komoot.io/api/?q=Madrid%2C+Espa%C3%B1a&limit=10&lang=default&osm_tag=place'])
 })
 

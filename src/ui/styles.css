@@ -738,54 +738,147 @@ textarea {
   color: var(--accent);
 }
 
-/* A row for each location that is not being written, or for the way to each one. */
-.locations ul,
-.routes ul {
+/* What can be done to say where a place is. */
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.actions h2,
+.search-results h2 {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.stack > .search-results h2 {
+  padding: 0;
+}
+
+.search-results h2 a {
+  color: inherit;
+}
+
+.actions button,
+.actions a {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.actions > :last-child {
+  border-bottom: 0;
+}
+
+.actions .icon {
+  color: var(--accent);
+}
+
+.actions .row-text {
+  padding: 8px 0;
+}
+
+.actions .row-text span:first-child,
+.location-row .row-text span:first-child {
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.actions button:disabled .row-text span:first-child {
+  color: var(--muted);
+}
+
+.secondary.paste {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Where a place is, with a map to check it. */
+.location-card {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--fill);
+}
+
+.location-map {
+  height: 130px;
+  position: relative;
+  overflow: hidden;
+  background: var(--fill);
+}
+
+.location-list .location-map {
+  border-radius: 12px;
+}
+
+.location-list ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.locations li {
+.location-row,
+.location-list li {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.location-row {
+  padding: 0 14px;
+}
+
+.location-list li {
   border-bottom: 1px solid var(--line);
 }
 
-.locations li button,
-.open-location > button {
+.location-list .row-text span:first-child {
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.location-row .row-text,
+.location-list .row-text {
+  min-height: 60px;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.location-row button,
+.location-list li button {
   min-height: 44px;
   color: var(--accent);
 }
 
-.locations li .row-text {
-  min-height: 60px;
-  justify-content: center;
-  text-align: left;
-  color: var(--muted);
+.location-advice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.locations .row-text span:first-child {
-  font-size: 17px;
-  color: var(--text);
+.location-advice > .place-list {
+  align-self: stretch;
 }
 
-.open-location {
-  position: relative;
+.chips .show-all {
+  min-width: 0;
+  padding: 0 8px;
+  background: none;
+  color: var(--accent);
 }
 
-/* In the same line as the label. */
-.open-location > button {
-  position: absolute;
-  top: -12px;
-  right: 0;
-}
-
-.locations li button:disabled,
-.open-location > button:disabled,
-.add-location:disabled {
-  color: var(--muted);
+/* The way to each location. */
+.routes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .add-location {

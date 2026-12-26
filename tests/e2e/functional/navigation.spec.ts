@@ -1,5 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '../test'
+import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
+import { fakeSearch } from '../fakeSearch'
+import { searchLocation, writeByHand } from '../newPlace'
 import { openWith } from '../openWith'
 import { savePhotosDirectly, SUNSET } from '../photos'
 
@@ -100,8 +103,8 @@ test('the gesture closes one by one the screens of a place, without leaving the 
 
   await row(page, 'Café Alfil').tap()
   await button(page, 'Editar').tap()
-  await button(page, 'Buscar por nombre').tap()
-  await expect(title(page)).toHaveText('Buscar por nombre')
+  await button(page, 'Añadir ubicación').tap()
+  await expect(title(page)).toHaveText('Ubicación')
   await swipeBack(page)
   await expect(title(page)).toHaveText('Editar sitio')
   await swipeBack(page)
@@ -120,6 +123,30 @@ test('the gesture closes one by one the screens of a place, without leaving the 
   await expect(title(page)).toHaveText('Vacaciones')
   await swipeBack(page)
   await expect(title(page)).toHaveText('Café Alfil')
+  await swipeBack(page)
+  await expect(title(page)).toHaveText('Sitios')
+  await expect.poll(() => stepsBack(page)).toBe(0)
+})
+
+test('the gesture goes back one by one through the steps of a new place, without losing what was found', async ({ page }) => {
+  await fakeSearch(page, photonAnswer(ALFIL, ALFIL_FAR))
+  await openWith(page, [])
+  await button(page, 'Añadir sitio').tap()
+  await searchLocation(page, 'alfil')
+  await page.getByRole('listitem').first().getByRole('button').tap()
+  await page.getByLabel('Nombre').fill('Mi café')
+  await button(page, 'Cambiar la ubicación').tap()
+  await expect(title(page)).toHaveText('Ubicación')
+  await expect.poll(() => stepsBack(page)).toBe(3)
+
+  await swipeBack(page)
+  await expect(page.getByLabel('Nombre')).toHaveValue('Mi café')
+  await swipeBack(page)
+  await expect(page.getByRole('listitem')).toHaveCount(2)
+  await page.getByRole('listitem').last().getByRole('button').tap()
+  await expect(page.getByLabel('Nombre')).toHaveValue('Mi café')
+  await swipeBack(page)
+  await expect(page.getByRole('listitem')).toHaveCount(2)
   await swipeBack(page)
   await expect(title(page)).toHaveText('Sitios')
   await expect.poll(() => stepsBack(page)).toBe(0)
@@ -216,8 +243,7 @@ test('closing with the buttons leaves no steps behind, and going forward opens n
 test('the gesture goes where the button would after adding a place from another tab', async ({ page }) => {
   await page.goto('./')
   await tab(page, 'Ajustes').tap()
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
   await button(page, 'Guardar').tap()
   await expect(title(page)).toHaveText('Café Alfil')
   await expect(button(page, 'Sitios')).toBeVisible()
@@ -237,7 +263,7 @@ test('the gesture works after the app is loaded again with something open', asyn
 
   // Without waiting, as if the user were very fast.
   await button(page, 'Añadir sitio').tap()
-  await expect(title(page)).toHaveText('Nuevo sitio')
+  await expect(title(page)).toHaveText('Añadir sitio')
   await expect.poll(() => stepsBack(page)).toBe(1)
   await swipeBack(page)
   await expect(title(page)).toHaveText('Sitios')

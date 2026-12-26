@@ -82,11 +82,12 @@ test('adds a place with only its name', async () => {
   await openWith()
 
   await press('Añadir sitio')
-  expect(heading()).toHaveTextContent('Nuevo sitio')
+  await press(/^Escribirlo a mano/)
+  expect(heading()).toHaveTextContent('Añadir sitio')
   expect(button('Guardar')).toBeDisabled()
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Borrar sitio' })).not.toBeInTheDocument()
-  expect(screen.queryAllByRole('button', { pressed: true })).toEqual([])
+  expect(screen.getAllByRole('button', { pressed: true })).toEqual([button('Pendiente')])
 
   await userEvent.type(field('Nombre'), 'Café Alfil')
   await press('Guardar')
@@ -102,10 +103,14 @@ test('adds a place with only its name', async () => {
 test('adds a place with every field', async () => {
   await openWith()
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
 
   await userEvent.type(field('Nombre'), 'Senda del Hayedo')
+  await press('Ver todas')
   await press('Ruta')
-  await userEvent.type(field('Ubicación'), '40.41, -3.70')
+  await press('Añadir ubicación')
+  await userEvent.clear(field('Nombre o Plus Code'))
+  await userEvent.type(field('Nombre o Plus Code'), '40.41, -3.70{Enter}')
   await press('Más detalles')
   await userEvent.type(field('Distancia de la ruta (km)'), '9,5')
   await press('Moderada')
@@ -194,7 +199,7 @@ test('edits a place starting from its data', async () => {
 
   expect(heading()).toHaveTextContent('Editar sitio')
   expect(field('Nombre')).toHaveValue('Mercadillo del Río')
-  expect(field('Ubicación')).toHaveValue('40.41, -3.7')
+  expect(within(screen.getByRole('region', { name: 'Ubicación' })).getByText('40.41, -3.7')).toBeInTheDocument()
   expect(button('Mercadillo')).toHaveAttribute('aria-pressed', 'true')
   expect(field('Se repite cada año')).toBeChecked()
 
@@ -227,8 +232,10 @@ test('cancelling a new place returns to the same tab without saving', async () =
   await openWith()
   await press('Ajustes')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
 
+  await press('Atrás')
   await press('Cancelar')
 
   expect(heading()).toHaveTextContent('Ajustes')
@@ -239,6 +246,7 @@ test('returns to the places after adding from another tab', async () => {
   await openWith()
   await press('Ajustes')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
   await press('Guardar')
   await screen.findByRole('heading', { level: 1, name: 'Bar' })
@@ -289,6 +297,7 @@ test('keeps what was written when it cannot be saved or deleted', async () => {
 test('pressing save twice adds only one place', async () => {
   await openWith()
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
 
   await userEvent.dblClick(button('Guardar'))
@@ -323,7 +332,9 @@ test('does not offer the new version while writing', async () => {
   expect(button('Actualizar')).toBeInTheDocument()
 
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   expect(screen.queryByRole('button', { name: 'Actualizar' })).not.toBeInTheDocument()
+  await press('Atrás')
   await press('Cancelar')
 
   await press(/Bar/)
@@ -335,6 +346,7 @@ test('does not offer the new version while writing', async () => {
 test('suggests the tags of other places', async () => {
   await openWith({ name: 'Bar', tags: ['tranquilo'] })
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await press('Más detalles')
 
   await userEvent.click(within(screen.getByRole('group', { name: 'Etiquetas que ya usas' })).getByRole('button', { name: 'tranquilo' }))
@@ -436,6 +448,7 @@ test('a new place clears the search that would hide it, but an edited one does n
   expect(rows()).toHaveLength(1)
 
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Museo')
   await press('Guardar')
   await screen.findByRole('heading', { level: 1, name: 'Museo' })

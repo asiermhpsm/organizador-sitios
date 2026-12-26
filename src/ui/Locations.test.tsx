@@ -46,6 +46,14 @@ const write = async (label: string, text: string) => {
 }
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const rows = () => screen.queryAllByRole('listitem').map((row) => row.textContent)
+const BOX = 'Nombre o Plus Code'
+/** What is said of the only location of the form. */
+const shown = () => screen.getByRole('region', { name: 'Ubicación' })
+/** Puts the first location of the form, or changes it. */
+const locate = async (coordinates: string) => {
+  await press(noButton('Añadir ubicación') ? 'Añadir ubicación' : 'Cambiar la ubicación')
+  await write(BOX, `${coordinates}{Enter}`)
+}
 
 /** Answers the last time the app asked where the user is. */
 const answerLocation = (action: (request: DeviceAnswer) => void) => act(async () => {
@@ -64,6 +72,7 @@ async function openWith(...places: Parameters<typeof samplePlace>[0][]) {
 async function openForm(name: string, ...places: Parameters<typeof samplePlace>[0][]) {
   await openWith(...places)
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   if (name) await write('Nombre', name)
 }
 
@@ -72,26 +81,28 @@ const SUR = { lat: 40.3, lng: -3.7 }
 const NORTE = { lat: 40.5, lng: -3.7, label: 'Norte' }
 const LUNA = { id: 'luna', name: 'Café Luna', categoryId: 'cafe', location: SOL, moreLocations: [SUR, NORTE] }
 
-describe('writing the locations of a place', () => {
+describe('the locations of a place in its form', () => {
   test('adds several, each with its zone, and saves them in their order', async () => {
     await openForm('Café Luna')
     expect(noButton('Añadir otra ubicación')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Zona o dirección')).not.toBeInTheDocument()
 
-    await write('Ubicación', '40.41, -3.7')
+    await locate('40.41, -3.7')
+    expect(shown()).toHaveTextContent('40.41, -3.7')
+    await press('Cambiar la ubicación')
     await write('Zona o dirección', ' Sol ')
-    await press('Añadir otra ubicación')
+    await press('Atrás')
+    expect(shown()).toHaveTextContent('Sol')
 
-    // The first one is closed and the second one starts empty.
-    expect(rows()).toEqual(['Sol 40.41, -3.7Quitar'])
-    expect(field('Ubicación 2')).toHaveValue('')
-    expect(noButton('Añadir otra ubicación')).not.toBeInTheDocument()
-    await write('Ubicación 2', '40.3, -3.7')
+    // In a new place, the others are among the details.
+    await press('Más detalles')
     await press('Añadir otra ubicación')
-    expect(rows()).toEqual(['Sol 40.41, -3.7Quitar', '40.3, -3.7 Quitar'])
-    expect(field('Ubicación 3')).toHaveValue('')
+    await heading('Ubicación')
+    expect(field(BOX)).toHaveValue('Café Luna')
+    // A new one has no zone yet.
+    expect(screen.queryByLabelText('Zona o dirección')).not.toBeInTheDocument()
+    await write(BOX, '40.3, -3.7{Enter}')
+    expect(rows()).toEqual(['Sol Cambiar', '40.3, -3.7 Cambiar'])
 
-    // The third one is left empty, and it is not saved.
     await press('Guardar')
     await heading('Café Luna')
     expect(await db.places.toArray()).toMatchObject([
@@ -103,24 +114,25 @@ describe('writing the locations of a place', () => {
     await openWith(LUNA)
     await press(/Café Luna/)
     await press('Editar')
-    expect(rows()).toEqual(['Sol 40.41, -3.7Quitar', '40.3, -3.7 Quitar', 'Norte 40.5, -3.7Quitar'])
-    expect(screen.queryByLabelText(/^Ubicación/)).not.toBeInTheDocument()
+    expect(rows()).toEqual(['Sol Cambiar', '40.3, -3.7 Cambiar', 'Norte Cambiar'])
 
     await press('Cambiar 40.3, -3.7')
-    expect(rows()).toEqual(['Sol 40.41, -3.7Quitar', 'Norte 40.5, -3.7Quitar'])
-    expect(field('Ubicación 2')).toHaveValue('40.3, -3.7')
+    expect(field(BOX)).toHaveValue('')
     expect(field('Zona o dirección')).toHaveValue('')
     await write('Zona o dirección', 'Sur')
-
-    // Opening another one closes it with what was written.
+    await press('Atrás')
+    expect(rows()).toEqual(['Sol Cambiar', 'Sur Cambiar', 'Norte Cambiar'])
+    // The name and the category of a saved place are never changed.
     await press('Cambiar Sol 40.41, -3.7')
-    expect(rows()).toEqual(['Sur 40.3, -3.7Quitar', 'Norte 40.5, -3.7Quitar'])
-    expect(field('Ubicación 1')).toHaveValue('40.41, -3.7')
-    expect(field('Zona o dirección')).toHaveValue('Sol')
+    await write(BOX, '40.6, -3.7{Enter}')
+    expect(rows()).toEqual(['40.6, -3.7 Cambiar', 'Sur Cambiar', 'Norte Cambiar'])
+    expect(field('Nombre')).toHaveValue('Café Luna')
 
     await press('Guardar')
     await heading('Café Luna')
-    expect(await db.places.get('luna')).toMatchObject({ location: SOL, moreLocations: [{ ...SUR, label: 'Sur' }, NORTE] })
+    expect(await db.places.get('luna')).toMatchObject({
+      categoryId: 'cafe', location: { lat: 40.6, lng: -3.7 }, moreLocations: [{ ...SUR, label: 'Sur' }, NORTE],
+    })
   })
 
   test('removes them one by one until there is none', async () => {
@@ -128,21 +140,17 @@ describe('writing the locations of a place', () => {
     await press(/Café Luna/)
     await press('Editar')
 
-    await press('Quitar Sol')
-    expect(rows()).toEqual(['40.3, -3.7 Quitar', 'Norte 40.5, -3.7Quitar'])
-
-    // The only one left is written as always.
-    await press('Quitar Norte')
+    await press('Cambiar Sol 40.41, -3.7')
+    await press('Quitar esta ubicación')
+    expect(rows()).toEqual(['40.3, -3.7 Cambiar', 'Norte Cambiar'])
+    await press('Cambiar Norte 40.5, -3.7')
+    await press('Quitar esta ubicación')
     expect(rows()).toEqual([])
-    expect(field('Ubicación')).toHaveValue('40.3, -3.7')
+    expect(shown()).toHaveTextContent('40.3, -3.7')
+    await press('Cambiar la ubicación')
+    await press('Quitar esta ubicación')
+    expect(button('Añadir ubicación')).toBeInTheDocument()
 
-    await press('Añadir otra ubicación')
-    await write('Ubicación 2', 'algo')
-    await press('Quitar la ubicación 2')
-    expect(field('Ubicación')).toHaveValue('40.3, -3.7')
-    expect(field('Ubicación')).toBeValid()
-
-    await userEvent.clear(field('Ubicación'))
     await press('Guardar')
     await heading('Café Luna')
     const saved = await db.places.get('luna')
@@ -150,66 +158,62 @@ describe('writing the locations of a place', () => {
     expect(saved).not.toHaveProperty('moreLocations')
   })
 
-  test.each([
-    ['Madrid', /No reconozco estas coordenadas/],
-    ['40.410000, -3.70', 'Esta ubicación ya está añadida.'],
-  ])('explains why "%s" cannot be added, keeping it', async (text, reason) => {
-    await openForm('Café Luna')
-    await write('Ubicación', '40.41, -3.7')
+  test('the same one cannot be there twice', async () => {
+    await openWith(LUNA)
+    await press(/Café Luna/)
+    await press('Editar')
     await press('Añadir otra ubicación')
-    await write('Ubicación 2', text)
+    await write(BOX, '40.410000, -3.70{Enter}')
+    expect(screen.getByText('Esta ubicación ya está añadida.')).toBeInTheDocument()
 
-    for (const action of ['Añadir otra ubicación', 'Cambiar 40.41, -3.7', 'Guardar']) {
-      await press(action)
-      expect(screen.getByText(reason)).toBeInTheDocument()
-      expect(field('Ubicación 2')).toBeInvalid()
-      expect(field('Ubicación 2')).toHaveValue(text)
-    }
-    expect(await db.places.count()).toBe(0)
-
-    await write('Ubicación 2', '40.3, -3.7')
-    await press('Añadir otra ubicación')
-    expect(screen.queryByText(reason)).not.toBeInTheDocument()
-    expect(rows()).toHaveLength(2)
+    await press('Atrás')
+    expect(rows()).toHaveLength(3)
+    // Choosing again the one that is being changed is not a repetition.
+    await press('Cambiar Sol 40.41, -3.7')
+    await write(BOX, '40.41, -3.7{Enter}')
+    expect(rows()).toHaveLength(3)
   })
 
-  test('waits for the current position before changing to another location', async () => {
-    await openForm('Café Luna')
-    await write('Ubicación', '40.41, -3.7')
-    await press('Añadir otra ubicación')
-
-    await press('Usar mi ubicación actual')
-    for (const name of ['Cambiar 40.41, -3.7', 'Quitar 40.41, -3.7', 'Quitar la ubicación 2']) {
-      expect(button(name)).toBeDisabled()
-    }
-    await answerLocation((request) => { request.succeed(40.3, -3.7, 23) })
-
-    expect(field('Ubicación 2')).toHaveValue('40.3, -3.7')
-    expect(screen.getByText('Ubicación actual, con un margen de unos 20 m.')).toBeInTheDocument()
-
-    // Where it came from is only said of that location.
-    await press('Añadir otra ubicación')
-    expect(field('Ubicación 3')).toHaveValue('')
-    expect(screen.queryByText(/Ubicación actual, con/)).not.toBeInTheDocument()
-  })
-
-  test('the search by name fills in the open one, with its address as the zone', async () => {
+  test('another location found by its name keeps the name of the place, and its address is its zone', async () => {
     vi.mocked(findPlaces).mockResolvedValue({
-      places: [{ name: 'Café Luna Sur', address: 'Calle Inventada 3, Madrid', location: { lat: 40.3, lng: -3.7 } }],
+      places: [{ name: 'Café Luna Sur', address: 'Calle Inventada 3, Madrid', location: { lat: 40.3, lng: -3.7 }, tag: 'amenity bar' }],
     })
     await openForm('Café Luna')
-    await write('Ubicación', '40.41, -3.7')
-    await write('Zona o dirección', 'Sol')
+    await locate('40.41, -3.7')
+    await press('Más detalles')
     await press('Añadir otra ubicación')
-
-    await press('Buscar por nombre')
     await press('Buscar')
     await userEvent.click(await screen.findByRole('button', { name: /Café Luna Sur/ }))
 
     expect(field('Nombre')).toHaveValue('Café Luna')
-    expect(rows()).toEqual(['Sol 40.41, -3.7Quitar'])
-    expect(field('Ubicación 2')).toHaveValue('40.3, -3.7')
-    expect(field('Zona o dirección')).toHaveValue('Calle Inventada 3, Madrid')
+    expect(rows()).toEqual(['40.41, -3.7 Cambiar', 'Calle Inventada 3, Madrid Cambiar'])
+    expect(button('Bar')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('says how far each one is, and where the last one comes from', async () => {
+    await openWith(LUNA)
+    await answerLocation((request) => { request.succeed(40.413, -3.7) })
+    await press(/Café Luna/)
+    await press('Editar')
+    expect(rows()).toEqual(['Sol A 330 m de tiCambiar', '40.3, -3.7 A 13 km de tiCambiar', 'Norte A 9,7 km de tiCambiar'])
+
+    await press('Añadir otra ubicación')
+    await press(/^Estoy aquí ahora/)
+    await answerLocation((request) => { request.succeed(40.6, -3.7, 23) })
+
+    expect(rows()[3]).toBe('Tu ubicación actual Con un margen de unos 20 mCambiar')
+    expect(rows()[0]).toBe('Sol A 330 m de tiCambiar')
+  })
+
+  test('the map has a point in each one', async () => {
+    await openWith(LUNA)
+    await press(/Café Luna/)
+    await press('Editar')
+
+    const map = screen.getByRole('group', { name: 'Mapa de la ubicación' })
+    await waitFor(() => { expect(map.querySelectorAll('.pin')).toHaveLength(3) })
+    expect([...map.querySelectorAll<HTMLElement>('[data-at]')].map((pin) => pin.dataset.at)).toEqual(['40.41,-3.7', '40.3,-3.7', '40.5,-3.7'])
+    expect(maps.created[0].options).toMatchObject({ interactive: false, bounds: [[-3.7, 40.3], [-3.7, 40.5]] })
   })
 })
 
@@ -307,7 +311,7 @@ describe('the warning about similar places', () => {
     expect(similar()).toEqual([])
 
     // With a location, the similar names are also compared.
-    await write('Ubicación', '40.4101, -3.7')
+    await locate('40.4101, -3.7')
     expect(warning()).toHaveTextContent('Ya tienes sitios parecidos')
     expect(similar()).toEqual(['Luna NuevaOtrosa 0 mPendiente', 'Café LunaCafé · 3 ubicacionesa 10 mPendiente'])
     expect(noButton(/^Añadir esta/)).not.toBeInTheDocument()
@@ -345,8 +349,10 @@ describe('the warning about similar places', () => {
     const confirm = vi.spyOn(window, 'confirm')
     const saved = { ...LUNA, moreLocations: undefined, notes: 'Prestan juegos', rating: 4 as const, visited: true }
     await openForm('Café Luna', saved)
-    await write('Ubicación', '40.5, -3.7')
+    await locate('40.5, -3.7')
+    await press('Cambiar la ubicación')
     await write('Zona o dirección', 'Norte')
+    await press('Atrás')
 
     await press(JOIN)
 
@@ -359,9 +365,10 @@ describe('the warning about similar places', () => {
 
   test('adds several at the same time', async () => {
     await openForm('Café Luna', { ...LUNA, moreLocations: undefined })
-    await write('Ubicación', '40.5, -3.7')
+    await locate('40.5, -3.7')
+    await press('Más detalles')
     await press('Añadir otra ubicación')
-    await write('Ubicación 2', '40.3, -3.7')
+    await write(BOX, '40.3, -3.7{Enter}')
 
     await press('Añadir estas ubicaciones a «Café Luna»')
 
@@ -372,7 +379,7 @@ describe('the warning about similar places', () => {
   test('says what would be lost before adding the location', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     await openForm('Café Luna', { ...LUNA, moreLocations: undefined })
-    await write('Ubicación', '40.5, -3.7')
+    await locate('40.5, -3.7')
     await press('Más detalles')
     await userEvent.type(field('Etiquetas'), 'ajedrez')
 
@@ -392,6 +399,7 @@ describe('the warning about similar places', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     vi.mocked(reducePhoto).mockReturnValue(new Promise(() => { /* Never ready. */ }))
     await openForm('Café Luna', LUNA)
+    await press('Más detalles')
     await userEvent.upload(field('Archivo de la foto'), new File(['x'], 'foto.png', { type: 'image/png' }))
     await press(/^Café Luna/)
     expect(confirm).toHaveBeenCalledOnce()
@@ -399,21 +407,14 @@ describe('the warning about similar places', () => {
 
   test('keeps what was written when the location cannot be added', async () => {
     await openForm('Café Luna', { ...LUNA, moreLocations: undefined })
-    await write('Ubicación', '40.5, -3.7')
+    await locate('40.5, -3.7')
     vi.spyOn(db.places, 'update').mockRejectedValue(new Error('Full'))
     vi.spyOn(db.places, 'put').mockRejectedValue(new Error('Full'))
 
     await press(JOIN)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido guardar. Inténtalo de nuevo.')
-    expect(field('Ubicación')).toHaveValue('40.5, -3.7')
+    expect(shown()).toHaveTextContent('40.5, -3.7')
     expect(button(JOIN)).toBeEnabled()
-  })
-
-  test('does not add a location while looking for the current one', async () => {
-    await openForm('Café Luna', LUNA)
-    await write('Ubicación', '41, -3.7')
-    await press('Usar mi ubicación actual')
-    expect(button(JOIN)).toBeDisabled()
   })
 })

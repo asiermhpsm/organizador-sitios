@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { COUNTRIES } from '../../../src/domain/countries'
 import { photonAnswer } from '../../fixtures/photon'
 import { fakeSearch } from '../fakeSearch'

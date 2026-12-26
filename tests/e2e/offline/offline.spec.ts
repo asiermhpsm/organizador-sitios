@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test'
-import { fakeMap } from '../fakeMap'
+import { expect, test } from '../test'
+import { fakeMap, isOutside } from '../fakeMap'
+import { locationOf, searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith } from '../openWith'
 import { GREEN, pngFile, readPhoto } from '../photos'
-import { isWorldDrawn } from '../worldMap'
+import { isGlobeDrawn } from '../worldMap'
 
 test('opens and works without connection after the first visit', async ({ page, context }) => {
   await page.goto('./')
@@ -35,8 +36,7 @@ test('saves a place without connection', async ({ page, context }) => {
   await context.setOffline(true)
   await page.reload()
 
-  await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
   await page.reload()
@@ -50,9 +50,7 @@ test('adds another location to a saved place from the warning without connection
   await context.setOffline(true)
   await page.reload()
 
-  await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('cafe luna')
-  await page.getByLabel('Ubicación').fill('40.5, -3.70')
+  await writeWithLocation(page, '40.5, -3.70', 'cafe luna')
   await expect(page.getByText('Ya tienes un sitio parecido')).toBeVisible()
   await page.getByRole('button', { name: 'Añadir esta ubicación a «Café Luna»' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Luna')
@@ -80,35 +78,34 @@ test('saves an idea with a shop without connection, and it is there with the pla
 })
 
 test('explains that searching by name needs a connection, and saves the place anyway', async ({ page, context }) => {
+  await page.route(isOutside, (route) => route.abort())
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.reload()
 
   await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('Café Alfil')
-  await page.getByRole('button', { name: 'Buscar por nombre' }).click()
-  await page.getByRole('button', { name: 'Buscar' }).click()
-  await expect(page.getByText('Para buscar hace falta conexión.')).toBeVisible()
-  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await searchLocation(page, 'Café Alfil')
+  await expect(page.getByText('Para buscar por el nombre hace falta conexión.')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar «Café Alfil» sin ubicación' }).click()
   await page.getByRole('button', { name: 'Guardar' }).click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
 })
 
 test('reads a Plus Code without connection if its city is in the list, and otherwise says what to do', async ({ page, context }) => {
+  await page.route(isOutside, (route) => route.abort())
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.reload()
 
   await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Ubicación').fill('C875+G4 Aldea Inventada')
-  await page.getByLabel('Ubicación').blur()
+  await searchLocation(page, 'C875+G4 Aldea Inventada')
   await expect(page.getByText(/^«Aldea Inventada» no está en la lista de la app y para buscarlo hace falta conexión\./)).toBeVisible()
-  await page.getByLabel('Ubicación').fill('C875+G4 Madrid, España')
-  await page.getByLabel('Ubicación').blur()
-  await expect(page.getByLabel('Ubicación')).toHaveValue('40.413812, -3.692188')
+  await searchLocation(page, 'C875+G4 Madrid, España')
+  await expect(locationOf(page)).toContainText('Plus Code de Madrid, España')
+  await page.getByRole('button', { name: 'Atrás' }).click()
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
   // The country of a place of a trip is known too.
@@ -129,9 +126,9 @@ test('knows where the user is, searches and filters without connection', async (
   await context.setOffline(true)
   await page.reload()
 
-  await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('Café Alfil')
-  await page.getByLabel('Ubicación').fill('40.41, -3.70')
+  await writeWithLocation(page, '40.41, -3.70', 'Café Alfil')
+  // There is no map to check it, nor an empty space where it would be.
+  await expect(page.getByRole('group', { name: 'Mapa de la ubicación' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Guardar' }).click()
   await page.getByRole('button', { name: 'Sitios' }).click()
   await page.getByRole('searchbox').fill('cafe')
@@ -147,8 +144,7 @@ test('creates and restores a copy without connection', async ({ page, context })
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.reload()
-  await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await page.getByRole('button', { name: 'Sitios' }).click()
   await page.getByRole('button', { name: 'Ajustes' }).click()
@@ -172,8 +168,8 @@ test('adds and sees a photo without connection', async ({ page, context }) => {
   await context.setOffline(true)
   await page.reload()
 
-  await page.getByRole('button', { name: 'Añadir sitio' }).click()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
+  await page.getByRole('button', { name: 'Más detalles' }).click()
   await page.getByLabel('Archivo de la foto').setInputFiles(pngFile(GREEN))
   await expect(page.getByAltText('Foto')).toBeVisible()
   await page.getByRole('button', { name: 'Guardar' }).click()
@@ -262,5 +258,5 @@ test('marks a province and sees the globe and the picture to share without conne
   await page.getByRole('button', { name: 'Cerrar' }).click()
   await page.getByRole('button', { name: 'Ampliar' }).click()
   await page.getByRole('button', { name: 'Globo' }).click()
-  await expect.poll(() => isWorldDrawn(page)).toBe(true)
+  await expect.poll(() => isGlobeDrawn(page)).toBe(true)
 })

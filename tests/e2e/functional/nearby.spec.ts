@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
+import { locationOf } from '../newPlace'
 import { openWith } from '../openWith'
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 const rows = (page: Page) => page.getByRole('listitem')
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Buscar en tus sitios' })
@@ -31,10 +32,9 @@ test.describe('with permission', () => {
   test('saves a new place where the user is', async ({ page }) => {
     await page.goto('./')
     await button(page, 'Añadir sitio').tap()
+    await button(page, /^Estoy aquí ahora/).tap()
+    await expect(locationOf(page)).toContainText(/^Tu ubicación actual Con un margen de unos/)
     await page.getByLabel('Nombre').fill('Café Alfil')
-    await button(page, 'Usar mi ubicación actual').tap()
-    await expect(page.getByLabel('Ubicación')).toHaveValue('40.413, -3.7')
-    await expect(page.getByText(/^Ubicación actual, con un margen de unos/)).toBeVisible()
     await button(page, 'Guardar').tap()
 
     await expect(page.getByText('Otros · a 0 m')).toBeVisible()
@@ -72,7 +72,7 @@ test('goes by name and says why without permission', async ({ page }) => {
   await expect(rows(page).first()).toContainText('Árbol')
 
   await button(page, 'Añadir sitio').tap()
-  await button(page, 'Usar mi ubicación actual').tap()
+  await button(page, /^Estoy aquí ahora/).tap()
   await expect(page.getByText('Rincones no tiene permiso para ver tu ubicación.')).toBeVisible()
 })
 

@@ -1,12 +1,12 @@
-import { expect, test, type Page } from '@playwright/test'
+import { writeByHand, writeWithLocation } from '../newPlace'
+import { expect, test, type Page } from '../test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 
 /** Adds a place with only its name and returns to the list. */
 async function addPlace(page: Page, name: string): Promise<void> {
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill(name)
+  await writeByHand(page, name)
   await button(page, 'Guardar').tap()
   await expect(title(page)).toHaveText(name)
   await button(page, 'Sitios').tap()
@@ -25,10 +25,9 @@ test('a place with only its name survives closing the app', async ({ page, conte
 
 test('a place with every field can be added, read, edited and deleted', async ({ page }) => {
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Senda del Hayedo')
+  await writeWithLocation(page, '40.41, -3.70', 'Senda del Hayedo')
+  await button(page, 'Ver todas').tap()
   await button(page, 'Ruta').tap()
-  await page.getByLabel('Ubicación').fill('40.41, -3.70')
   await button(page, 'Más detalles').tap()
   await page.getByLabel('Distancia de la ruta (km)').fill('9,5')
   await button(page, 'Moderada').tap()

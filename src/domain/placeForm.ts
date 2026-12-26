@@ -1,12 +1,16 @@
 import { OTHER_CATEGORY_ID } from './category'
-import { NO_LOCATIONS, parseLocations, toLocationsForm, type LocationsForm } from './locationForm'
+import { parseCoordinates } from './coordinates'
+import type { Written } from './draft'
+import { cleanLocation } from './locationText'
 import {
-  toLocationFields, type PlaceData, type PlaceDates, type Price, type Rating, type RouteDifficulty, type Setting,
+  locationsOf, toLocationFields, type PlaceData, type PlaceDates, type PlaceLocation, type Price, type Rating,
+  type RouteDifficulty, type Setting,
 } from './place'
 
 /** Contents of the add and edit screen, as the user writes them. */
-export interface PlaceForm extends LocationsForm {
+export interface PlaceForm {
   name: string
+  locations: PlaceLocation[]
   categoryId?: string
   visited: boolean
   price?: Price
@@ -26,18 +30,17 @@ export interface PlaceForm extends LocationsForm {
 
 /** Message for each field that cannot be saved. */
 export type PlaceFormErrors = Partial<
-  Record<'name' | 'coordinates' | 'routeKm' | 'website' | 'dates', string>
+  Record<'name' | 'routeKm' | 'website' | 'dates', string>
 >
 
 export type PlaceFormResult = { data: PlaceData } | { errors: PlaceFormErrors }
 
-export { WRONG_COORDINATES } from './locationForm'
 export const WRONG_WEBSITE = 'Esta dirección web no es válida.'
 
 /** Form of a new place. */
 export const EMPTY_FORM: PlaceForm = {
   name: '',
-  ...NO_LOCATIONS,
+  locations: [],
   visited: false,
   cuisine: '',
   routeKm: '',
@@ -54,7 +57,7 @@ export function toForm(place: PlaceData): PlaceForm {
   return {
     name: place.name,
     categoryId: place.categoryId,
-    ...toLocationsForm(place),
+    locations: locationsOf(place),
     visited: place.visited,
     price: place.price,
     rating: place.rating,
@@ -69,6 +72,25 @@ export function toForm(place: PlaceData): PlaceForm {
     end: place.dates?.end ?? '',
     yearly: place.dates?.yearly ?? false,
     notes: place.notes ?? '',
+  }
+}
+
+/** The locations in the form until December 2026: the one being written was apart from the others. */
+interface OldLocations {
+  coordinates: string
+  label: string
+  closed: PlaceLocation[]
+  openAt?: number
+}
+
+/** Reads what was left in a draft of a place, which can be from when its locations were written in another way. */
+export function upgradePlaceForm(written: Written): Written {
+  if (!('closed' in written.form)) return written
+  const { coordinates, label, closed, openAt = 0, ...form } = written.form as OldLocations
+  const open = parseCoordinates(coordinates)
+  return {
+    ...written,
+    form: { ...form, locations: open ? closed.toSpliced(openAt, 0, cleanLocation({ ...open, label })) : closed },
   }
 }
 
@@ -104,7 +126,7 @@ export function withoutEmpty<T extends object>(value: T): T {
 
 /** Says whether something would be lost with the form, besides its name and, if asked, its locations. */
 export function hasMoreThanName(form: PlaceForm, { locations }: { locations: boolean }): boolean {
-  const rest = { ...form, name: '', ...(!locations && NO_LOCATIONS) }
+  const rest = { ...form, name: '', ...(!locations && { locations: [] }) }
   return JSON.stringify(withoutEmpty(rest)) !== JSON.stringify(withoutEmpty(EMPTY_FORM))
 }
 
@@ -114,19 +136,17 @@ export function parseForm(form: PlaceForm): PlaceFormResult {
   const km = form.routeKm.trim()
   const web = form.website.trim()
 
-  const written = parseLocations(form)
   const routeKm = parseKm(km)
   const website = parseWebsite(web)
   const { dates, error } = parseDates(form)
 
   const errors: PlaceFormErrors = {
     ...(!name && { name: 'Escribe un nombre.' }),
-    ...('error' in written && { coordinates: written.error }),
     ...(km && !routeKm && { routeKm: 'Escribe solo los kilómetros. Ejemplo: 9,5' }),
     ...(web && !website && { website: WRONG_WEBSITE }),
     ...(error && { dates: error }),
   }
-  if ('error' in written || Object.keys(errors).length > 0) return { errors }
+  if (Object.keys(errors).length > 0) return { errors }
 
   return {
     data: withoutEmpty<PlaceData>({
@@ -134,7 +154,7 @@ export function parseForm(form: PlaceForm): PlaceFormResult {
       categoryId: form.categoryId ?? OTHER_CATEGORY_ID,
       tags: form.tags,
       visited: form.visited,
-      ...toLocationFields(written.locations),
+      ...toLocationFields(form.locations.map(cleanLocation)),
       price: form.price,
       rating: form.rating,
       setting: form.setting,

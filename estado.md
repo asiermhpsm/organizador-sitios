@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
 Última actualización: 2026-12-26
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) aprobada en el iPhone el 2026-12-26; fase 2 (añadir primero el sitio) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -45,10 +45,10 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - No hacen falta horarios ni "abierto ahora".
 
 ### Servicios externos
-- Mapa: OpenFreeMap con la librería MapLibre, cargado solo al abrir el mapa. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira, nunca los sitios.
-- Google Maps: se pega el Plus Code o las coordenadas, sin servicio intermedio ni Atajos. El código se lee dentro de la app; si su pueblo no está en la lista, se envía solo el nombre del pueblo. Un botón abre Google Maps con el nombre escrito.
+- Mapa: OpenFreeMap con la librería MapLibre, cargado al abrir el mapa y al añadir o editar un sitio con ubicación. Estilo claro en color. Al abrirse muestra al usuario y sus cinco sitios más cercanos. El servicio ve la zona que se mira o donde está el sitio, nunca su nombre ni el punto exacto.
+- Google Maps: se pega el Plus Code o las coordenadas, sin servicio intermedio ni Atajos. El código se lee dentro de la app; si su pueblo no está en la lista, se envía solo el nombre del pueblo. Un botón abre Google Maps con el nombre escrito, y "Pegar" lo lee al volver.
 - No se usan los resultados de búsqueda de Google: sus condiciones no lo permiten.
-- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. Al elegir un resultado se conserva el nombre escrito; si está vacío, se rellena con el del resultado.
+- Búsqueda por nombre: Photon (OpenStreetMap), aceptada como prueba. Solo busca al pulsar "Buscar". Envía el texto y la zona redondeada a unos 10 km. El resultado da el nombre y una categoría sugerida, pero nunca cambia lo que el usuario ha escrito o elegido.
 
 ### Ideas (regalos y webs)
 - Sección aparte: para quién, precio en euros, enlace, ocasión, tienda, notas, comprado o no.
@@ -102,7 +102,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Pantalla inicial: lista por cercanía, con un botón para cambiar entre lista y mapa.
 - Cada sitio muestra en la lista: nombre, categoría, distancia, precio, valoración y si está visitado.
 - Filtros: categoría, pendiente y precio a la vista; el resto en un panel.
-- Añadir: nombre, categoría y ubicación a la vista; el resto en "Más detalles".
+- Añadir: primero se busca el sitio en un solo cuadro (nombre, Plus Code o coordenadas) y después se revisa. Mapa pequeño, nombre, categoría y estado a la vista; el resto, también las fotos, en "Más detalles".
 - Claro u oscuro automático según el iPhone.
 - Que no parezca un diseño típico hecho con IA.
 - Estilo elegido: nativo de iPhone. Aprobadas las pantallas de lista, ficha, añadir y filtros, en claro y oscuro.
@@ -118,7 +118,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone la fase 1 de `docs/plan-anadir.md`, sobre todo el gesto de volver, que en el ordenador solo se puede imitar.
-2. Después, las fases 2 a 4. Antes de la 4, confirmar el mapa en la ficha.
+1. El usuario prueba en el iPhone la fase 2 de `docs/plan-anadir.md`, sobre todo "Pegar", que en el ordenador solo se puede imitar.
+2. Después, las fases 3 y 4. Antes de la 4, confirmar el mapa en la ficha.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

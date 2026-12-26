@@ -13,3 +13,7 @@ test('searches the page of a place by its name, whatever characters it has', () 
   expect(url.origin + url.pathname).toBe('https://www.google.com/maps/search/')
   expect(Object.fromEntries(url.searchParams)).toEqual({ api: '1', query: 'Café & Té ¿#1? 100%' })
 })
+
+test('without a name it opens the map', () => {
+  expect(placePageUrl('')).toBe('https://www.google.com/maps/@?api=1&map_action=map')
+})

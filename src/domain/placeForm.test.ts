@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { FULL_PLACE, placeDataArbitrary } from '../../tests/fixtures/places'
-import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, type PlaceForm } from './placeForm'
+import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, upgradePlaceForm, type PlaceForm } from './placeForm'
 
 const parse = (fields: Partial<PlaceForm>) => parseForm({ ...EMPTY_FORM, name: 'Sitio', ...fields })
 
@@ -13,7 +13,7 @@ test('saves a place with only its name: pending, in "Otros" and without empty fi
 
 test('saves every field', () => {
   expect(parse({
-    name: 'Mercadillo del Río', categoryId: 'market', coordinates: '40.41, -3.70', visited: true, price: 2,
+    name: 'Mercadillo del Río', categoryId: 'market', locations: [{ lat: 40.41, lng: -3.7 }], visited: true, price: 2,
     rating: 4, setting: 'outdoor', needsBooking: false, cuisine: ' Española ', routeKm: '9,5 km',
     routeDifficulty: 'moderate', tags: ['navidad'], website: 'mercadillo.example/puestos',
     start: '2026-12-01', end: '2027-01-06', yearly: true, notes: ' Llevar efectivo\nIr pronto ',
@@ -34,10 +34,9 @@ test('rejects a blank name', () => {
 })
 
 test('reports every wrong field at once', () => {
-  expect(parse({ coordinates: 'Madrid', routeKm: 'mucho', website: 'nada', start: '2026-02-02', end: '2026-02-01' }))
+  expect(parse({ routeKm: 'mucho', website: 'nada', start: '2026-02-02', end: '2026-02-01' }))
     .toEqual({
       errors: {
-        coordinates: 'No reconozco estas coordenadas. Ejemplo: 40.41, -3.70',
         routeKm: 'Escribe solo los kilómetros. Ejemplo: 9,5',
         website: 'Esta dirección web no es válida.',
         dates: 'La fecha final es anterior a la inicial.',
@@ -48,7 +47,7 @@ test('reports every wrong field at once', () => {
 test('treats blank fields as no data', () => {
   const blank = ' '
 
-  expect(parse({ coordinates: blank, routeKm: blank, website: blank, cuisine: blank, notes: blank }))
+  expect(parse({ routeKm: blank, website: blank, cuisine: blank, notes: blank }))
     .toStrictEqual(parse({}))
 })
 
@@ -113,18 +112,36 @@ test('editing a place without changes keeps it identical', () => {
 })
 
 test('saves several locations, in their order', () => {
+  const withoutLocations = { name: 'Sitio', categoryId: 'other', tags: [], visited: false }
   const [sol, north] = [{ lat: 40.4169, lng: -3.7035, label: 'Sol' }, { lat: 40.4345, lng: -3.7038 }]
 
-  expect(parse({ coordinates: '40.4345, -3.7038', closed: [sol], openAt: 1 }))
-    .toMatchObject({ data: { location: sol, moreLocations: [north] } })
-  expect(parse({ coordinates: 'Madrid', closed: [sol], openAt: 1 })).toHaveProperty('errors.coordinates')
+  expect(parse({ locations: [{ ...sol, label: ' Sol ' }, { ...north, label: ' ' }] }))
+    .toStrictEqual({ data: { ...withoutLocations, location: sol, moreLocations: [north] } })
+})
+
+test('reads what was left in a draft before the locations were chosen in their own screen', () => {
+  const [sol, north] = [{ lat: 40.4169, lng: -3.7035, label: 'Sol' }, { lat: 40.4345, lng: -3.7038 }]
+  const written = (form: object) => ({ form, texts: { tag: 'a' }, photos: ['p'] })
+  const upgraded = (form: object) => upgradePlaceForm(written({ name: 'Bar', ...form }))
+
+  // The one being written goes where it was, without the empty zone.
+  expect(upgraded({ coordinates: '40.4345, -3.7038', label: '', closed: [sol], openAt: 0 }))
+    .toStrictEqual(written({ name: 'Bar', locations: [north, sol] }))
+  expect(upgraded({ coordinates: '40.4169, -3.7035', label: ' Sol ', closed: [north], openAt: 1 }))
+    .toStrictEqual(written({ name: 'Bar', locations: [north, sol] }))
+  // All closed, none, and something that is not a location.
+  expect(upgraded({ coordinates: '', label: '', closed: [sol, north] })).toStrictEqual(written({ name: 'Bar', locations: [sol, north] }))
+  expect(upgraded({ coordinates: '', label: '', closed: [], openAt: 0 })).toStrictEqual(written({ name: 'Bar', locations: [] }))
+  expect(upgraded({ coordinates: 'Mad', label: '', closed: [sol], openAt: 1 })).toStrictEqual(written({ name: 'Bar', locations: [sol] }))
+  // One of now stays as it is.
+  const now = written({ name: 'Bar', locations: [sol] })
+  expect(upgradePlaceForm(now)).toBe(now)
 })
 
 test.each<[string, Partial<PlaceForm>, boolean, boolean]>([
   ['nothing', {}, false, false],
   ['an empty text', { notes: '', categoryId: undefined }, false, false],
-  ['the coordinates', { coordinates: '1, 1', label: 'Sol' }, true, false],
-  ['other locations', { closed: [{ lat: 1, lng: 1 }], openAt: undefined }, true, false],
+  ['the location', { locations: [{ lat: 1, lng: 1, label: 'Sol' }] }, true, false],
   ['the category', { categoryId: 'cafe' }, true, true],
   ['the notes', { notes: 'Ir pronto' }, true, true],
   ['the tags', { tags: ['ajedrez'] }, true, true],

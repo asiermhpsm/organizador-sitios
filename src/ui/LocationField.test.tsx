@@ -2,11 +2,10 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { userEvent as events } from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { fakeGeolocation, type DeviceAnswer } from '../../tests/fixtures/geolocation'
-import { addPlace } from '../data/places'
-import { INITIAL_CATEGORIES } from '../domain/category'
-import { PlaceFormScreen } from './PlaceFormScreen'
+import { addIdea } from '../data/ideas'
+import { IdeaFormScreen } from './IdeaFormScreen'
 
-vi.mock('../data/places', () => ({ addPlace: vi.fn(), updatePlace: vi.fn(), deletePlace: vi.fn() }))
+vi.mock('../data/ideas', () => ({ addIdea: vi.fn(), updateIdea: vi.fn(), deleteIdea: vi.fn() }))
 
 // Without pauses between keys.
 const userEvent = events.setup({ delay: null })
@@ -19,12 +18,13 @@ let requests: DeviceAnswer[]
 const answer = (action: () => void) => act(async () => { action(); await Promise.resolve() })
 
 beforeEach(async () => {
-  vi.mocked(addPlace).mockReset().mockResolvedValue('new-id')
+  vi.mocked(addIdea).mockReset().mockResolvedValue('new-id')
   requests = fakeGeolocation().requests
   render(
-    <PlaceFormScreen categories={INITIAL_CATEGORIES} knownTags={[]} onCancel={vi.fn()} onSaved={vi.fn()} onDeleted={vi.fn()} />,
+    <IdeaFormScreen knownRecipients={[]} knownOccasions={[]} onCancel={vi.fn()} onSaved={vi.fn()} onDeleted={vi.fn()} />,
   )
-  await userEvent.type(screen.getByLabelText('Nombre'), 'Bar')
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Libro')
+  await press('Más detalles')
 })
 
 test('fills in the current position with its margin and saves it', async () => {
@@ -40,7 +40,7 @@ test('fills in the current position with its margin and saves it', async () => {
 
   await press('Guardar')
   await waitFor(() => {
-    expect(addPlace).toHaveBeenCalledWith(
+    expect(addIdea).toHaveBeenCalledWith(
       expect.objectContaining({ location: { lat: 40.416775, lng: -3.70379 } }), { ids: [], added: [] },
     )
   })

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../test'
 
 test('opens on the places screen without errors', async ({ page }) => {
   const errors: string[] = []

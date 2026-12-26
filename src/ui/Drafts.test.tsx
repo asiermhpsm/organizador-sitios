@@ -62,11 +62,12 @@ test('continues a new place with everything that was written, and saves it only 
   const app = render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
   await press('Bar')
+  await press('Más detalles')
   await userEvent.upload(field('Archivo de la foto'), new File(['x'], 'foto.png', { type: 'image/png' }))
   await screen.findByAltText('Foto')
-  await press('Más detalles')
   await press('€€')
   await userEvent.type(field('Etiquetas'), 'terraza')
   await waitFor(async () => { expect(JSON.stringify(await draftsDb.drafts.toArray())).toContain('terraza') })
@@ -74,7 +75,7 @@ test('continues a new place with everything that was written, and saves it only 
 
   expect(await findNotice()).toHaveTextContent('Bar')
   await pressInNotice('Seguir')
-  await heading('Nuevo sitio')
+  await heading('Añadir sitio')
   expect(field('Nombre')).toHaveValue('Bar')
   expect(field('Etiquetas')).toHaveValue('terraza')
   expect(button('€€')).toHaveAttribute('aria-pressed', 'true')
@@ -96,6 +97,7 @@ test('a deleted category is not used by what was left written', async () => {
   const app = render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Tasca')
   await press('Bar')
   await waitFor(async () => { expect(JSON.stringify(await draftsDb.drafts.toArray())).toContain('"bar"') })
@@ -103,7 +105,7 @@ test('a deleted category is not used by what was left written', async () => {
   await reopen(app)
 
   await pressInNotice('Seguir')
-  await heading('Nuevo sitio')
+  await heading('Añadir sitio')
   await press('Guardar')
 
   await heading('Tasca')
@@ -175,24 +177,29 @@ test('adding several trips in a row leaves nothing behind', async () => {
 test.each([
   ['Añadir sitio', 'Sitios', 'Sitio sin nombre'], ['Añadir idea', 'Ideas', 'Idea sin nombre'],
 ])('«%s» leaves nothing if it is cancelled, or if what was written is erased', async (add, tab, title) => {
+  const isPlace = tab === 'Sitios'
+  const open = async () => {
+    await press(add)
+    if (isPlace) await press(/^Escribirlo a mano/)
+    await press('Más detalles')
+  }
   const app = render(<App />)
   await heading('Sitios')
   await press(tab)
-  await press(add)
-  await press('Más detalles')
+  await open()
   await userEvent.type(field('Notas'), 'x')
   await expectDrafts(1)
   await userEvent.clear(field('Notas'))
   await expectDrafts(0)
   await userEvent.type(field('Notas'), 'x')
   await expectDrafts(1)
+  if (isPlace) await press('Atrás')
   await press('Cancelar')
   await expectDrafts(0)
   await heading(tab)
   expect(notice()).not.toBeInTheDocument()
 
-  await press(add)
-  await press('Más detalles')
+  await open()
   await userEvent.type(field('Notas'), 'x')
   await expectDrafts(1)
   await reopen(app)
@@ -240,6 +247,7 @@ test('giving up asks first, and shows what was left before', async () => {
   for (const name of ['Primero', 'Segundo']) {
     await heading('Sitios')
     await press('Añadir sitio')
+    await press(/^Escribirlo a mano/)
     await userEvent.type(field('Nombre'), name)
     await waitFor(async () => { expect(JSON.stringify(await draftsDb.drafts.toArray())).toContain(name) })
     app = await reopen(app)
@@ -260,6 +268,7 @@ test('says so if a draft cannot be opened, and keeps it', async () => {
   const app = render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
   await expectDrafts(1)
   await reopen(app)
@@ -270,7 +279,7 @@ test('says so if a draft cannot be opened, and keeps it', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido abrir. Inténtalo de nuevo.')
   await pressInNotice('Seguir')
-  await heading('Nuevo sitio')
+  await heading('Añadir sitio')
 })
 
 test('without room to keep what is written, the app works as before', async () => {
@@ -280,6 +289,7 @@ test('without room to keep what is written, the app works as before', async () =
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(field('Nombre'), 'Bar')
   await press('Guardar')
 

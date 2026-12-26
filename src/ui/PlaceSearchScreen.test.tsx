@@ -2,13 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { userEvent as events } from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { fakeGeolocation, type DeviceAnswer } from '../../tests/fixtures/geolocation'
-import { addPlace } from '../data/places'
-import { INITIAL_CATEGORIES } from '../domain/category'
+import { addIdea } from '../data/ideas'
 import type { Coordinates } from '../domain/place'
 import { findPlaces, type SearchResult } from '../platform/geocoder'
-import { PlaceFormScreen } from './PlaceFormScreen'
+import { IdeaFormScreen } from './IdeaFormScreen'
 
-vi.mock('../data/places', () => ({ addPlace: vi.fn(), updatePlace: vi.fn(), deletePlace: vi.fn() }))
+vi.mock('../data/ideas', () => ({ addIdea: vi.fn(), updateIdea: vi.fn(), deleteIdea: vi.fn() }))
 vi.mock('../platform/geocoder', () => ({ findPlaces: vi.fn() }))
 
 // Without pauses between keys.
@@ -28,29 +27,31 @@ let requests: DeviceAnswer[]
 let answers: ((result: SearchResult) => void)[]
 const answer = (i: number, result: SearchResult) => act(async () => { answers[i](result); await Promise.resolve() })
 
-/** Opens the form of a new place with this name. */
+/** Opens the form of a new idea with this shop. */
 async function openForm(name = '', position?: Coordinates) {
   render(
-    <PlaceFormScreen
-      categories={INITIAL_CATEGORIES}
-      knownTags={[]}
+    <IdeaFormScreen
+      knownRecipients={[]}
+      knownOccasions={[]}
       position={position}
       onCancel={vi.fn()}
       onSaved={vi.fn()}
       onDeleted={vi.fn()}
     />,
   )
-  if (name) await userEvent.type(screen.getByLabelText('Nombre'), name)
+  await userEvent.type(screen.getByLabelText('Nombre'), 'Libro')
+  await press('Más detalles')
+  if (name) await userEvent.type(screen.getByLabelText('Tienda'), name)
 }
 
 beforeEach(() => {
   requests = fakeGeolocation().requests
   answers = []
-  vi.mocked(addPlace).mockReset().mockResolvedValue('new-id')
+  vi.mocked(addIdea).mockReset().mockResolvedValue('new-id')
   vi.mocked(findPlaces).mockReset().mockImplementation(() => new Promise((resolve) => { answers.push(resolve) }))
 })
 
-test('starts with the name of the place and searches only when asked', async () => {
+test('starts with the name of the shop and searches only when asked', async () => {
   const position = { lat: 40.413, lng: -3.7 }
   await openForm(' Alfil ', position)
   await press('Buscar por nombre')
@@ -101,33 +102,31 @@ test('shows no distance when the position is unknown', async () => {
   expect(rows()).toEqual(['Café AlfilCalle Inventada 3, Madrid'])
 })
 
-test('choosing fills in only the location with its address, and what was written is kept', async () => {
+test('choosing fills in only the location, and what was written is kept', async () => {
   await openForm('Mi café')
-  await press('Bar')
-  await press('Más detalles')
   await userEvent.type(screen.getByLabelText('Notas'), 'Prestan tableros')
-  await userEvent.type(screen.getByLabelText('Etiquetas'), 'ajedrez')
+  await userEvent.type(screen.getByLabelText('Ocasión'), 'Navidad')
   await press('Buscar por nombre')
   await press('Buscar')
   await answer(0, { places: [PEAK, ALFIL] })
 
   await userEvent.click(screen.getByRole('button', { name: /Café Alfil/ }))
 
-  expect(heading()).toHaveTextContent('Nuevo sitio')
-  expect(screen.getByLabelText('Nombre')).toHaveValue('Mi café')
+  expect(heading()).toHaveTextContent('Nueva idea')
+  expect(screen.getByLabelText('Tienda')).toHaveValue('Mi café')
   expect(screen.getByLabelText('Ubicación')).toHaveValue('40.41, -3.7')
   expect(screen.getByText('Elegido: Café Alfil, Calle Inventada 3, Madrid')).toBeInTheDocument()
 
   await press('Guardar')
   await waitFor(() => {
-    expect(addPlace).toHaveBeenCalledWith({
-      name: 'Mi café', categoryId: 'bar', tags: ['ajedrez'], visited: false, notes: 'Prestan tableros',
-      location: { lat: 40.41, lng: -3.7, label: 'Calle Inventada 3, Madrid' },
+    expect(addIdea).toHaveBeenCalledWith({
+      name: 'Libro', shop: 'Mi café', recipients: [], occasions: ['Navidad'], bought: false, notes: 'Prestan tableros',
+      location: { lat: 40.41, lng: -3.7 },
     }, { ids: [], added: [] })
   })
 })
 
-test.each(['', '  '])('choosing fills in the name when it is empty ("%s")', async (name) => {
+test.each(['', '  '])('choosing fills in the shop when it is empty ("%s")', async (name) => {
   await openForm(name)
   await press('Buscar por nombre')
   await userEvent.type(box(), 'alfil')
@@ -136,7 +135,7 @@ test.each(['', '  '])('choosing fills in the name when it is empty ("%s")', asyn
 
   await userEvent.click(screen.getByRole('button', { name: /Café Alfil/ }))
 
-  expect(screen.getByLabelText('Nombre')).toHaveValue('Café Alfil')
+  expect(screen.getByLabelText('Tienda')).toHaveValue('Café Alfil')
   expect(button('Guardar')).toBeEnabled()
 })
 
@@ -177,8 +176,8 @@ test('cancelling changes nothing, even if the answer arrives later', async () =>
   await press('Cancelar')
   await answer(0, { places: [ALFIL] })
 
-  expect(heading()).toHaveTextContent('Nuevo sitio')
-  expect(screen.getByLabelText('Nombre')).toHaveValue('Alfil')
+  expect(heading()).toHaveTextContent('Nueva idea')
+  expect(screen.getByLabelText('Tienda')).toHaveValue('Alfil')
   expect(screen.getByLabelText('Ubicación')).toHaveValue('1, 1')
 })
 
@@ -217,7 +216,7 @@ test('a late answer does not replace a later search', async () => {
 
 test.each([
   [{ places: [] }, 'No hay resultados. Prueba con menos palabras o añade la ciudad.'],
-  [{ problem: 'offline' }, 'Para buscar hace falta conexión. Puedes guardar el sitio sin ubicación y añadirla más tarde.'],
+  [{ problem: 'offline' }, 'Para buscar hace falta conexión. Puedes guardar la idea sin ubicación y añadirla más tarde.'],
   [{ problem: 'unavailable' }, 'El buscador no responde. Inténtalo más tarde o pega las coordenadas.'],
 ] as const)('explains %j and lets try again', async (result, message) => {
   await openForm('Alfil')

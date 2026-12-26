@@ -267,8 +267,11 @@ test('explains how to start when there are no places', async () => {
 test('a place added from the map leads back to it', async () => {
   await openMap(BAR)
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(screen.getByLabelText('Nombre'), 'Museo')
-  await userEvent.type(screen.getByLabelText('Ubicación'), '40.41, -3.7')
+  await press('Añadir ubicación')
+  await userEvent.clear(screen.getByLabelText('Nombre o Plus Code'))
+  await userEvent.type(screen.getByLabelText('Nombre o Plus Code'), '40.41, -3.7{Enter}')
   await press('Guardar')
   await waitFor(() => { expect(heading()).toHaveTextContent('Museo') })
 

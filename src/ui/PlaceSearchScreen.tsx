@@ -14,9 +14,9 @@ interface PlaceSearchScreenProps {
   initialText: string
   /**
    * What it is for. A trip needs to know the country, and also admits a Plus Code. The last one only looks for towns.
-   * The first two can be saved without a location.
+   * An idea can be saved without a location.
    */
-  saving: 'el sitio' | 'la idea' | 'el viaje' | 'tu ciudad'
+  saving: 'la idea' | 'el viaje' | 'tu ciudad'
   /** Where the user is, if known. */
   position?: Coordinates
   /** Where the trip was, or the user is, if known: it chooses between towns of the same name in a Plus Code. */

@@ -1,4 +1,4 @@
-import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { expect, test, type CDPSession, type Page } from '../test'
 import { openWith } from '../openWith'
 import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
 

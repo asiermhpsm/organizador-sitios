@@ -73,6 +73,8 @@ test('adds two photos to a new place, and then no more', async () => {
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Más detalles')
   expect(field('Archivo de la foto').accept).toBe('image/*')
   await userEvent.type(field('Nombre'), 'Café Alfil')
 
@@ -101,6 +103,8 @@ test('the button opens the file picker', async () => {
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Más detalles')
   const opened = vi.fn()
   field('Archivo de la foto').addEventListener('click', opened)
 
@@ -115,6 +119,8 @@ test('while a photo is being prepared nothing can be saved or added', async () =
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Más detalles')
   await userEvent.type(field('Nombre'), 'Café')
   expect(button('Guardar')).toBeEnabled()
 
@@ -134,6 +140,8 @@ test('explains that a file cannot be read, keeps the form and accepts another on
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Más detalles')
   await userEvent.type(field('Nombre'), 'Café')
   vi.mocked(reducePhoto).mockRejectedValueOnce(new Error('Not an image'))
 
@@ -195,12 +203,14 @@ test('the photos survive the search by name', async () => {
   render(<App />)
   await heading('Sitios')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Más detalles')
   await choosePhoto(samplePhoto())
   await screen.findByAltText('Foto')
 
-  await press('Buscar por nombre')
-  await heading('Buscar por nombre')
-  await press('Cancelar')
+  await press('Añadir ubicación')
+  await heading('Ubicación')
+  await press('Atrás')
 
   expect(screen.getByAltText('Foto')).toBeInTheDocument()
 })

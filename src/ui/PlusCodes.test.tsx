@@ -48,12 +48,14 @@ const paste = async (label: string, text: string) => {
 }
 const search = () => screen.queryByRole('link', { name: 'Buscar en Google Maps' })
 
-/** Opens the form of a new place. The user is there, if it is known. */
+/** Opens the form of a new idea, with its shop at sight. The user is there, if it is known. */
 async function openForm(user?: [lat: number, lng: number]) {
   render(<App />)
   await heading('Sitios')
   if (user) await act(async () => { requests[0].succeed(...user); await Promise.resolve() })
-  await press('Añadir sitio')
+  await press('Ideas')
+  await press('Añadir idea')
+  await press('Más detalles')
 }
 
 test('a pasted code is changed for its coordinates, says what it understood and is saved', async () => {
@@ -63,13 +65,12 @@ test('a pasted code is changed for its coordinates, says what it understood and 
 
   await waitFor(() => { expect(field('Ubicación')).toHaveValue(PRADO) })
   expect(screen.getByText('Plus Code leído: Madrid, España, a 1,2 km de ti.')).toBeInTheDocument()
-  expect(field('Zona o dirección')).toHaveValue('')
   expect(field('Nombre')).toHaveValue('Museo Inventado')
   expect(findPlaces).not.toHaveBeenCalled()
 
   await press('Guardar')
   await heading('Museo Inventado')
-  expect((await db.places.toArray())[0].location).toEqual({ lat: 40.413812, lng: -3.692188 })
+  expect((await db.ideas.toArray())[0].location).toEqual({ lat: 40.413812, lng: -3.692188 })
 })
 
 test('a code written by hand is read on leaving the box, and not before', async () => {
@@ -118,7 +119,7 @@ test('if the city is missing it says so, does not save, and forgets the error on
   expect(field('Ubicación')).toHaveAccessibleDescription(
     'Este Plus Code no se ha podido leer. Escribe detrás su ciudad. Ejemplo: C875+G4 Madrid',
   )
-  expect(await db.places.count()).toBe(0)
+  expect(await db.ideas.count()).toBe(0)
 
   await userEvent.type(field('Ubicación'), ' Madrid')
   await userEvent.tab()
@@ -198,23 +199,6 @@ test('says that a town was not found and keeps the code, and tries again on leav
   expect(noButton('Cambiar de ciudad')).not.toBeInTheDocument()
 })
 
-test('each location of a place can have its code', async () => {
-  await openForm()
-  await userEvent.type(field('Nombre'), 'Bar')
-  await paste('Ubicación', '8CGRC875+G4')
-  await waitFor(() => { expect(field('Ubicación')).toHaveValue(PRADO) })
-  expect(screen.getByText('Plus Code leído.')).toBeInTheDocument()
-
-  await press('Añadir otra ubicación')
-  await paste('Ubicación 2', 'C875+G4 Roma')
-  await waitFor(() => { expect(field('Ubicación 2')).toHaveValue('41.413812, 12.307813') })
-  await press('Guardar')
-  await heading('Bar')
-  expect(await db.places.toArray()).toMatchObject([
-    { location: { lat: 40.413812, lng: -3.692188 }, moreLocations: [{ lat: 41.413812, lng: 12.307813 }] },
-  ])
-})
-
 test('the shop of an idea can have a code too', async () => {
   render(<App />)
   await heading('Sitios')
@@ -238,13 +222,4 @@ test('the shop of an idea can have a code too', async () => {
   await press('Guardar')
   await heading('Libro')
   expect(await db.ideas.toArray()).toMatchObject([{ shop: 'El Peón', location: { lat: 40.413812, lng: -3.692188 } }])
-})
-
-test('offers to look for the place in Google Maps once it has a name', async () => {
-  await openForm()
-  expect(search()).not.toBeInTheDocument()
-  await userEvent.type(field('Nombre'), ' Café Inventado ')
-
-  expect(search()).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Caf%C3%A9+Inventado')
-  expect(search()).toHaveAttribute('target', '_blank')
 })

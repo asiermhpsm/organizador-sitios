@@ -25,6 +25,9 @@ export interface PlusCodeReading {
  */
 export type PlusCodeProblem = { problem: 'noTown' } | { problem: 'unknown' | 'offline' | 'unavailable'; town: string }
 
+/** What to do if a code was read near the user and it is from somewhere else. */
+export const NEAR_USER_ADVICE = 'Si es de otra ciudad, vuelve a escribirlo con ella detrás.'
+
 /** Reads the code again with another of its towns. */
 export function changeTown(reading: PlusCodeReading, town: Town): PlusCodeReading {
   return {
@@ -34,13 +37,18 @@ export function changeTown(reading: PlusCodeReading, town: Town): PlusCodeReadin
   }
 }
 
+/** Names the point of a code, for example "Plus Code de Madrid, España". */
+export function nameReading({ towns }: PlusCodeReading): string {
+  return ['Plus Code', towns.at(0)?.label].filter(Boolean).join(' de ')
+}
+
 /** Explains what has been understood, so that a mistake can be seen before saving. */
 export function describeReading({ location, towns, isNearUser }: PlusCodeReading, user?: Coordinates): string {
   const distance = user && `a ${formatDistance(distanceBetween(user, location))} de ti`
   const where = [towns.at(0)?.label, distance].filter(Boolean).join(', ')
   return [
     where ? `Plus Code leído: ${where}.` : 'Plus Code leído.',
-    isNearUser && 'Si es de otra ciudad, vuelve a escribirlo con ella detrás.',
+    isNearUser && NEAR_USER_ADVICE,
   ].filter(Boolean).join(' ')
 }
 

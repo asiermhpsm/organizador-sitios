@@ -94,6 +94,8 @@ test('adds a category with its drawing and offers it for the places', async () =
   expect(await db.categories.toArray()).toContainEqual(expect.objectContaining({ name: 'Hoteles', icon: 'bed' }))
   await press('Ajustes')
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
+  await press('Ver todas')
   expect(button('Hoteles')).toBeInTheDocument()
 })
 

@@ -114,7 +114,9 @@ test('the add button adds a place in the other tabs', async () => {
   for (const tab of ['Ajustes', 'Sitios']) {
     await press(tab)
     await press('Añadir sitio')
-    expect(heading()).toHaveTextContent('Nuevo sitio')
+    await press(/^Escribirlo a mano/)
+    expect(heading()).toHaveTextContent('Añadir sitio')
+    await press('Atrás')
     await press('Cancelar')
   }
 })

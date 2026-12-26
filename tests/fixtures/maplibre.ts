@@ -5,17 +5,18 @@ import type { Coordinates } from '../../src/domain/place'
  * One pixel is one thousandth of a degree and the map measures 400 x 600.
  */
 type Point = { x: number; y: number }
-type View = { center?: Coordinates | [number, number]; zoom?: number }
+type View = { center?: Coordinates | [number, number]; zoom?: number; bounds?: [number, number][] }
 type Feature = { properties: { code: string } }
 type Listener = (event: object) => void
 
-/** The maps created since the last reset, and whether the next ones must fail. */
-export const maps = { created: [] as Map[], fail: false }
+/** The maps created since the last reset, and whether the next ones must fail or stay without style. */
+export const maps = { created: [] as Map[], fail: false, withoutStyle: false }
 
 /** Forgets the maps of other tests. */
 export function resetMaps(): void {
   maps.created = []
   maps.fail = false
+  maps.withoutStyle = false
 }
 
 export class Map {
@@ -46,10 +47,11 @@ export class Map {
     this.move(options)
     maps.created.push(this)
     // As the real one, the drawing is not ready until later.
-    queueMicrotask(() => { if (!this.removed) this.emit('style.load') })
+    queueMicrotask(() => { if (!this.removed && !maps.withoutStyle) this.emit('style.load') })
   }
 
-  private move({ center, zoom }: View) {
+  private move({ center, zoom, bounds }: View) {
+    if (bounds) this.center = { lng: (bounds[0][0] + bounds[1][0]) / 2, lat: (bounds[0][1] + bounds[1][1]) / 2 }
     if (center) this.center = Array.isArray(center) ? { lng: center[0], lat: center[1] } : { ...center }
     if (zoom !== undefined) this.zoom = zoom
     this.emit('move')

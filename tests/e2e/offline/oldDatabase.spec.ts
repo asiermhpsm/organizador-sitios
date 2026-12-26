@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../test'
 import { createOldDatabase, OLD_DATABASES, readDatabase } from '../oldDatabase'
 import { pngFile, RED } from '../photos'
 

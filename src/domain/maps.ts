@@ -12,7 +12,8 @@ export function directionsUrl(location: Coordinates): string {
 /**
  * Google Maps address that searches a place by name, which opens its page with opening hours and
  * reviews. Coordinates are left out: together with the name, Google does not find the place.
+ * Without a name, it opens the map.
  */
 export function placePageUrl(name: string): string {
-  return url('search', 'query', name)
+  return name ? url('search', 'query', name) : 'https://www.google.com/maps/@?api=1&map_action=map'
 }

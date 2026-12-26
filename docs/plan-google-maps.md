@@ -2,6 +2,8 @@
 
 Estado: aprobado el 2026-12-25, sin maquetas. Programado el 2026-12-25 y aprobado en el iPhone el 2026-12-26.
 
+Desde el 2026-12-26, en los sitios el código se pega en la búsqueda con la que empieza un sitio nuevo (`docs/plan-anadir.md`).
+
 ## Objetivo
 Guardar un sitio con su ubicación exacta a partir de lo que se ve en Google Maps, sin pagar, sin cuenta y sin servidor.
 

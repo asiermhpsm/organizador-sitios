@@ -1,21 +1,20 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { ALFIL, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
+import { leaveNewPlace, locationOf, searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith, saveDirectly } from '../openWith'
 import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
 
 test.describe.configure({ mode: 'parallel' })
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
 
 /** Opens the form with every kind of field filled. */
-async function fillForm(page: Page, coordinates: string): Promise<void> {
+async function fillForm(page: Page): Promise<void> {
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
-  await page.getByLabel('Ubicación').fill(coordinates)
+  await writeWithLocation(page, '40.41, -3.70', 'Café Alfil')
   await button(page, 'Café').tap()
   await button(page, 'Más detalles').tap()
   await button(page, 'Interior').tap()
@@ -29,14 +28,12 @@ async function fillForm(page: Page, coordinates: string): Promise<void> {
   await button(page, 'Guardar').tap()
 }
 
-/** Searches a location by name, with this answer. */
-async function searchLocation(page: Page, answer: object): Promise<void> {
+/** Starts a new place by searching its name, with this answer. There is another one with that name. */
+async function searchName(page: Page, answer: object): Promise<void> {
   await fakeSearch(page, answer)
-  await page.goto('./')
+  await openWith(page, [{ name: 'Club Alfil' }])
   await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
-  await button(page, 'Buscar por nombre').tap()
-  await button(page, 'Buscar').tap()
+  await searchLocation(page, 'alfil')
 }
 
 /** Opens the map with a place alone, two in the same point and one without a location. */
@@ -129,15 +126,6 @@ async function searchDestination(page: Page, text: string): Promise<void> {
   await button(page, 'Añadir ciudad, país o lugar').tap()
   await expect(page.getByText('Abriendo la lista de ciudades...')).toBeHidden()
   await page.getByLabel('Ciudad o país').fill(text)
-}
-
-/** Writes a Plus Code in the form of a new place and leaves the box. */
-async function fillWithCode(page: Page, code: string): Promise<void> {
-  await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Bar Inventado')
-  await page.getByLabel('Ubicación').fill(code)
-  await page.getByLabel('Ubicación').blur()
 }
 
 /** A place with three locations, two of them with a zone. */
@@ -294,20 +282,26 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByLabel('Nombre del lugar')).toBeVisible()
   },
   'form with a code and its cities': async (page) => {
-    await fillWithCode(page, 'C875+G4 Madrid')
+    await page.goto('./')
+    await writeWithLocation(page, 'C875+G4 Madrid', 'Bar Inventado')
     await button(page, 'Cambiar de ciudad').tap()
     await expect(button(page, 'Madrid, Colombia')).toBeVisible()
   },
-  'form with a code without its city': async (page) => {
-    await fillWithCode(page, 'C875+G4')
+  'code without its city': async (page) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await searchLocation(page, 'C875+G4')
     await expect(page.getByText(/^Falta la ciudad/)).toBeVisible()
-    await button(page, 'Guardar').tap()
-    await expect(page.getByText(/^Este Plus Code no se ha podido leer/)).toBeVisible()
+  },
+  'start of a new place': async (page) => {
+    await page.goto('./')
+    await button(page, 'Añadir sitio').tap()
+    await expect(button(page, 'Pegar')).toBeVisible()
   },
   'empty form': async (page) => {
     await page.goto('./')
-    await button(page, 'Añadir sitio').tap()
-    await expect(page.getByLabel('Nombre')).toBeVisible()
+    await writeByHand(page, '')
+    await expect(button(page, 'Guardar')).toBeDisabled()
   },
   'list with a place with several locations': openLuna,
   'place with several locations': async (page) => {
@@ -319,10 +313,17 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await openLuna(page)
     await page.getByText('Café Luna').tap()
     await button(page, 'Editar').tap()
+    await expect(button(page, /^Cambiar /)).toHaveCount(3)
+    await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  },
+  'repeated location': async (page) => {
+    await openLuna(page)
+    await page.getByText('Café Luna').tap()
+    await button(page, 'Editar').tap()
     await button(page, 'Cambiar Norte 40.455, -3.69').tap()
-    await page.getByLabel('Ubicación 2', { exact: true }).fill('40.417, -3.703')
-    await button(page, 'Añadir otra ubicación').tap()
+    await searchLocation(page, '40.417, -3.703')
     await expect(page.getByText('Esta ubicación ya está añadida.')).toBeVisible()
+    await expect(page.getByLabel('Zona o dirección')).toHaveValue('Norte')
   },
   'map with a card of a location': async (page) => {
     await fakeMap(page)
@@ -334,21 +335,23 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
   'warning of a similar place': async (page) => {
     await openLuna(page)
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Café Luna')
-    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await writeWithLocation(page, '40.5, -3.7', 'Café Luna')
     await expect(button(page, 'Añadir esta ubicación a «Café Luna»')).toBeVisible()
   },
   'form with an error': async (page) => {
-    await fillForm(page, 'Madrid')
-    await expect(page.getByText('No reconozco estas coordenadas')).toBeVisible()
+    await page.goto('./')
+    await writeByHand(page, 'Senda')
+    await button(page, 'Más detalles').tap()
+    await page.getByLabel('Web').fill('no es una web')
+    await button(page, 'Guardar').tap()
+    await expect(page.getByLabel('Web')).toHaveAttribute('aria-invalid', 'true')
   },
   details: async (page) => {
-    await fillForm(page, '40.41, -3.70')
+    await fillForm(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
   },
   list: async (page) => {
-    await fillForm(page, '40.41, -3.70')
+    await fillForm(page)
     await button(page, 'Sitios').tap()
     await expect(page.getByRole('listitem')).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible()
@@ -356,20 +359,20 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   'nearby list': async (page) => {
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 40.413, longitude: -3.7 })
-    await fillForm(page, '40.41, -3.70')
+    await fillForm(page)
     await button(page, 'Sitios').tap()
     await expect(page.getByText('330 m')).toBeVisible()
   },
   'search without results': async (page) => {
-    await fillForm(page, '40.41, -3.70')
+    await fillForm(page)
     await button(page, 'Sitios').tap()
     await page.getByRole('searchbox').fill('nada')
     await expect(page.getByText('Ningún sitio coincide')).toBeVisible()
   },
-  'form without location permission': async (page) => {
+  'new place without location permission': async (page) => {
     await page.goto('./')
     await button(page, 'Añadir sitio').tap()
-    await button(page, 'Usar mi ubicación actual').tap()
+    await button(page, /^Estoy aquí ahora/).tap()
     await expect(page.getByText('Rincones no tiene permiso')).toBeVisible()
   },
   'list with places without data': async (page) => {
@@ -416,17 +419,18 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Restaurar una copia')
   },
   'found locations': async (page) => {
-    await searchLocation(page, photonAnswer(ALFIL))
-    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await searchName(page, photonAnswer({ ...ALFIL, osm_key: 'amenity', osm_value: 'cafe' }, ALFIL))
+    await expect(page.getByRole('listitem')).toHaveCount(3)
   },
   'location not found': async (page) => {
-    await searchLocation(page, photonAnswer())
+    await searchName(page, photonAnswer())
     await expect(page.getByText('No hay resultados.')).toBeVisible()
   },
   'form with a found location': async (page) => {
-    await searchLocation(page, photonAnswer(ALFIL))
-    await page.getByRole('listitem').getByRole('button').tap()
-    await expect(page.getByText(/^Elegido/)).toBeVisible()
+    await searchName(page, photonAnswer({ ...ALFIL, osm_key: 'amenity', osm_value: 'cafe' }))
+    await page.getByRole('listitem').last().getByRole('button').tap()
+    await expect(locationOf(page)).toContainText('Calle Inventada 3')
+    await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
   },
   map: async (page) => {
     await openMap(page)
@@ -511,9 +515,8 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
   'form left without saving, in the list': async (page) => {
     await openWithPhotos(page)
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Restaurante de nombre larguísimo junto al río')
-    await page.evaluate(() => { history.back() })
+    await writeByHand(page, 'Restaurante de nombre larguísimo junto al río')
+    await leaveNewPlace(page)
     await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
   },
   'form left without saving, in its page': async (page) => {

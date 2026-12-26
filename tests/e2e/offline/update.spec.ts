@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { writeByHand } from '../newPlace'
+import { expect, test, type Page } from '../test'
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -62,8 +63,7 @@ for (const session of ['first', 'later']) {
     await page.goto(URL)
     await page.evaluate(() => navigator.serviceWorker.ready)
     if (session === 'later') await page.reload()
-    await page.getByRole('button', { name: 'Añadir sitio' }).click()
-    await page.getByLabel('Nombre').fill('Café Alfil')
+    await writeByHand(page, 'Café Alfil')
     await page.getByRole('button', { name: 'Guardar' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Café Alfil')
     await expect(updateButton(page)).toBeHidden()

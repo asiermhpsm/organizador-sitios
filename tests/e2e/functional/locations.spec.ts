@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { fakeMap } from '../fakeMap'
+import { searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith } from '../openWith'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
@@ -20,15 +21,19 @@ test.use({ permissions: ['geolocation'], geolocation: { latitude: 40.413, longit
 test('a place with three locations is added, seen everywhere and changed', async ({ page, context }) => {
   await fakeMap(page)
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Luna')
-  await page.getByLabel('Ubicación', { exact: true }).fill('40.41, -3.7')
+  await writeWithLocation(page, '40.41, -3.7', 'Café Luna')
+  await button(page, 'Cambiar la ubicación').tap()
   await page.getByLabel('Zona o dirección').fill('Sol')
+  await button(page, 'Atrás').tap()
+  await button(page, 'Más detalles').tap()
   await button(page, 'Añadir otra ubicación').tap()
-  await page.getByLabel('Ubicación 2', { exact: true }).fill('40.3, -3.7')
+  await expect(page.getByLabel('Nombre o Plus Code')).toHaveValue('Café Luna')
+  await searchLocation(page, '40.3, -3.7')
   await button(page, 'Añadir otra ubicación').tap()
-  await page.getByLabel('Ubicación 3', { exact: true }).fill('40.5, -3.7')
+  await searchLocation(page, '40.5, -3.7')
+  await button(page, 'Cambiar 40.5, -3.7').tap()
   await page.getByLabel('Zona o dirección').fill('Norte')
+  await button(page, 'Atrás').tap()
   await button(page, 'Guardar').tap()
 
   await expect(page.getByText('Otros · a 330 m')).toBeVisible()
@@ -65,9 +70,11 @@ test('a place with three locations is added, seen everywhere and changed', async
 
   // The first one is removed, and the others stay.
   await button(page, 'Editar').tap()
-  await button(page, 'Quitar Sol').tap()
+  await button(page, 'Cambiar Sol 40.41, -3.7').tap()
+  await button(page, 'Quitar esta ubicación').tap()
   await button(page, 'Cambiar 40.3, -3.7').tap()
   await page.getByLabel('Zona o dirección').fill('Sur')
+  await button(page, 'Atrás').tap()
   await button(page, 'Guardar').tap()
   await expect(ways(page)).toHaveText(['Norte 330 m', 'Sur 22 km'])
   await page.reload()
@@ -76,11 +83,13 @@ test('a place with three locations is added, seen everywhere and changed', async
 
 test('another branch is added to the saved place from the warning', async ({ page }) => {
   await openWith(page, [{ ...LUNA, moreLocations: undefined, rating: 4 }, BAR])
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('cafe luna')
+  await writeByHand(page, 'cafe luna')
   await expect(warning(page)).toHaveText('Ya tienes un sitio parecido')
-  await page.getByLabel('Ubicación', { exact: true }).fill('40.5, -3.7')
+  await button(page, 'Añadir ubicación').tap()
+  await searchLocation(page, '40.5, -3.7')
+  await button(page, 'Cambiar la ubicación').tap()
   await page.getByLabel('Zona o dirección').fill('Norte')
+  await button(page, 'Atrás').tap()
 
   await button(page, 'Añadir esta ubicación a «Café Luna»').tap()
 
@@ -94,13 +103,14 @@ test('another branch is added to the saved place from the warning', async ({ pag
 
 test('a similar place can be opened, or saved anyway', async ({ page }) => {
   await openWith(page, [LUNA, BAR])
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Luna')
+  await writeByHand(page, 'Luna')
   await expect(warning(page)).toBeEmpty()
-  await button(page, 'Usar mi ubicación actual').tap()
-  await expect(page.getByLabel('Ubicación', { exact: true })).toHaveValue('40.413, -3.7')
+  await button(page, 'Añadir ubicación').tap()
+  await button(page, /^Estoy aquí ahora/).tap()
+  await expect(page.getByText('Tu ubicación actual')).toBeVisible()
   await expect(warning(page)).toBeEmpty()
-  await page.getByLabel('Ubicación', { exact: true }).fill('40.411, -3.7')
+  await button(page, 'Cambiar la ubicación').tap()
+  await searchLocation(page, '40.411, -3.7')
   await expect(warning(page)).toHaveText('Ya tienes un sitio parecido')
 
   // Something would be lost, so it asks first.
@@ -113,8 +123,7 @@ test('a similar place can be opened, or saved anyway', async ({ page }) => {
   await button(page, 'Sitios').tap()
   await expect(rows(page)).toHaveCount(3)
 
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Bar Torre')
+  await writeByHand(page, 'Bar Torre')
   await button(page, /^Bar Torre/).tap()
   await expect(title(page)).toHaveText('Bar Torre')
   await button(page, 'Sitios').tap()
@@ -164,15 +173,13 @@ test('long names of places and zones fit the screen', async ({ page }) => {
   await expect(ways(page)).toHaveCount(2)
   expect(await overflow()).toBe(0)
   await button(page, 'Editar').tap()
-  await expect(button(page, /^Quitar /)).toHaveCount(2)
+  await expect(button(page, /^Cambiar /)).toHaveCount(2)
   expect(await overflow()).toBe(0)
   await button(page, 'Cancelar').tap()
   await button(page, 'Mapa').tap()
   await button(page, 'Lista').tap()
 
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill(place.name)
-  await page.getByLabel('Ubicación', { exact: true }).fill('41, -3.7')
+  await writeWithLocation(page, '41, -3.7', place.name)
   await expect(button(page, /^Añadir esta ubicación a/)).toBeVisible()
   expect(await overflow()).toBe(0)
 })
@@ -213,11 +220,11 @@ test.describe('with 1,000 places of five locations', () => {
     await expect(rows(page)).toHaveCount(19)
     await page.getByRole('searchbox').fill('')
 
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Ubicación', { exact: true }).fill('40.4, -3.7')
+    await writeWithLocation(page, '40.4, -3.7', '')
     // All the names share this word, so all the distances are measured.
     note('warning time', await write(page.getByLabel('Nombre'), 'sitio'))
     await expect(warning(page)).toHaveText('Ya tienes un sitio parecido')
+    await button(page, 'Atrás').tap()
     await button(page, 'Cancelar').tap()
 
     const opening = await button(page, 'Mapa').evaluate((open: HTMLButtonElement) => new Promise<number>((resolve) => {

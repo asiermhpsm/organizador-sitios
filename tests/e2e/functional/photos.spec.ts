@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { fakeMap } from '../fakeMap'
 import { createOldDatabase, OLD_DATABASES, readDatabase } from '../oldDatabase'
+import { writeByHand } from '../newPlace'
 import { openWith } from '../openWith'
 import { BLUE, cameraFile, GREEN, pngFile, readPhoto, RED, savePhotosDirectly } from '../photos'
 
@@ -25,8 +26,8 @@ async function choosePhoto(page: Page, file: File): Promise<void> {
 /** Adds a place with these photos and leaves its details open. */
 async function addPlace(page: Page, ...files: File[]): Promise<void> {
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
+  await button(page, 'Más detalles').tap()
   for (const [i, file] of files.entries()) {
     await choosePhoto(page, file)
     await expect(page.getByAltText(/^Foto/)).toHaveCount(i + 1)
@@ -109,8 +110,8 @@ test('a photo of the camera is saved upright, without its hidden data', async ({
 
 test('a file that is not an image is explained, and the form stays as it was', async ({ page }) => {
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
+  await button(page, 'Más detalles').tap()
 
   await choosePhoto(page, { name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nada') })
 

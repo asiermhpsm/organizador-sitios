@@ -1,10 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
 import { ALFIL, ALFIL_FAR, photonAnswer } from '../../fixtures/photon'
 import { fakeMap } from '../fakeMap'
 import { fakeSearch } from '../fakeSearch'
+import { leaveNewPlace, locationOf, searchLocation, writeByHand, writeWithLocation } from '../newPlace'
 import { openWith, saveDirectly } from '../openWith'
 import { MEADOW, savePhotosDirectly, SUNSET } from '../photos'
-import { isWorldDrawn } from '../worldMap'
+import { isGlobeDrawn, isWorldDrawn } from '../worldMap'
 
 test.describe.configure({ mode: 'parallel' })
 
@@ -39,13 +40,10 @@ const LUNA = {
   moreLocations: [{ lat: 40.455, lng: -3.69, label: 'Norte' }, { lat: 40.405, lng: -3.695 }],
 }
 
-/** Writes a Plus Code in the form of a new place and leaves the box. */
-async function fillWithCode(page: Page, code: string): Promise<void> {
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Museo Inventado')
-  await page.getByLabel('Ubicación').fill(code)
-  await page.getByLabel('Ubicación').blur()
-  await expect(page.getByText(/^(Plus Code leído|No encuentro)/)).toBeVisible()
+/** Waits until all the pieces of a map are drawn. */
+async function waitForMap(page: Page): Promise<void> {
+  await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
 }
 
 /** Adds the place with several locations to the list. */
@@ -77,13 +75,11 @@ async function addPhotos(page: Page): Promise<void> {
   await expect(page.getByText('330 m').first()).toBeVisible()
 }
 
-/** Searches the location of a new place, with this answer. */
-async function searchLocation(page: Page, answer: object): Promise<void> {
+/** Starts a new place by searching this name, with this answer. */
+async function searchName(page: Page, name: string, answer: object): Promise<void> {
   await fakeSearch(page, answer)
   await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
-  await button(page, 'Buscar por nombre').tap()
-  await button(page, 'Buscar').tap()
+  await searchLocation(page, name)
 }
 
 /** Opens the map and waits until all its pieces are drawn. */
@@ -169,25 +165,37 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   form: async (page) => {
     await page.getByText('Café Alfil').tap()
     await button(page, 'Editar').tap()
+    await waitForMap(page)
   },
   'found-locations': async (page) => {
-    await searchLocation(page, photonAnswer(
-      ALFIL,
+    await searchName(page, 'Café Alfil', photonAnswer(
+      { ...ALFIL, osm_key: 'amenity', osm_value: 'cafe' },
       { street: 'Calle Inventada', housenumber: '3', city: 'Madrid', country: 'España', lat: 40.411, lng: -3.7 },
-      { ...ALFIL, name: 'Asociación Cultural Amigos del Café Alfil y de los Juegos de Mesa', lat: 40.43 },
+      { ...ALFIL, name: 'Asociación Cultural Amigos del Café Alfil y de los Juegos de Mesa', lat: 40.43, osm_key: 'office', osm_value: 'association' },
       ALFIL_FAR,
     ))
-    await expect(page.getByRole('listitem')).toHaveCount(4)
+    await expect(page.getByRole('listitem')).toHaveCount(5)
   },
   'location-not-found': async (page) => {
-    await searchLocation(page, photonAnswer())
+    await searchName(page, 'Cascada Inventada', photonAnswer())
     await expect(page.getByText('No hay resultados.')).toBeVisible()
   },
   'chosen-location': async (page) => {
-    await searchLocation(page, photonAnswer(ALFIL))
+    await searchName(page, 'libreria', photonAnswer({ ...ALFIL, name: 'Librería Inventada', osm_key: 'shop', osm_value: 'books' }))
     await page.getByRole('listitem').getByRole('button').tap()
-    await expect(page.getByText(/^Elegido/)).toBeVisible()
-    await page.getByLabel('Zona o dirección').scrollIntoViewIfNeeded()
+    await expect(locationOf(page)).toBeVisible()
+    await waitForMap(page)
+  },
+  'new-place': async (page) => { await button(page, 'Añadir sitio').tap() },
+  'new-place-by-hand': async (page) => {
+    await writeByHand(page, '')
+    await button(page, 'Ver todas').tap()
+  },
+  'new-place-details': async (page) => {
+    await writeWithLocation(page, '40.5, -3.7', 'Mirador Inventado')
+    await button(page, 'Más detalles').tap()
+    await button(page, 'Añadir otra ubicación').scrollIntoViewIfNeeded()
+    await waitForMap(page)
   },
   'list-with-locations': addLuna,
   'place-with-locations': async (page) => {
@@ -199,14 +207,14 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await addLuna(page)
     await page.getByText('Café Luna').tap()
     await button(page, 'Editar').tap()
-    await button(page, 'Añadir otra ubicación').tap()
-    await page.getByLabel('Ubicación 4', { exact: true }).fill('40.5, -3.7')
-    await page.getByLabel('Zona o dirección').scrollIntoViewIfNeeded()
+    await waitForMap(page)
   },
-  'form-with-closed-locations': async (page) => {
+  'change-location': async (page) => {
     await addLuna(page)
     await page.getByText('Café Luna').tap()
     await button(page, 'Editar').tap()
+    await button(page, 'Cambiar Norte 40.455, -3.69').tap()
+    await expect(page.getByLabel('Zona o dirección')).toHaveValue('Norte')
   },
   'map-card-with-location': async (page) => {
     await addLuna(page)
@@ -217,19 +225,17 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   },
   'similar-place': async (page) => {
     await addLuna(page)
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Café Luna')
-    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await writeWithLocation(page, '40.5, -3.7', 'Café Luna')
     await expect(button(page, 'Añadir esta ubicación a «Café Luna»')).toBeVisible()
+    await waitForMap(page)
   },
   'similar-places': async (page) => {
     await addLuna(page)
     await saveDirectly(page, [{ id: 'other-luna', name: 'Café Luna', visited: true, location: { lat: 40.6, lng: -3.7 } }], [])
     await expect(page.getByText('330 m')).toBeVisible()
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Café Luna')
-    await page.getByLabel('Ubicación').fill('40.5, -3.7')
+    await writeWithLocation(page, '40.5, -3.7', 'Café Luna')
     await expect(page.getByText('Ya tienes sitios parecidos')).toBeVisible()
+    await waitForMap(page)
   },
   filters: async (page) => {
     await button(page, 'Precio').tap()
@@ -320,6 +326,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await addPhotos(page)
     await page.getByText('Bar El Farolillo').tap()
     await button(page, 'Editar').tap()
+    await waitForMap(page)
     await button(page, 'Quitar foto 2').scrollIntoViewIfNeeded()
   },
   'form-with-a-photo': async (page) => {
@@ -400,7 +407,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ampliar').tap()
     await expect(page.getByText('Toca un país')).toBeVisible()
     await button(page, 'Globo').tap()
-    await waitForWorld(page)
+    await expect.poll(() => isGlobeDrawn(page)).toBe(true)
   },
   'summary-links': async (page) => {
     await openTrips(page, 'Resumen', TRIPS, MARKS)
@@ -442,22 +449,21 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Más detalles').tap()
   },
   'plus-code': async (page) => {
-    await fillWithCode(page, 'C875+G4 Madrid')
-    await button(page, 'Añadir otra ubicación').scrollIntoViewIfNeeded()
+    await writeWithLocation(page, 'C875+G4 Madrid', 'Museo Inventado')
+    await waitForMap(page)
   },
   'plus-code-cities': async (page) => {
-    await fillWithCode(page, 'C875+G4 Madrid')
+    await writeWithLocation(page, 'C875+G4 Madrid', 'Museo Inventado')
     await button(page, 'Cambiar de ciudad').tap()
     await expect(button(page, 'Madrid, Colombia')).toBeVisible()
-    await button(page, 'Añadir otra ubicación').scrollIntoViewIfNeeded()
+    await waitForMap(page)
   },
   'unread-plus-code': async (page) => {
     // Nobody knows the invented town.
     await fakeSearch(page, photonAnswer())
-    await fillWithCode(page, 'C875+G4 Aldea Inventada')
+    await button(page, 'Añadir sitio').tap()
+    await searchLocation(page, 'C875+G4 Aldea Inventada')
     await expect(page.getByText(/^No encuentro «Aldea Inventada»/)).toBeVisible()
-    await button(page, 'Guardar').tap()
-    await page.getByText(/^Este Plus Code no se ha podido leer/).scrollIntoViewIfNeeded()
   },
   'other-place-search': async (page) => {
     await fakeSearch(page, photonAnswer(
@@ -486,9 +492,8 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole('listitem').first()).toBeVisible()
   },
   'left-without-saving': async (page) => {
-    await button(page, 'Añadir sitio').tap()
-    await page.getByLabel('Nombre').fill('Mirador Inventado')
-    await page.evaluate(() => { history.back() })
+    await writeByHand(page, 'Mirador Inventado')
+    await leaveNewPlace(page)
     await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
   },
   settings: async (page) => { await button(page, 'Ajustes').tap() },

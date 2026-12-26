@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../test'
+import { locationOf, writeByHand, writeWithLocation } from '../newPlace'
 import { readDatabase } from '../oldDatabase'
 import { openWith } from '../openWith'
 import { pngFile, readPhoto, RED } from '../photos'
@@ -35,13 +36,11 @@ async function expectKept(page: Page, text: string): Promise<void> {
 
 test('a new place that was being written is still there after the app is loaded again', async ({ page }) => {
   await page.goto('./')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeWithLocation(page, '40.41, -3.70', 'Café Alfil')
   await button(page, 'Café').tap()
-  await page.getByLabel('Ubicación').fill('40.41, -3.70')
+  await button(page, 'Más detalles').tap()
   await page.locator('input[type=file]').setInputFiles(pngFile(RED))
   await expect(page.getByAltText(/^Foto/)).toHaveCount(1)
-  await button(page, 'Más detalles').tap()
   await button(page, '€€').tap()
   await page.getByLabel('Etiquetas').fill('ajedrez')
   await page.getByLabel('Notas').fill('Prestan los tableros')
@@ -52,7 +51,8 @@ test('a new place that was being written is still there after the app is loaded 
   expect((await readDatabase(page)).places).toEqual([])
   await notice(page).getByRole('button', { name: 'Seguir' }).tap()
 
-  await expect(title(page)).toHaveText('Nuevo sitio')
+  await expect(title(page)).toHaveText('Añadir sitio')
+  await expect(locationOf(page)).toContainText('40.41, -3.7')
   await expect(page.getByLabel('Nombre')).toHaveValue('Café Alfil')
   await expect(page.getByLabel('Etiquetas')).toHaveValue('ajedrez')
   expect(await readPhoto(page.getByAltText(/^Foto/))).toEqual({ size: [400, 300], color: RED })
@@ -135,9 +135,9 @@ test('a form without changes, or given up, leaves nothing', async ({ page }) => 
   await button(page, 'Añadir sitio').tap()
   await swipeBack(page)
   await expect(title(page)).toHaveText('Sitios')
-  await button(page, 'Añadir sitio').tap()
-  await page.getByLabel('Nombre').fill('Café Alfil')
+  await writeByHand(page, 'Café Alfil')
   await expectKept(page, 'Café Alfil')
+  await button(page, 'Atrás').tap()
   await button(page, 'Cancelar').tap()
 
   await expect(title(page)).toHaveText('Sitios')

@@ -167,6 +167,7 @@ test('keeps the filters after opening a place, but a new place clears them', asy
   expect(button('Filtros (1)')).toBeInTheDocument()
 
   await press('Añadir sitio')
+  await press(/^Escribirlo a mano/)
   await userEvent.type(screen.getByLabelText('Nombre'), 'Museo')
   await press('Guardar')
   await screen.findByRole('heading', { level: 1, name: 'Museo' })

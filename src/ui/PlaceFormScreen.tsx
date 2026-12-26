@@ -1,21 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { addLocations, addPlace, deletePlace, updatePlace } from '../data/places'
 import { CUISINE_CATEGORY_ID, ROUTE_CATEGORY_ID, type Category } from '../domain/category'
-import { formatCoordinates } from '../domain/coordinates'
 import type { OpenDraft } from '../domain/draft'
 import { findSimilar } from '../domain/duplicates'
-import type { FoundPlace } from '../domain/geocoding'
-import { parseLocations } from '../domain/locationForm'
+import { suggestCategory } from '../domain/foundKind'
+import { isSamePoint, readLocationText } from '../domain/locationText'
 import type { Coordinates, Place } from '../domain/place'
-import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
+import {
+  EMPTY_FORM, hasMoreThanName, parseForm, toForm, upgradePlaceForm, type PlaceForm, type PlaceFormErrors,
+} from '../domain/placeForm'
+import { nameReading } from '../domain/plusCodeReading'
 import { addTag } from '../domain/tags'
 import { useBack } from '../platform/backGesture'
+import { CategoryChoice } from './CategoryChoice'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
-import { LocationsField } from './LocationsField'
+import { LocationScreen, type ChosenLocation, type LocationSearch } from './LocationScreen'
 import { DIFFICULTY_OPTIONS, PRICE_OPTIONS, SETTING_OPTIONS } from './options'
 import { PhotoField } from './PhotoField'
-import { PlaceSearchScreen } from './PlaceSearchScreen'
+import { AddLocation, PlaceLocations, type LocationNote } from './PlaceLocations'
 import { SimilarPlaces } from './SimilarPlaces'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
@@ -24,6 +27,20 @@ import { useDraft, useStart } from './useDraft'
 import { usePhotoDraft } from './usePhotoDraft'
 
 const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
+
+/**
+ * What is open: the search with which a new place starts, its data, or the search of the location that is in that
+ * position. They are one over another.
+ */
+type Step = { screen: 'start' | 'location'; at: number; search: LocationSearch } | { screen: 'data' }
+
+/** What the app has written in a new place, and can be changed for something better. */
+interface Automatic {
+  name?: string
+  categoryId?: string
+  /** The name with which the user went to Google Maps, for when they come back with a code. */
+  asked?: string
+}
 
 interface PlaceFormScreenProps {
   /** Place to edit; without it, a new one is added. */
@@ -41,10 +58,12 @@ interface PlaceFormScreenProps {
   onDeleted: () => void
 }
 
-/** Screen to add or edit a place. */
+/** Screen to add or edit a place. To add it, the first thing is to find it. */
 export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const { place, draft, categories, knownTags, saved, position, onCancel, onSaved, onDeleted } = props
-  const { before, now } = useStart(() => (place ? toForm(place) : EMPTY_FORM), place?.photos, draft)
+  const { before, now } = useStart(() => (place ? toForm(place) : EMPTY_FORM), place?.photos, draft && {
+    ...draft, before: upgradePlaceForm(draft.before), written: upgradePlaceForm(draft.written),
+  })
   const [form, setForm] = useState<PlaceForm>(() => {
     const isLost = draft && !categories.some(({ id }) => id === now.form.categoryId)
     // The category was deleted while the draft was waiting.
@@ -59,24 +78,33 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     kind: 'place', itemId: place?.id, draft, before, form, texts: { ...(tagText && { tag: tagText }) }, photos: photos.change,
   })
   const { run, working, failure } = useAction()
-  const [locating, setLocating] = useState(false)
-  const [locationMessage, setLocationMessage] = useState('')
-  const [searching, setSearching] = useState(false)
+  const [steps, setSteps] = useState<Step[]>(() => [
+    place || draft ? { screen: 'data' } : { screen: 'start', at: 0, search: { text: '' } },
+  ])
+  const [note, setNote] = useState<LocationNote>()
+  const [automatic, setAutomatic] = useState<Automatic>({})
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
   const yearlyId = useId()
-  useBack(searching ? 1 : 0, () => { setSearching(false) })
+  const closeStep = () => { setSteps((open) => open.slice(0, -1)) }
+  useBack(steps.length - 1, closeStep)
 
   const change = (changes: Partial<PlaceForm>) => { setForm((current) => ({ ...current, ...changes })) }
 
-  const written = parseLocations(form)
-  const locations = 'error' in written ? [] : written.locations
+  const { locations } = form
   const similar = saved && !place ? findSimilar(saved.places, form.name, locations) : []
+
+  const cancel = () => {
+    void forget()
+    onCancel()
+  }
 
   /** Says whether the user agrees to lose what is written, besides the name. */
   const canLose = (parts: { locations: boolean }, question: string) => {
     const { ids } = photos.change
-    const hasMore = hasMoreThanName(form, parts) || tagText.trim() !== '' || ids.length > 0 || photos.preparing
+    // What the app suggests is not something that the user has written.
+    const isSuggested = form.categoryId === automatic.categoryId
+    const hasMore = hasMoreThanName({ ...form, ...(isSuggested && { categoryId: undefined }) }, parts) || tagText.trim() !== '' || ids.length > 0 || photos.preparing
     return !hasMore || window.confirm(question)
   }
 
@@ -124,44 +152,129 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
 
-  const choose = ({ name, address, location }: FoundPlace) => {
-    // The name that the user wrote is never replaced.
-    change({ coordinates: formatCoordinates(location), label: address, name: form.name.trim() ? form.name : name })
-    setErrors({ ...errors, coordinates: undefined })
-    setLocationMessage(`Elegido: ${[name, address].filter(Boolean).join(', ')}`)
-    setSearching(false)
+  /** Changes the name and the category of a new place, unless the user has written or chosen them. */
+  const fill = (found: Omit<Automatic, 'asked'>, text: string, isLeaving = false) => {
+    const typed = readLocationText(text)
+    const typedName = typed.kind === 'name' ? typed.name : ''
+    const name = found.name ?? (typedName || (automatic.asked ?? ''))
+    const isOwnName = form.name.trim() !== '' && form.name !== automatic.name
+    const isOwnCategory = form.categoryId !== undefined && form.categoryId !== automatic.categoryId
+    setAutomatic({
+      name: isOwnName ? undefined : name,
+      categoryId: isOwnCategory ? undefined : found.categoryId,
+      ...(isLeaving && { asked: name }),
+    })
+    return {
+      ...(!isOwnName && { name }),
+      ...(!isOwnCategory && { categoryId: found.categoryId }),
+    }
   }
 
-  if (searching) {
+  const search = (at: number) => {
+    // Another location of the same place is looked for with its name.
+    setSteps([...steps, { screen: 'location', at, search: { text: at < locations.length ? '' : form.name.trim() } }])
+  }
+
+  const choose = ({ screen, at, search: { text } }: Exclude<Step, { screen: 'data' }>, chosen: ChosenLocation) => {
+    const { location, note: known, found } = chosen
+    // Without a result, changing the location says nothing new about what the place is.
+    const isAbout = !place && at === 0 && (screen === 'start' || found !== undefined)
+    change({
+      locations: locations.toSpliced(at, 1, location),
+      ...(isAbout && fill(found ? { name: found.name, categoryId: suggestCategory(found, categories) } : {}, text)),
+    })
+    setNote(known)
+    if (screen === 'start') setSteps([...steps, { screen: 'data' }])
+    else closeStep()
+  }
+
+  const step = steps[steps.length - 1]
+  if (step.screen !== 'data') {
+    const { at } = step
+    const isStart = step.screen === 'start'
+    const current = isStart ? undefined : locations.at(at)
     return (
-      <PlaceSearchScreen
-        initialText={form.name.trim()}
-        saving="el sitio"
+      <LocationScreen
+        key={steps.length}
+        title={isStart ? 'Añadir sitio' : 'Ubicación'}
+        backLabel={isStart ? 'Cancelar' : 'Atrás'}
+        onBack={isStart ? cancel : closeStep}
+        search={step.search}
+        onSearchChange={(next) => { setSteps((open) => open.with(-1, { ...step, search: next })) }}
+        name={form.name}
         position={position}
-        onChoose={choose}
-        onCancel={() => { setSearching(false) }}
-      />
+        others={locations.filter((_location, i) => i !== at)}
+        onChoose={(chosen) => { choose(step, chosen) }}
+        onLeave={(name) => {
+          // The phone can close the app meanwhile: with a name there is something to continue.
+          if (isStart && name) change(fill({}, name, true))
+        }}
+        start={isStart ? {
+          places: saved?.places ?? [],
+          categories,
+          onOpenSaved: openSaved,
+          onSkip: (name) => {
+            change({ locations: [], ...fill({}, name) })
+            setSteps([...steps, { screen: 'data' }])
+          },
+        } : undefined}
+      >
+        {current && (
+          <>
+            <TextField
+              label="Zona o dirección"
+              placeholder="Opcional. Ejemplo: Sol"
+              value={current.label ?? ''}
+              onChange={(label) => { change({ locations: locations.with(at, { ...current, label }) }) }}
+            />
+            <button
+              type="button"
+              className="secondary delete"
+              onClick={() => {
+                change({ locations: locations.toSpliced(at, 1) })
+                closeStep()
+              }}
+            >
+              Quitar esta ubicación
+            </button>
+          </>
+        )}
+      </LocationScreen>
     )
   }
+
+  const isStarted = steps.length > 1
+  const canSave = form.name.trim() !== '' && !working && !photos.preparing
+  const placeLocations = (
+    <PlaceLocations
+      locations={locations}
+      note={note}
+      position={position}
+      titled={place !== undefined}
+      adding={place !== undefined || locations.length > 1}
+      onSearch={search}
+      onTownChange={(at, reading) => {
+        const location = { ...locations[at], ...reading.location }
+        if (locations.some((other, i) => i !== at && isSamePoint(other, location))) return
+        change({ locations: locations.with(at, location) })
+        setNote({ point: location, title: nameReading(reading), reading })
+      }}
+    />
+  )
 
   return (
     <>
       <header className="top-bar form-bar">
-        <button type="button" onClick={() => { void forget(); onCancel() }}>Cancelar</button>
-        <h1>{place ? 'Editar sitio' : 'Nuevo sitio'}</h1>
-        <button
-          type="button"
-          disabled={!form.name.trim() || working || locating || photos.preparing}
-          onClick={save}
-        >
-          Guardar
-        </button>
+        <button type="button" onClick={isStarted ? closeStep : cancel}>{isStarted ? 'Atrás' : 'Cancelar'}</button>
+        <h1>{place ? 'Editar sitio' : 'Añadir sitio'}</h1>
+        {place ? <button type="button" disabled={!canSave} onClick={save}>Guardar</button> : <span />}
       </header>
       <main className="stack" ref={fields}>
         {failure && <p role="alert" className="error">{failure}</p>}
+        {!place && placeLocations}
         <TextField
           label="Nombre"
-          placeholder="Lo único obligatorio"
+          placeholder={place ? 'Lo único obligatorio' : '¿Cómo se llama?'}
           value={form.name}
           onChange={(name) => { change({ name }) }}
         />
@@ -171,29 +284,17 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           locationCount={locations.length}
           onOpen={openSaved}
           onJoin={join}
-          busy={working || locating}
+          busy={working}
         />
-        <Choices
-          label="Categoría"
-          look="chips"
-          options={categories.map(({ id, name }) => ({ value: id, label: name }))}
+        <CategoryChoice
+          categories={categories}
+          used={saved?.places.map(({ categoryId }) => categoryId) ?? []}
           value={form.categoryId}
+          suggested={automatic.categoryId}
           onChange={(categoryId) => { change({ categoryId }) }}
         />
-        <LocationsField
-          form={form}
-          name={form.name}
-          position={position}
-          error={errors.coordinates}
-          onErrorChange={(coordinates) => { setErrors({ ...errors, coordinates }) }}
-          onChange={change}
-          locating={locating}
-          onLocatingChange={setLocating}
-          message={locationMessage}
-          onMessageChange={setLocationMessage}
-          onSearch={() => { setSearching(true) }}
-        />
-        <PhotoField draft={photos} />
+        {place && placeLocations}
+        <VisitedChoice visited={form.visited} onChange={(visited) => { change({ visited }) }} />
         <button
           type="button"
           className="disclosure"
@@ -205,6 +306,8 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
         </button>
         {expanded && (
           <>
+            <PhotoField draft={photos} />
+            {!place && locations.length === 1 && <AddLocation onPress={() => { search(1) }} />}
             {(form.categoryId === CUISINE_CATEGORY_ID || form.cuisine) && (
               <TextField
                 label="Tipo de cocina"
@@ -232,10 +335,6 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
                 onChange={(routeDifficulty) => { change({ routeDifficulty }) }}
               />
             )}
-            <section className="field">
-              <h2>Estado</h2>
-              <VisitedChoice visited={form.visited} onChange={(visited) => { change({ visited }) }} />
-            </section>
             <Choices
               label="Precio"
               look="chips"
@@ -323,6 +422,11 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
           </button>
         )}
       </main>
+      {!place && (
+        <div className="bottom-bar">
+          <button type="button" className="primary" disabled={!canSave} onClick={save}>Guardar</button>
+        </div>
+      )}
     </>
   )
 }

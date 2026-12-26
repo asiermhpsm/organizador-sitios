@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { changeTown, describeProblem, describeReading, type PlusCodeReading } from './plusCodeReading'
+import { changeTown, describeProblem, describeReading, nameReading, type PlusCodeReading } from './plusCodeReading'
 
 const SPAIN = { label: 'Madrid, España', location: { lat: 40.42, lng: -3.7 } }
 const COLOMBIA = { label: 'Madrid, Colombia', location: { lat: 4.73, lng: -74.26 } }
@@ -36,3 +36,8 @@ test.each([
   [{ problem: 'offline', town: 'Aldea' } as const, `«Aldea» no está en la lista de la app y para buscarlo hace falta conexión. ${ADVICE}`],
   [{ problem: 'unavailable', town: 'Aldea' } as const, `«Aldea» no está en la lista de la app y el buscador no responde. ${ADVICE}`],
 ])('explains %j', (problem, text) => { expect(describeProblem(problem)).toBe(text) })
+
+test('names the point of a code', () => {
+  expect(nameReading(READING)).toBe('Plus Code de Madrid, España')
+  expect(nameReading({ ...READING, towns: [] })).toBe('Plus Code')
+})
