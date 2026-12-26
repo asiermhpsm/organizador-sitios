@@ -6,7 +6,15 @@ import { afterEach } from 'vitest'
 // there is only one kind, and Dexie counts on it.
 globalThis.Uint8Array = structuredClone(new Uint8Array()).constructor as Uint8ArrayConstructor
 
+// Dexie looks at the kind of bytes when it loads, so it goes after the change.
+const { draftsDb } = await import('./data/drafts')
+
 // With the default of one second, a busy computer makes tests fail without anything being wrong.
 configure({ asyncUtilTimeout: 5000 })
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // What a test leaves written in a form does not appear in the next one.
+  await draftsDb.delete()
+  await draftsDb.open()
+})

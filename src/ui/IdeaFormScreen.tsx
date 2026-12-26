@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { addIdea, deleteIdea, updateIdea } from '../data/ideas'
 import { formatCoordinates } from '../domain/coordinates'
+import type { OpenDraft } from '../domain/draft'
 import type { FoundPlace } from '../domain/geocoding'
 import type { Idea } from '../domain/idea'
 import { EMPTY_IDEA_FORM, parseIdeaForm, toIdeaForm, type IdeaForm, type IdeaFormErrors } from '../domain/ideaForm'
 import type { Coordinates } from '../domain/place'
 import { addTag } from '../domain/tags'
+import { useBack } from '../platform/backGesture'
 import { BoughtChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationField } from './LocationField'
@@ -14,11 +16,14 @@ import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
+import { useDraft, useStart } from './useDraft'
 import { usePhotoDraft } from './usePhotoDraft'
 
 interface IdeaFormScreenProps {
   /** Idea to edit; without it, a new one is added. */
   idea?: Idea
+  /** What was left written in this form, to continue it. */
+  draft?: OpenDraft
   /** People and occasions of other ideas, to suggest them. */
   knownRecipients: string[]
   knownOccasions: string[]
@@ -31,19 +36,31 @@ interface IdeaFormScreenProps {
 
 /** Screen to add or edit an idea. */
 export function IdeaFormScreen(props: IdeaFormScreenProps) {
-  const { idea, knownRecipients, knownOccasions, position, onCancel, onSaved, onDeleted } = props
-  const [form, setForm] = useState<IdeaForm>(() => (idea ? toIdeaForm(idea) : EMPTY_IDEA_FORM))
-  const [recipientText, setRecipientText] = useState('')
-  const [occasionText, setOccasionText] = useState('')
-  const [expanded, setExpanded] = useState(idea !== undefined)
+  const { idea, draft, knownRecipients, knownOccasions, position, onCancel, onSaved, onDeleted } = props
+  const { before, now } = useStart(() => (idea ? toIdeaForm(idea) : EMPTY_IDEA_FORM), idea?.photos, draft)
+  const [form, setForm] = useState<IdeaForm>(now.form)
+  const [recipientText, setRecipientText] = useState(now.texts.recipient ?? '')
+  const [occasionText, setOccasionText] = useState(now.texts.occasion ?? '')
+  // With everything that was left written at sight.
+  const [expanded, setExpanded] = useState(idea !== undefined || draft !== undefined)
   const [errors, setErrors] = useState<IdeaFormErrors>({})
-  const photos = usePhotoDraft(idea?.photos)
+  const photos = usePhotoDraft(now.photos, draft?.added)
+  const forget = useDraft({
+    kind: 'idea',
+    itemId: idea?.id,
+    draft,
+    before,
+    form,
+    texts: { ...(recipientText && { recipient: recipientText }), ...(occasionText && { occasion: occasionText }) },
+    photos: photos.change,
+  })
   const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
   const [searching, setSearching] = useState(false)
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
+  useBack(searching ? 1 : 0, () => { setSearching(false) })
 
   const change = (changes: Partial<IdeaForm>) => { setForm((current) => ({ ...current, ...changes })) }
 
@@ -65,7 +82,9 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
     }
     void run(async () => {
       if (idea) await updateIdea(idea.id, result.data, photos.change)
-      onSaved(idea ? idea.id : await addIdea(result.data, photos.change))
+      const id = idea ? idea.id : await addIdea(result.data, photos.change)
+      await forget()
+      onSaved(id)
     }, 'No se ha podido guardar. Inténtalo de nuevo.')
   }
 
@@ -73,6 +92,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
     if (!window.confirm(`¿Borrar «${name}»? No se puede deshacer.`)) return
     void run(async () => {
       await deleteIdea(id)
+      await forget()
       onDeleted()
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
@@ -100,7 +120,7 @@ export function IdeaFormScreen(props: IdeaFormScreenProps) {
   return (
     <>
       <header className="top-bar form-bar">
-        <button type="button" onClick={onCancel}>Cancelar</button>
+        <button type="button" onClick={() => { void forget(); onCancel() }}>Cancelar</button>
         <h1>{idea ? 'Editar idea' : 'Nueva idea'}</h1>
         <button
           type="button"

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useBack } from '../platform/backGesture'
 import { Icon, ICONS } from './Icon'
 import { PhotoImage } from './PhotoImage'
 import { useZoom } from './useZoom'
@@ -27,6 +28,7 @@ interface PhotoViewerProps {
 export function PhotoViewer({ ids, start, name, onClose }: PhotoViewerProps) {
   const [current, setCurrent] = useState(start)
   const strip = useRef<HTMLDivElement>(null)
+  useBack(1, onClose)
 
   // Before anything is seen, so that the first photo does not appear for a moment.
   useLayoutEffect(() => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setTripRating } from '../data/trips'
 import type { Category } from '../domain/category'
 import type { Place } from '../domain/place'
@@ -13,6 +13,8 @@ import { PlaceRows } from './PlaceRows'
 import { useAction } from './useAction'
 
 interface TripScreenProps {
+  /** What goes over the page, if there is anything to say. */
+  notice?: ReactNode
   trip: Trip
   places: Place[]
   categories: Category[]
@@ -26,7 +28,7 @@ interface TripScreenProps {
 
 /** What is known about a trip, with the places of the app that were visited in it. The rating is changed here directly. */
 export function TripScreen(props: TripScreenProps) {
-  const { trip, places, categories, backLabel, onBack, onEdit, onOpenPlace, onChoosePlaces } = props
+  const { notice, trip, places, categories, backLabel, onBack, onEdit, onOpenPlace, onChoosePlaces } = props
   const { run, failure } = useAction()
   const [viewing, setViewing] = useState(false)
   const title = tripTitle(trip)
@@ -53,6 +55,7 @@ export function TripScreen(props: TripScreenProps) {
         </button>
         <button type="button" onClick={onEdit}>Editar</button>
       </header>
+      {notice}
       <main className="stack">
         <div>
           <h1>{title}</h1>

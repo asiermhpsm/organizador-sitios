@@ -6,6 +6,7 @@ import { toDay } from '../domain/dates'
 import { countAll } from '../domain/describe'
 import { countLibrary, type Library } from '../domain/library'
 import { photoIds } from '../domain/photo'
+import { useBack } from '../platform/backGesture'
 import { saveFile } from '../platform/files'
 import { Icon, ICONS } from './Icon'
 import { RestoreScreen } from './RestoreScreen'
@@ -39,6 +40,7 @@ export function SettingsScreen({ library, onOpenCategories, onRestored }: Settin
   const [prepared, setPrepared] = useState<PreparedCopy>()
   const { run, working, failure } = useAction()
   const fileInput = useRef<HTMLInputElement>(null)
+  useBack(backup ? 1 : 0, () => { setBackup(undefined) })
 
   const start = (action: () => Promise<void>, error: string) => {
     setMessage('')

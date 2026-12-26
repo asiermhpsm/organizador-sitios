@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { findCountry } from '../domain/countries'
 import { toDay } from '../domain/dates'
+import type { OpenDraft } from '../domain/draft'
 import { filterPlaces, NO_FILTERS } from '../domain/filters'
 import { searchIdeas } from '../domain/idea'
 import { filterIdeas, NO_IDEA_FILTERS } from '../domain/ideaFilters'
@@ -8,10 +9,12 @@ import type { Library } from '../domain/library'
 import { searchPlaces } from '../domain/search'
 import { ideasAmongPlaces, isIdea, type Found, type Spot } from '../domain/spot'
 import { knownTags, sortByUse } from '../domain/tags'
+import { useBack } from '../platform/backGesture'
 import { useUserLocation } from '../platform/location'
 import { CategoriesScreen } from './CategoriesScreen'
 import { CategoryFormScreen } from './CategoryFormScreen'
 import { CountryScreen } from './CountryScreen'
+import { DraftNotice } from './DraftNotice'
 import { FiltersScreen } from './FiltersScreen'
 import { HomeScreen } from './HomeScreen'
 import { IdeaFiltersScreen } from './IdeaFiltersScreen'
@@ -37,13 +40,32 @@ import { WorldMapScreen, type WorldMapState } from './WorldMapScreen'
 
 /** What is open over the tabs. `from` is what was open before, if it was not the tab. */
 type Overlay =
-  | { screen: 'add' | 'filters' | 'addIdea' | 'ideaFilters' | 'categories' | 'addTrip' | 'home' | 'spain' | 'share' }
-  | { screen: 'idea' | 'editIdea'; id: string }
-  | { screen: 'place' | 'edit'; id: string; from?: Overlay }
+  | { screen: 'filters' | 'ideaFilters' | 'categories' | 'home' | 'spain' | 'share' }
+  | { screen: 'add' | 'addIdea' | 'addTrip'; draft?: OpenDraft }
+  | { screen: 'edit' | 'editIdea' | 'editTrip'; id: string; from?: Overlay; draft?: OpenDraft }
+  | { screen: 'idea'; id: string }
+  | { screen: 'place'; id: string; from?: Overlay }
   | { screen: 'category'; categoryId?: string }
   | { screen: 'worldMap'; state: WorldMapState }
   | { screen: 'country'; code: string; from?: Overlay }
-  | { screen: 'trip' | 'editTrip' | 'tripPlaces'; id: string; from?: Overlay }
+  | { screen: 'trip' | 'tripPlaces'; id: string; from?: Overlay }
+
+/** Returns what is behind a screen, where the user goes back. Undefined if it is the tab. */
+function behind(overlay: Overlay): Overlay | undefined {
+  switch (overlay.screen) {
+    case 'edit': return { screen: 'place', id: overlay.id, from: overlay.from }
+    case 'editIdea': return { screen: 'idea', id: overlay.id }
+    case 'editTrip':
+    case 'tripPlaces': return { screen: 'trip', id: overlay.id, from: overlay.from }
+    case 'category': return { screen: 'categories' }
+    default: return 'from' in overlay ? overlay.from : undefined
+  }
+}
+
+/** Counts the screens that are open one over another. */
+function countOpen(overlay?: Overlay): number {
+  return overlay ? 1 + countOpen(behind(overlay)) : 0
+}
 
 /** The map as it opens. */
 const NEW_MAP: MapState = { selected: [] }
@@ -54,6 +76,11 @@ const TITLES: Record<TabId, string> = { places: 'Sitios', trips: 'Viajes', ideas
 const CONTENTS: Record<TabId, string> = {
   places: 'tus sitios', trips: 'tus viajes', ideas: 'tus ideas', settings: 'tus sitios',
 }
+
+/** The form that continues each kind of draft. */
+const DRAFT_SCREENS = {
+  place: { add: 'add', edit: 'edit' }, idea: { add: 'addIdea', edit: 'editIdea' }, trip: { add: 'addTrip', edit: 'editTrip' },
+} as const
 
 const ADD_SCREENS = { places: 'add', trips: 'addTrip', ideas: 'addIdea', settings: 'add' } as const
 
@@ -109,40 +136,63 @@ export function App() {
     setTripsState(NEW_TRIPS_STATE)
   }
   const closeOverlay = () => { setOverlay(undefined) }
-  const goBack = () => { setOverlay(from) }
+  const goBack = () => {
+    const next = requested && behind(requested)
+    setOverlay(next)
+    // It is a place of the list even when it was added from another tab.
+    if (requested?.screen === 'place' && !next) setTab('places')
+  }
+  useBack(countOpen(requested), goBack)
   const openPlaces = () => {
     setOverlay(undefined)
     setTab('places')
   }
+
+  const resume = (draft: OpenDraft) => {
+    const { add, edit } = DRAFT_SCREENS[draft.kind]
+    setOverlay(draft.itemId ? { screen: edit, id: draft.itemId, from, draft } : { screen: add, draft })
+  }
+  /** In a page, only what was left of it. In the tabs, anything whose page still exists. */
+  const renderNotice = (pageId?: string) => (
+    <DraftNotice
+      applies={({ itemId }) => (pageId
+        ? itemId === pageId
+        : !itemId || [...places, ...ideas, ...trips].some(({ id }) => id === itemId))}
+      onResume={resume}
+    />
+  )
+  const draft = overlay && 'draft' in overlay ? overlay.draft : undefined
 
   const renderScreen = () => {
     if (overlay?.screen === 'add' || overlay?.screen === 'edit') {
       return (
         <PlaceFormScreen
           place={place}
+          draft={draft}
           categories={categories}
           knownTags={knownTags(places)}
           saved={{ places, onOpen: openPlace }}
           position={location.position}
-          onCancel={() => { if (place) openPlace(place.id, from); else setOverlay(undefined) }}
+          onCancel={goBack}
           onSaved={(id) => {
             // Otherwise the search or the filters could hide the new place.
             if (!place) showAll()
             openPlace(id, from)
           }}
-          onDeleted={from ? goBack : openPlaces}
+          onDeleted={from ? () => { setOverlay(from) } : openPlaces}
         />
       )
     }
     if (place) {
       return (
         <PlaceScreen
+          notice={renderNotice(place.id)}
           place={place}
           categories={categories}
           trips={trips}
           position={location.position}
           backLabel={from ? 'Viaje' : map ? 'Mapa' : 'Sitios'}
-          onBack={from ? goBack : openPlaces}
+          onBack={goBack}
           onEdit={() => { setOverlay({ screen: 'edit', id: place.id, from }) }}
           onOpenTrip={(id) => { openTrip(id, overlay) }}
         />
@@ -152,10 +202,11 @@ export function App() {
       return (
         <IdeaFormScreen
           idea={idea}
+          draft={draft}
           knownRecipients={sortByUse(ideas.flatMap(({ recipients }) => recipients))}
           knownOccasions={sortByUse(ideas.flatMap(({ occasions }) => occasions))}
           position={location.position}
-          onCancel={() => { if (idea) openIdea(idea.id); else closeOverlay() }}
+          onCancel={goBack}
           onSaved={(id) => {
             // Otherwise the search or the filters could hide the new idea.
             if (!idea) showAllIdeas()
@@ -168,6 +219,7 @@ export function App() {
     if (idea) {
       return (
         <IdeaScreen
+          notice={renderNotice(idea.id)}
           idea={idea}
           position={location.position}
           backLabel={tab === 'ideas' ? 'Ideas' : map ? 'Mapa' : 'Sitios'}
@@ -179,6 +231,7 @@ export function App() {
     if (overlay?.screen === 'addTrip') {
       return (
         <TripFormScreen
+          draft={draft}
           position={location.position}
           onCancel={closeOverlay}
           onSaved={() => {
@@ -196,10 +249,11 @@ export function App() {
         return (
           <TripFormScreen
             trip={trip}
+            draft={draft}
             position={location.position}
             onCancel={openPage}
             onSaved={openPage}
-            onDeleted={goBack}
+            onDeleted={() => { setOverlay(from) }}
           />
         )
       }
@@ -208,6 +262,7 @@ export function App() {
       }
       return (
         <TripScreen
+          notice={renderNotice(trip.id)}
           trip={trip}
           places={places}
           categories={categories}
@@ -309,6 +364,7 @@ export function App() {
     if (tab === 'trips') {
       return (
         <TripsScreen
+          notice={renderNotice()}
           trips={trips}
           marks={marks}
           home={home}
@@ -326,6 +382,7 @@ export function App() {
     if (tab === 'ideas') {
       return (
         <IdeasScreen
+          notice={renderNotice()}
           empty={ideas.length === 0}
           found={foundIdeas}
           position={location.position}
@@ -340,6 +397,7 @@ export function App() {
     if (map) {
       return (
         <MapScreen
+          notice={renderNotice()}
           categories={categories}
           found={found}
           empty={nothingToPlace}
@@ -356,6 +414,7 @@ export function App() {
     }
     return (
       <PlacesScreen
+        notice={renderNotice()}
         categories={categories}
         found={found}
         empty={nothingToPlace}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { setHome } from '../data/settings'
 import type { City } from '../domain/trip'
+import { useBack } from '../platform/backGesture'
 import { DestinationScreen } from './DestinationScreen'
 import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { useAction } from './useAction'
@@ -12,6 +13,7 @@ export function HomeScreen({ onClose }: { onClose: () => void }) {
   // Text of the town that is being looked for on the Internet.
   const [town, setTown] = useState<string>()
   const { run, failure } = useAction()
+  useBack(town === undefined ? 0 : 1, () => { setTown(undefined) })
 
   const choose = (city: City) => {
     setTown(undefined)

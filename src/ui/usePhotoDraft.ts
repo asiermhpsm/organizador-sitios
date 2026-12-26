@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { addPhoto, makeMainPhoto, MAX_PHOTOS, removePhoto, type PhotoChange } from '../domain/photo'
+import { addPhoto, makeMainPhoto, MAX_PHOTOS, removePhoto, type Photo, type PhotoChange } from '../domain/photo'
 import { reducePhoto } from '../platform/images'
 
 /** Photos of a form, which are not saved until the user saves it. */
@@ -17,9 +17,9 @@ export interface PhotoDraft {
   clear: () => void
 }
 
-/** Keeps the photos of a form, starting with the saved ones. */
-export function usePhotoDraft(saved: string[] = [], max = MAX_PHOTOS): PhotoDraft {
-  const [change, setChange] = useState<PhotoChange>({ ids: saved, added: [] })
+/** Keeps the photos of a form, starting with these. `added` has the ones of them that are not saved yet. */
+export function usePhotoDraft(ids: string[], added: Photo[] = [], max = MAX_PHOTOS): PhotoDraft {
+  const [change, setChange] = useState<PhotoChange>({ ids, added })
   const [preparing, setPreparing] = useState(false)
   const [problem, setProblem] = useState('')
 

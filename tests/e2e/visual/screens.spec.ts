@@ -485,6 +485,12 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await searchDestination(page, 'gran')
     await expect(page.getByRole('listitem').first()).toBeVisible()
   },
+  'left-without-saving': async (page) => {
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Mirador Inventado')
+    await page.evaluate(() => { history.back() })
+    await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
+  },
   settings: async (page) => { await button(page, 'Ajustes').tap() },
   categories: async (page) => {
     await button(page, 'Ajustes').tap()

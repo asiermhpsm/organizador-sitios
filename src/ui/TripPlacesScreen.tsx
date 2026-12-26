@@ -5,6 +5,7 @@ import type { Place } from '../domain/place'
 import { searchPlaces } from '../domain/search'
 import type { Trip } from '../domain/trip'
 import { placesOfTrip, sortByCities } from '../domain/tripPlaces'
+import { useUnsaved } from '../platform/backGesture'
 import { Icon, ICONS } from './Icon'
 import { SearchBox } from './SearchBox'
 import { useAction } from './useAction'
@@ -18,9 +19,11 @@ interface TripPlacesScreenProps {
 
 /** Chooses which places were visited in a trip. Nothing changes until it is saved. */
 export function TripPlacesScreen({ trip, places, categories, onClose }: TripPlacesScreenProps) {
-  const [chosen, setChosen] = useState(() => placesOfTrip(trip, places).map(({ id }) => id))
+  const [before] = useState(() => placesOfTrip(trip, places).map(({ id }) => id))
+  const [chosen, setChosen] = useState(before)
   const [query, setQuery] = useState('')
   const { run, working, failure } = useAction()
+  useUnsaved(chosen.length !== before.length || chosen.some((id) => !before.includes(id)))
   const found = sortByCities(searchPlaces(places, categories, query), trip.cities)
 
   const toggle = (id: string) => {

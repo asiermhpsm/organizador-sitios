@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { addCategory, deleteCategory, updateCategory } from '../data/categories'
 import { findCategory, findCategoryByName, OTHER_CATEGORY_ID, type Category } from '../domain/category'
 import type { Library } from '../domain/library'
+import { useUnsaved } from '../platform/backGesture'
 import { CATEGORY_ICONS, CategoryIcon } from './Icon'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
@@ -21,6 +22,7 @@ export function CategoryFormScreen(props: CategoryFormScreenProps) {
   const [icon, setIcon] = useState(category?.icon ?? 'other')
   const { run, working, failure } = useAction()
   const iconsId = useId()
+  useUnsaved(name !== (category?.name ?? '') || icon !== (category?.icon ?? 'other'))
 
   const sameName = findCategoryByName(categories, name)
   const repeated = sameName !== undefined && sameName.id !== category?.id

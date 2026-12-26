@@ -3,6 +3,7 @@ import { addTrip, deleteTrip, updateTrip } from '../data/trips'
 import type { Destination } from '../domain/cities'
 import { countryName } from '../domain/countries'
 import { toDay } from '../domain/dates'
+import type { OpenDraft } from '../domain/draft'
 import type { FoundPlace } from '../domain/geocoding'
 import { MAX_TRIP_PHOTOS } from '../domain/photo'
 import type { Coordinates } from '../domain/place'
@@ -10,6 +11,7 @@ import { tripTitle, type Trip } from '../domain/trip'
 import {
   addCity, addCountry, EMPTY_TRIP_FORM, parseTripForm, toTripForm, type DateKind, type TripForm, type TripFormErrors,
 } from '../domain/tripForm'
+import { useBack } from '../platform/backGesture'
 import { Choices, Stars } from './Choices'
 import { DestinationScreen } from './DestinationScreen'
 import { Icon, ICONS } from './Icon'
@@ -18,6 +20,7 @@ import { PlaceSearchScreen } from './PlaceSearchScreen'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
 import { useCities } from './useCities'
+import { useDraft, useStart } from './useDraft'
 import { usePhotoDraft } from './usePhotoDraft'
 
 const DATE_KINDS: { value: DateKind; label: string }[] = [
@@ -30,6 +33,8 @@ const DATE_KINDS: { value: DateKind; label: string }[] = [
 interface TripFormScreenProps {
   /** Trip to edit; without it, a new one is added. */
   trip?: Trip
+  /** What was left written in this form, to continue it. */
+  draft?: OpenDraft
   /** Where the user is, if known. */
   position?: Coordinates
   onCancel: () => void
@@ -38,11 +43,13 @@ interface TripFormScreenProps {
 }
 
 /** Screen to add or edit a trip already made. */
-export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
-  const [form, setForm] = useState<TripForm>(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM))
+export function TripFormScreen({ trip, draft, position, onCancel, onSaved, onDeleted }: TripFormScreenProps) {
+  const { before, now } = useStart(() => (trip ? toTripForm(trip) : EMPTY_TRIP_FORM), trip?.photos, draft)
+  const [form, setForm] = useState<TripForm>(now.form)
   const [errors, setErrors] = useState<TripFormErrors>({})
-  const [expanded, setExpanded] = useState(Boolean(trip && (trip.photos ?? trip.rating ?? trip.notes)))
-  const photos = usePhotoDraft(trip?.photos, MAX_TRIP_PHOTOS)
+  const [expanded, setExpanded] = useState(Boolean(draft ?? (trip && (trip.photos ?? trip.rating ?? trip.notes))))
+  const photos = usePhotoDraft(now.photos, draft?.added, MAX_TRIP_PHOTOS)
+  const forget = useDraft({ kind: 'trip', itemId: trip?.id, draft, before, form, photos: photos.change })
   // Read as soon as the form opens, so that it is ready when the user searches.
   const cities = useCities()
   // What is open over the form. The search on the Internet starts with the text that was not found.
@@ -52,6 +59,7 @@ export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }:
   const notesId = useId()
   const fields = useRef<HTMLElement>(null)
   const today = toDay(new Date())
+  useBack(!search ? 0 : search.place === undefined ? 1 : 2, () => { setSearch(search?.place === undefined ? undefined : {}) })
   const isEmpty = form.cities.length + form.countries.length === 0
   const cannotSave = isEmpty || working || photos.preparing
 
@@ -73,10 +81,13 @@ export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }:
       if (trip) await updateTrip(trip.id, result.data, photos.change)
       else await addTrip(result.data, photos.change)
       if (!another) {
+        await forget()
         onSaved()
         return
       }
-      setForm({ ...EMPTY_TRIP_FORM, dateKind: form.dateKind })
+      const next = { ...EMPTY_TRIP_FORM, dateKind: form.dateKind }
+      await forget({ form: next, texts: {}, photos: [] })
+      setForm(next)
       photos.clear()
       setErrors({})
       setExpanded(false)
@@ -89,6 +100,7 @@ export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }:
     if (!window.confirm(`¿Borrar «${tripTitle(saved)}»? No se puede deshacer.`)) return
     void run(async () => {
       await deleteTrip(saved.id)
+      await forget()
       onDeleted()
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
@@ -160,7 +172,7 @@ export function TripFormScreen({ trip, position, onCancel, onSaved, onDeleted }:
   return (
     <>
       <header className="top-bar form-bar">
-        <button type="button" onClick={onCancel}>{message ? 'Cerrar' : 'Cancelar'}</button>
+        <button type="button" onClick={() => { void forget(); onCancel() }}>{message ? 'Cerrar' : 'Cancelar'}</button>
         <h1>{trip ? 'Editar viaje' : 'Nuevo viaje'}</h1>
         <button type="button" disabled={cannotSave} onClick={() => { save(false) }}>Guardar</button>
       </header>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { describeRecipients, formatEuros } from '../domain/describe'
 import { distanceBetween, formatDistance } from '../domain/distance'
 import { countFilters } from '../domain/filters'
@@ -6,6 +7,7 @@ import type { FilteredIdeas, IdeaFilters } from '../domain/ideaFilters'
 import type { Coordinates } from '../domain/place'
 import { Icon, ICONS } from './Icon'
 import { Thumbnail } from './Thumbnail'
+import { useScrollMemory } from './useScrollMemory'
 
 interface IdeaRowsProps {
   ideas: Idea[]
@@ -47,6 +49,8 @@ function IdeaRows({ ideas, position, onOpen, showBought }: IdeaRowsProps) {
 }
 
 interface IdeasScreenProps {
+  /** What goes under the title, if there is anything to say. */
+  notice?: ReactNode
   /** Whether there is any idea saved. */
   empty: boolean
   /** Ideas that meet the search and the filters. */
@@ -62,10 +66,11 @@ interface IdeasScreenProps {
 
 /** Gifts and websites to remember: first the ones still to buy, and the latest ones before. */
 export function IdeasScreen(props: IdeasScreenProps) {
-  const { empty, found, position, query, onQueryChange, filters, onOpenFilters, onOpen } = props
+  const { notice, empty, found, position, query, onQueryChange, filters, onOpenFilters, onOpen } = props
   const pending = sortIdeas(found.matching.filter(({ bought }) => !bought))
   const bought = sortIdeas(found.matching.filter((idea) => idea.bought))
   const chosenFilters = countFilters(filters)
+  const list = useScrollMemory<HTMLDivElement>('ideas', JSON.stringify([query, filters]))
 
   return (
     <main className="list-screen">
@@ -78,6 +83,7 @@ export function IdeasScreen(props: IdeasScreenProps) {
           </button>
         )}
       </div>
+      {notice}
       {empty ? (
         <p className="empty">Todavía no hay ideas. Pulsa el botón + para apuntar un regalo o una web.</p>
       ) : (
@@ -105,7 +111,7 @@ export function IdeasScreen(props: IdeasScreenProps) {
           )}
         </>
       )}
-      <div className="place-list">
+      <div className="place-list" ref={list}>
         <IdeaRows ideas={pending} position={position} onOpen={onOpen} />
         {bought.length > 0 && (
           <>

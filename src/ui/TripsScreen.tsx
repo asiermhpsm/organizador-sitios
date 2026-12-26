@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { City, Mark, Trip } from '../domain/trip'
 import { CountryList, type CountryFilter } from './CountryList'
 import { TravelSummary } from './TravelSummary'
@@ -17,6 +18,8 @@ export interface TripsState {
 export const NEW_TRIPS_STATE: TripsState = { part: 'summary', query: '', countryQuery: '', countryFilter: 'all' }
 
 interface TripsScreenProps {
+  /** What goes under the title, if there is anything to say. */
+  notice?: ReactNode
   trips: Trip[]
   marks: Mark[]
   home?: City
@@ -32,7 +35,7 @@ interface TripsScreenProps {
 
 /** Trips already made: their summary, the list and the countries. */
 export function TripsScreen(props: TripsScreenProps) {
-  const { trips, marks, home, state, onStateChange, onOpenTrip, onOpenCountry } = props
+  const { notice, trips, marks, home, state, onStateChange, onOpenTrip, onOpenCountry } = props
   const { onOpenMap, onChooseHome, onOpenSpain, onShare } = props
 
   const renderPart = () => {
@@ -82,6 +85,7 @@ export function TripsScreen(props: TripsScreenProps) {
       <div className="list-header">
         <h1>Viajes</h1>
       </div>
+      {notice}
       <div className="segments" role="group" aria-label="Qué se ve">
         {Object.entries(PARTS).map(([part, label]) => (
           <button

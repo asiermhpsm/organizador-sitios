@@ -509,6 +509,21 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
     await button(page, 'Ver foto a pantalla completa').tap()
     await expect(page.getByAltText('Foto 1 de Libro')).toBeVisible()
   },
+  'form left without saving, in the list': async (page) => {
+    await openWithPhotos(page)
+    await button(page, 'Añadir sitio').tap()
+    await page.getByLabel('Nombre').fill('Restaurante de nombre larguísimo junto al río')
+    await page.evaluate(() => { history.back() })
+    await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
+  },
+  'form left without saving, in its page': async (page) => {
+    await openWithPhotos(page)
+    await page.getByText('Café Alfil').tap()
+    await button(page, 'Editar').tap()
+    await page.getByLabel('Notas').fill('Abre tarde')
+    await page.evaluate(() => { history.back() })
+    await expect(page.getByRole('region', { name: 'Te quedó a medias' })).toBeVisible()
+  },
   'form with photos': async (page) => {
     await openWithPhotos(page)
     await page.getByText('Café Alfil').tap()

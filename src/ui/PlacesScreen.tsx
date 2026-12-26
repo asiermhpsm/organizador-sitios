@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Category } from '../domain/category'
 import { sortByDistance } from '../domain/distance'
 import { countFilters, type Filters } from '../domain/filters'
@@ -6,6 +7,7 @@ import type { Found, Spot } from '../domain/spot'
 import type { UserLocation } from '../platform/location'
 import { Icon, ICONS } from './Icon'
 import { PlaceRows } from './PlaceRows'
+import { useScrollMemory } from './useScrollMemory'
 
 const LOCATION_PROBLEMS = {
   denied: 'Sin permiso de ubicación, la lista va por nombre. Revísalo en Ajustes > Privacidad y seguridad > Localización.',
@@ -13,6 +15,8 @@ const LOCATION_PROBLEMS = {
 }
 
 interface PlacesScreenProps {
+  /** What goes under the title, if there is anything to say. */
+  notice?: ReactNode
   categories: Category[]
   /** Places and ideas that meet the search and the filters. */
   found: Found
@@ -30,13 +34,14 @@ interface PlacesScreenProps {
 
 /** List of saved places, with the ideas that have a shop, the nearest first. */
 export function PlacesScreen(props: PlacesScreenProps) {
-  const { categories, found, empty, location, onOpen, onOpenMap } = props
+  const { notice, categories, found, empty, location, onOpen, onOpenMap } = props
   const { query, onQueryChange, filters, onFiltersChange, onOpenFilters } = props
   const { position, problem, retry } = location
   const matching = sortByDistance<Spot>([...found.matching, ...found.ideas], position)
   const unknown = sortByDistance(found.unknown, position)
   const chosenFilters = countFilters(filters)
   const onlyPending = filters.visited === false
+  const list = useScrollMemory<HTMLDivElement>('places', JSON.stringify([query, filters]))
 
   const surprise = () => {
     const chosen = pickRandom(sortByDistance(found.matching, position))
@@ -55,6 +60,7 @@ export function PlacesScreen(props: PlacesScreenProps) {
           Mapa
         </button>
       </div>
+      {notice}
       {empty ? (
         <p className="empty">Todavía no hay sitios. Pulsa el botón + para añadir el primero.</p>
       ) : (
@@ -107,7 +113,7 @@ export function PlacesScreen(props: PlacesScreenProps) {
           )}
         </>
       )}
-      <div className="place-list">
+      <div className="place-list" ref={list}>
         <PlaceRows places={matching} categories={categories} onOpen={onOpen} />
         {unknown.length > 0 && (
           <>

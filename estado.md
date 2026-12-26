@@ -1,7 +1,7 @@
 # Estado del proyecto: Rincones
 
-Última actualización: 2026-12-25
-Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: programado el 2026-12-25, falta probarlo en el iPhone (`docs/plan-google-maps.md`)
+Última actualización: 2026-12-26
+Fase: versión mínima completa y aprobada en el iPhone (fases 1 a 5). Búsqueda por nombre aprobada en el iPhone el 2026-12-24 (`docs/plan-busqueda.md`). Mapa aprobado en el iPhone el 2026-12-24 (`docs/plan-mapa.md`). Ideas aprobado en el iPhone el 2026-12-24 (`docs/plan-ideas.md`). Fotos probado en el iPhone el 2026-12-24 (`docs/plan-fotos.md`). Viajes: registro de viajes ya hechos con resúmenes, en tres fases; fase 1 (registro y mapa) aprobada en el iPhone el 2026-12-24; fase 2 (historia) aprobada en el iPhone el 2026-12-24; fase 3 (extras) aprobada en el iPhone el 2026-12-24 (`docs/plan-viajes.md`). Varias ubicaciones por sitio y aviso de duplicados: aprobado en el iPhone el 2026-12-25 (`docs/plan-ubicaciones.md`). Retoque de la línea temporal de Viajes: aprobado en el iPhone el 2026-12-25. Plus Codes de Google Maps en sitios, ideas y viajes: aprobado en el iPhone el 2026-12-26 (`docs/plan-google-maps.md`). Rehacer «Añadir sitio» y otras mejoras: aprobado el 2026-12-26 en cuatro fases; fase 1 (posición de las listas, borradores y gesto de volver) programada el 2026-12-26, falta probarla en el iPhone (`docs/plan-anadir.md`)
 
 > El repositorio será público: no incluir aquí datos personales ni la lista de sitios.
 
@@ -87,6 +87,8 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 ### Comportamiento
 - La ubicación se pide sola al abrir. Si no la hay, lista por nombre y un aviso.
 - Versión nueva: aviso con botón "Actualizar".
+- Las listas vuelven a donde estaban. El gesto de volver desde el borde cierra la última pantalla abierta.
+- Lo que se deja a medias en un sitio, una idea o un viaje se guarda en el móvil, fuera de las copias, hasta seguir o descartarlo.
 - Borrar un sitio pide confirmación. Al borrar una categoría, sus sitios pasan a Otros.
 - Fechas con opción de repetirse cada año. Sin fechas, siempre disponible.
 
@@ -116,7 +118,7 @@ App personal para iPhone que guarda y organiza sitios interesantes (restaurantes
 - Resuelto: la ubicación funciona en el iPhone, tanto en Safari como con la app instalada (probado el 2026-12-22). iOS no vuelve a pedir el permiso al reabrir la app.
 
 ## Siguiente paso
-1. El usuario prueba en el iPhone los Plus Codes y los otros lugares de los viajes, con una copia de seguridad hecha antes de actualizar.
-2. No quedan más fases pendientes.
+1. El usuario prueba en el iPhone la fase 1 de `docs/plan-anadir.md`, sobre todo el gesto de volver, que en el ordenador solo se puede imitar.
+2. Después, las fases 2 a 4. Antes de la 4, confirmar el mapa en la ficha.
 
 El usuario ya puede cargar sus sitios reales. Desde ahora puede haber datos reales en su iPhone: ningún cambio puede perderlos.

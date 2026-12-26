@@ -4,6 +4,7 @@ import { travelFacts } from '../domain/travelFacts'
 import { summarizeTravels, visitedCountries, wantedCountries } from '../domain/travelStats'
 import type { City, Mark, Trip } from '../domain/trip'
 import { Icon, ICONS } from './Icon'
+import { useScrollMemory } from './useScrollMemory'
 import { WorldMapBox } from './WorldMapBox'
 
 interface TravelSummaryProps {
@@ -24,6 +25,7 @@ export function TravelSummary(props: TravelSummaryProps) {
   const wanted = [...wantedCountries(trips, marks)]
   const stats = summarizeTravels(trips, marks)
   const facts = travelFacts(trips, home)
+  const summary = useScrollMemory<HTMLDivElement>('summary')
   const figures = [
     { label: 'Continentes', value: stats.continentCount },
     ...(stats.territories > 0 ? [{ label: 'Otros territorios', value: stats.territories }] : []),
@@ -36,7 +38,7 @@ export function TravelSummary(props: TravelSummaryProps) {
   ]
 
   return (
-    <div className="travel-summary">
+    <div className="travel-summary" ref={summary}>
       <div className="world">
         <div
           role="img"

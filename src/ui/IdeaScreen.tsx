@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setBought } from '../data/ideas'
 import { describeIdeaDetails } from '../domain/describe'
 import { distanceBetween, formatDistance } from '../domain/distance'
@@ -11,6 +11,8 @@ import { Photos } from './Photos'
 import { PhotoViewer } from './PhotoViewer'
 
 interface IdeaScreenProps {
+  /** What goes over the page, if there is anything to say. */
+  notice?: ReactNode
   idea: Idea
   /** Where the user is, if known. */
   position?: Coordinates
@@ -21,7 +23,7 @@ interface IdeaScreenProps {
 }
 
 /** Details of an idea. Whether it is bought is changed here directly. */
-export function IdeaScreen({ idea, position, backLabel, onBack, onEdit }: IdeaScreenProps) {
+export function IdeaScreen({ notice, idea, position, backLabel, onBack, onEdit }: IdeaScreenProps) {
   const [failed, setFailed] = useState(false)
   // Position of the photo that is seen in full screen.
   const [viewed, setViewed] = useState<number>()
@@ -46,6 +48,7 @@ export function IdeaScreen({ idea, position, backLabel, onBack, onEdit }: IdeaSc
         </button>
         <button type="button" onClick={onEdit}>Editar</button>
       </header>
+      {notice}
       <main className="stack">
         <div>
           <h1>{name}</h1>

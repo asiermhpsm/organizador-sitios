@@ -7,6 +7,7 @@ import { fixedCountries, visitedCountries, wantedCountries } from '../domain/tra
 import type { Mark, Trip } from '../domain/trip'
 import { Icon, ICONS } from './Icon'
 import { SearchBox } from './SearchBox'
+import { useScrollMemory } from './useScrollMemory'
 
 const FILTERS = { all: 'Todos', visited: 'Visitados', wanted: 'Quiero ir' }
 
@@ -34,6 +35,7 @@ interface CountryListProps {
 export function CountryList(props: CountryListProps) {
   const { trips, marks, query, onQueryChange, filter, onFilterChange, onOpen } = props
   const [failed, setFailed] = useState(false)
+  const list = useScrollMemory<HTMLDivElement>('countries', JSON.stringify([query, filter]))
   const visited = visitedCountries(trips, marks)
   const wanted = wantedCountries(trips, marks)
   const fixed = fixedCountries(trips, marks)
@@ -77,7 +79,7 @@ export function CountryList(props: CountryListProps) {
           {query.trim() ? 'Ningún país coincide con la búsqueda.' : NONE[filter]}
         </p>
       )}
-      <div className="place-list country-list">
+      <div className="place-list country-list" ref={list}>
         {groups.map(({ name, summary, shown }) => (
           <section key={name}>
             <div className="group-title">

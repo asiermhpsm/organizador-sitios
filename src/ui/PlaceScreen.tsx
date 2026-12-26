@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setRating, setVisited } from '../data/places'
 import { findCategory, type Category } from '../domain/category'
 import { formatCoordinates } from '../domain/coordinates'
@@ -16,6 +16,8 @@ import { PhotoViewer } from './PhotoViewer'
 import { TripRows } from './TripRows'
 
 interface PlaceScreenProps {
+  /** What goes over the page, if there is anything to say. */
+  notice?: ReactNode
   place: Place
   categories: Category[]
   trips: Trip[]
@@ -30,7 +32,7 @@ interface PlaceScreenProps {
 
 /** Details of a place. The state and the rating are changed here directly. */
 export function PlaceScreen(props: PlaceScreenProps) {
-  const { place, categories, trips, position, backLabel, onBack, onEdit, onOpenTrip } = props
+  const { notice, place, categories, trips, position, backLabel, onBack, onEdit, onOpenTrip } = props
   const [failed, setFailed] = useState(false)
   // Position of the photo that is seen in full screen.
   const [viewed, setViewed] = useState<number>()
@@ -61,6 +63,7 @@ export function PlaceScreen(props: PlaceScreenProps) {
         </button>
         <button type="button" onClick={onEdit}>Editar</button>
       </header>
+      {notice}
       <main className="stack">
         <div>
           <h1>{place.name}</h1>

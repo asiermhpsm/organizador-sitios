@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { addLocations, addPlace, deletePlace, updatePlace } from '../data/places'
 import { CUISINE_CATEGORY_ID, ROUTE_CATEGORY_ID, type Category } from '../domain/category'
 import { formatCoordinates } from '../domain/coordinates'
+import type { OpenDraft } from '../domain/draft'
 import { findSimilar } from '../domain/duplicates'
 import type { FoundPlace } from '../domain/geocoding'
 import { parseLocations } from '../domain/locationForm'
 import type { Coordinates, Place } from '../domain/place'
 import { EMPTY_FORM, hasMoreThanName, parseForm, toForm, type PlaceForm, type PlaceFormErrors } from '../domain/placeForm'
 import { addTag } from '../domain/tags'
+import { useBack } from '../platform/backGesture'
 import { Choices, Stars, VisitedChoice } from './Choices'
 import { Icon, ICONS } from './Icon'
 import { LocationsField } from './LocationsField'
@@ -18,6 +20,7 @@ import { SimilarPlaces } from './SimilarPlaces'
 import { TagInput } from './TagInput'
 import { TextField } from './TextField'
 import { useAction } from './useAction'
+import { useDraft, useStart } from './useDraft'
 import { usePhotoDraft } from './usePhotoDraft'
 
 const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: 'No' }]
@@ -25,6 +28,8 @@ const BOOKING_OPTIONS = [{ value: true, label: 'Sí' }, { value: false, label: '
 interface PlaceFormScreenProps {
   /** Place to edit; without it, a new one is added. */
   place?: Place
+  /** What was left written in this form, to continue it. */
+  draft?: OpenDraft
   categories: Category[]
   knownTags: string[]
   /** Places already saved, to warn when a new one looks like any of them, and how to open one. */
@@ -38,12 +43,21 @@ interface PlaceFormScreenProps {
 
 /** Screen to add or edit a place. */
 export function PlaceFormScreen(props: PlaceFormScreenProps) {
-  const { place, categories, knownTags, saved, position, onCancel, onSaved, onDeleted } = props
-  const [form, setForm] = useState<PlaceForm>(() => (place ? toForm(place) : EMPTY_FORM))
-  const [tagText, setTagText] = useState('')
-  const [expanded, setExpanded] = useState(place !== undefined)
+  const { place, draft, categories, knownTags, saved, position, onCancel, onSaved, onDeleted } = props
+  const { before, now } = useStart(() => (place ? toForm(place) : EMPTY_FORM), place?.photos, draft)
+  const [form, setForm] = useState<PlaceForm>(() => {
+    const isLost = draft && !categories.some(({ id }) => id === now.form.categoryId)
+    // The category was deleted while the draft was waiting.
+    return isLost ? { ...now.form, categoryId: undefined } : now.form
+  })
+  const [tagText, setTagText] = useState(now.texts.tag ?? '')
+  // With everything that was left written at sight.
+  const [expanded, setExpanded] = useState(place !== undefined || draft !== undefined)
   const [errors, setErrors] = useState<PlaceFormErrors>({})
-  const photos = usePhotoDraft(place?.photos)
+  const photos = usePhotoDraft(now.photos, draft?.added)
+  const forget = useDraft({
+    kind: 'place', itemId: place?.id, draft, before, form, texts: { ...(tagText && { tag: tagText }) }, photos: photos.change,
+  })
   const { run, working, failure } = useAction()
   const [locating, setLocating] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
@@ -51,6 +65,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   const fields = useRef<HTMLElement>(null)
   const notesId = useId()
   const yearlyId = useId()
+  useBack(searching ? 1 : 0, () => { setSearching(false) })
 
   const change = (changes: Partial<PlaceForm>) => { setForm((current) => ({ ...current, ...changes })) }
 
@@ -66,13 +81,16 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   }
 
   const openSaved = ({ id, name }: Place) => {
-    if (canLose({ locations: true }, `¿Abrir «${name}»? Se perderá lo que has escrito.`)) saved?.onOpen(id)
+    if (!canLose({ locations: true }, `¿Abrir «${name}»? Se perderá lo que has escrito.`)) return
+    void forget()
+    saved?.onOpen(id)
   }
 
   const join = ({ id, name }: Place) => {
     if (!canLose({ locations: false }, `A «${name}» solo se añadirá la ubicación. El resto de lo que has escrito se perderá.`)) return
     void run(async () => {
       await addLocations(id, locations)
+      await forget()
       onSaved(id)
     }, 'No se ha podido guardar. Inténtalo de nuevo.')
   }
@@ -91,7 +109,9 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     }
     void run(async () => {
       if (place) await updatePlace(place.id, result.data, photos.change)
-      onSaved(place ? place.id : await addPlace(result.data, photos.change))
+      const id = place ? place.id : await addPlace(result.data, photos.change)
+      await forget()
+      onSaved(id)
     }, 'No se ha podido guardar. Inténtalo de nuevo.')
   }
 
@@ -99,6 +119,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
     if (!window.confirm(`¿Borrar «${name}»? No se puede deshacer.`)) return
     void run(async () => {
       await deletePlace(id)
+      await forget()
       onDeleted()
     }, 'No se ha podido borrar. Inténtalo de nuevo.')
   }
@@ -126,7 +147,7 @@ export function PlaceFormScreen(props: PlaceFormScreenProps) {
   return (
     <>
       <header className="top-bar form-bar">
-        <button type="button" onClick={onCancel}>Cancelar</button>
+        <button type="button" onClick={() => { void forget(); onCancel() }}>Cancelar</button>
         <h1>{place ? 'Editar sitio' : 'Nuevo sitio'}</h1>
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import type { Category } from '../domain/category'
 import { sortByDistance } from '../domain/distance'
 import { countFilters, type Filters } from '../domain/filters'
@@ -26,6 +26,8 @@ export interface MapState {
 }
 
 interface MapScreenProps {
+  /** What goes under the title, if there is anything to say. */
+  notice?: ReactNode
   categories: Category[]
   /** Places and ideas that meet the search and the filters. */
   found: Found
@@ -43,7 +45,7 @@ interface MapScreenProps {
 
 /** The places of the list on a map. */
 export function MapScreen(props: MapScreenProps) {
-  const { categories, found, empty, location, query, filters, state, onStateChange } = props
+  const { notice, categories, found, empty, location, query, filters, state, onStateChange } = props
   const { onOpenFilters, onOpenList, onOpen } = props
   const { position, problem, retry } = location
   const places = placesOnMap(found)
@@ -66,6 +68,7 @@ export function MapScreen(props: MapScreenProps) {
           Lista
         </button>
       </div>
+      {notice}
       {problem && (
         <div className="location-notice">
           <p>{LOCATION_PROBLEMS[problem]}</p>

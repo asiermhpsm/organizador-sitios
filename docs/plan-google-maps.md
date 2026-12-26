@@ -1,6 +1,6 @@
 # Plan: añadir sitios desde Google Maps
 
-Estado: aprobado el 2026-12-25, sin maquetas. Programado el 2026-12-25; falta probarlo en el iPhone.
+Estado: aprobado el 2026-12-25, sin maquetas. Programado el 2026-12-25 y aprobado en el iPhone el 2026-12-26.
 
 ## Objetivo
 Guardar un sitio con su ubicación exacta a partir de lo que se ve en Google Maps, sin pagar, sin cuenta y sin servidor.
@@ -76,7 +76,7 @@ Técnicamente funciona: la página para insertar mapas (`/maps/embed`) devuelve 
 - `src/ui/LocationField.tsx`: pegar, mensaje y botones. Sirve a sitios e ideas.
 
 ## Pasos
-Hechos, salvo la prueba en el iPhone.
+Hechos.
 
 1. Lectura de los códigos, con las pruebas oficiales.
 2. Elección de la ciudad, con y sin ubicación, y pueblos fuera de la lista.
